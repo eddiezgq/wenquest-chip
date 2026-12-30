@@ -1,0 +1,35 @@
+# 版图：Verilog → 综合 → 布局布线 → 签核 → 版图文件（LibreLane，SKY130）。只手动跑，约 10 分钟；不改仓库，结果作附件。
+name: 版图
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  BASE: hpretl/iic-osic-tools:2026.08@sha256:3c371645b19c6f6564dc8c7b21e39ad1c1833d274fe5b85639afe1ba9d7987e7
+jobs:
+  layout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: 腾出磁盘（工具镜像解开约 20 GB）
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift
+          sudo docker image prune -af > /dev/null
+      - run: docker pull -q "$BASE"
+      - name: 出版图，和仓库里的结果核对
+        run: |
+          mkdir -p out && chmod 777 out
+          docker run --rm --user 1000:1000 -e IIC_OSIC_TOOLS_QUIET=1 -e PDK=sky130A -e WQ_IMAGE="$BASE" \
+            -v "$PWD:/repo:ro" -v "$PWD/out:/out" "$BASE" --skip bash -lc "bash /repo/designs/wq-encif/flow/run.sh /repo /out"
+      - name: 门级网表一字不差
+        run: cmp out/layout/wq_encif.nl.v designs/wq-encif/out/layout/wq_encif.nl.v
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: layout
+          path: |
+            out/layout/
+            out/transistor/
+            out/librelane.log
+          retention-days: 30

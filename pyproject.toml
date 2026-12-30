@@ -1,0 +1,12 @@
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+"designs/wq-encif/**/*.py" = ["E501", "B", "E70", "F841"]  # 从 WenQuest 原样搬来，X0 只搬不改
+"tests/test_encif.py" = ["E501", "E70"]  # 同上
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,3 @@
+yowasp-yosys==0.72.0.0.post1310
+pytest
+ruff==0.16.9
