@@ -2,6 +2,11 @@
 name: 版图
 on:
   workflow_dispatch:
+    inputs:
+      overrides:
+        description: 试跑：盖掉流程设置的 JSON（空着就按仓库里的跑，并和仓库里的结果核对）
+        default: ""
+run-name: 版图 ${{ inputs.overrides }}
 permissions:
   contents: read
 env:
@@ -18,11 +23,21 @@ jobs:
           sudo docker image prune -af > /dev/null
       - run: docker pull -q "$BASE"
       - name: 出版图，和仓库里的结果核对
+        env:
+          WQ_OVERRIDES: ${{ inputs.overrides }}
+          WQ_CHECK: ${{ inputs.overrides == '' && '1' || '0' }}
         run: |
           mkdir -p out && chmod 777 out
-          docker run --rm --user 1000:1000 -e IIC_OSIC_TOOLS_QUIET=1 -e PDK=sky130A -e WQ_IMAGE="$BASE" \
+          docker run --rm --user 1000:1000 -e IIC_OSIC_TOOLS_QUIET=1 -e PDK=sky130A -e WQ_IMAGE="$BASE" -e WQ_OVERRIDES -e WQ_CHECK \
             -v "$PWD:/repo:ro" -v "$PWD/out:/out" "$BASE" --skip bash -lc "bash /repo/designs/wq-encif/flow/run.sh /repo /out"
+      - name: 记下这份版图是用哪份代码和设置跑的
+        if: inputs.overrides == '' && !cancelled()
+        run: |
+          pip install -q PyYAML==6.0.3
+          cp designs/wq-encif/out/inputs.json out/inputs.json
+          python -m wqchip.inputs designs/wq-encif gate_sim layout --out out/inputs.json
       - name: 门级网表一字不差
+        if: inputs.overrides == ''
         run: cmp out/layout/wq_encif.nl.v designs/wq-encif/out/layout/wq_encif.nl.v
       - uses: actions/upload-artifact@v4
         if: always()
@@ -30,6 +45,9 @@ jobs:
           name: layout
           path: |
             out/layout/
+            out/inputs.json
             out/transistor/
+            out/gate/
+            out/reports/
             out/librelane.log
           retention-days: 30
