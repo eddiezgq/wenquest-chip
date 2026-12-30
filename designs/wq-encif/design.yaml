@@ -1,0 +1,90 @@
+# 编码器接口芯片 WQ-ENCIF 的设计描述。示例设计，未流片，未经硅验证。
+format: wqchip.design/0.1
+name: wq_encif
+rev: A
+title: {zh: WQ-ENCIF 编码器接口芯片, en: WQ-ENCIF incremental encoder interface}
+notice: {zh: 示例设计，未流片，未经硅验证, en: "Example design: not taped out, not proven in silicon"}
+
+spec:
+  purpose: {zh: 接增量编码器，滤波、4 倍频计数、锁存零位，主控用 SPI 读, en: "Reads an incremental encoder: filter, x4 count, index latch, SPI readout"}
+  example_values: true
+  clock: {port: clk, period_ns: 20}
+  reset: {port: rst_n, active: low}
+  supply_v: 1.8
+  pins:
+  - {name: clk, dir: in, zh: 时钟 50 MHz, en: 50 MHz clock}
+  - {name: rst_n, dir: in, zh: 复位，低有效, en: "Reset, active low"}
+  - {name: enc_a, dir: in, zh: 编码器 A 相, en: Encoder A}
+  - {name: enc_b, dir: in, zh: 编码器 B 相, en: Encoder B}
+  - {name: enc_z, dir: in, zh: 编码器 Z 相（每转一个）, en: "Encoder index, once per turn"}
+  - {name: sclk, dir: in, zh: SPI 时钟，不超过 5 MHz, en: "SPI clock, up to 5 MHz"}
+  - {name: cs_n, dir: in, zh: SPI 片选，低有效, en: "SPI chip select, active low"}
+  - {name: mosi, dir: in, zh: SPI 主机发、芯片收, en: SPI data in}
+  - {name: miso, dir: out, zh: SPI 芯片发、主机收, en: SPI data out}
+  registers:
+  - addr: 0x00
+    name: ID
+    access: ro
+    reset: 0x454E4331
+    fields:
+    - {bits: "31:0", zh: 芯片标识 ENC1, en: Chip ID ENC1}
+  - addr: 0x01
+    name: CTRL
+    access: rw
+    reset: 0x00000031
+    fields:
+    - {bits: "0", zh: 计数使能, en: Count enable}
+    - {bits: "1", zh: 方向取反, en: Invert direction}
+    - {bits: "2", zh: Z 相上升沿清零计数, en: Clear count on index}
+    - {bits: "7:4", zh: 滤波长度 N：输入连续 N+1 拍不同才认, en: "Filter length N: a change must hold for N+1 clocks"}
+  - addr: 0x02
+    name: STATUS
+    access: w1c
+    reset: 0x00000001
+    fields:
+    - {bits: "0", zh: 最近方向，1 是正转, en: "Last direction, 1 = forward"}
+    - {bits: "1", zh: 丢步：A、B 同时跳变，写 1 清除, en: "Missed step: A and B changed together, write 1 to clear"}
+    - {bits: "2", zh: 已锁存 Z 位置，写 1 清除, en: "Index latched, write 1 to clear"}
+    - {bits: "3", zh: 滤波后的 A, en: Filtered A}
+    - {bits: "4", zh: 滤波后的 B, en: Filtered B}
+    - {bits: "5", zh: 滤波后的 Z, en: Filtered Z}
+  - addr: 0x03
+    name: COUNT
+    access: rw
+    reset: 0x00000000
+    fields:
+    - {bits: "31:0", zh: 32 位有符号计数，写入就是置数, en: "Signed 32-bit count, writing sets it"}
+  - addr: 0x04
+    name: INDEX
+    access: ro
+    reset: 0x00000000
+    fields:
+    - {bits: "31:0", zh: Z 相上升沿那一拍的计数, en: Count at the index edge}
+
+blocks: []                       # X2 起用功能块拼；现在的代码是手写的
+
+code:
+  source: handwritten
+  top: wq_encif
+  files: [rtl/wq_encif.v]
+  model: model/encif.py
+  sim: out/sim/summary.json
+  gate_sim: out/gate/summary.json
+
+implementation:
+  process: sky130A
+  library: sky130_fd_sc_hd
+  corners: [nom_tt_025C_1v80, nom_ss_100C_1v60, nom_ff_n40C_1v95, min_tt_025C_1v80, min_ss_100C_1v60, min_ff_n40C_1v95,
+            max_tt_025C_1v80, max_ss_100C_1v60, max_ff_n40C_1v95]
+  core_util_pct: 40
+  density_pct: 55
+  max_layer: met4
+  limits:
+    max_transition_ns: {value: 0.75, source: SKY130 工艺库给 LibreLane 的默认值}
+    max_capacitance_pf: {value: 0.2, source: SKY130 工艺库给 LibreLane 的默认值}
+    max_fanout: {value: 10, source: SKY130 工艺库给 LibreLane 的默认值}
+    supply_drop_pct: {value: 5, source: 示例值}
+  flow:                          # 直接交给 LibreLane 的设置
+    FP_PDN_MULTILAYER: false
+    SYNTH_STRATEGY: DELAY 1
+  reports: out/layout

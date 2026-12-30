@@ -1,0 +1,9 @@
+# 工艺库流程自带的限值。设计可以收紧，不能放宽（ADR-0007）。
+process: sky130A
+library: sky130_fd_sc_hd
+source: 工具镜像 iic-osic-tools 2026.08 里 SKY130 工艺库给 LibreLane 的默认设置；从 WQ-ENCIF 跑出的约束文件 wq_encif.sdc 里读到
+max_transition_ns: 0.75
+max_capacitance_pf: 0.2
+max_fanout: 10
+corners: [nom_tt_025C_1v80, nom_ss_100C_1v60, nom_ff_n40C_1v95, min_tt_025C_1v80, min_ss_100C_1v60, min_ff_n40C_1v95,
+          max_tt_025C_1v80, max_ss_100C_1v60, max_ff_n40C_1v95]
