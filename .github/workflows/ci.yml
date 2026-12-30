@@ -28,6 +28,15 @@ jobs:
       - name: Icarus Verilog（Linux）
         if: runner.os == 'Linux'
         run: sudo apt-get update -qq && sudo apt-get install -y -q --no-install-recommends iverilog >/dev/null && iverilog -V | head -1
+      - name: Icarus Verilog（Windows）
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install iverilog -y --no-progress | Select-Object -Last 5
+          $d = @('C:\iverilog\bin', 'C:\Program Files\iverilog\bin', 'C:\ProgramData\chocolatey\bin') | Where-Object { Test-Path "$_\iverilog.exe" } | Select-Object -First 1
+          if (-not $d) { throw '装完没找到 iverilog.exe' }
+          $d >> $env:GITHUB_PATH
+          & "$d\iverilog.exe" -V | Select-Object -First 1
       - run: pip install -q -r requirements-dev.txt
       - run: python -m ruff check .
       - run: python -m pytest -q -rs
