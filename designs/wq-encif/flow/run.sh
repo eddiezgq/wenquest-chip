@@ -33,6 +33,7 @@ mkdir -p "$OUT/reports"
 for f in "$R"/*-openroad-stapostpnr/*/checks.rpt; do cp "$f" "$OUT/reports/$(basename "$(dirname "$f")").checks.rpt"; done
 cp "$R"/resolved.json "$OUT/reports/" 2>/dev/null || true
 ls "${PDK_ROOT:-/foss/pdks}"/sky130A/libs.tech/klayout/drc > "$OUT/reports/klayout-drc-files.txt" 2>&1
+python3 "$W/flow/density.py" "$OUT/layout/wq_encif.gds" wq_encif "${PDK_ROOT:-/foss/pdks}/sky130A/libs.tech/klayout/drc/met_min_ca_density.lydrc" "$OUT/layout/density.json" || echo "::warning::密度没量出来"
 python3 "$D/tb/gate.py" --netlist "$R"/final/nl/*.nl.v --cells "${PDK_ROOT:-/foss/pdks}/sky130A/libs.ref/sky130_fd_sc_hd/verilog" --out "$OUT/gate"; grc=$?
 echo "门级仿真 $grc"
 LYP=$(ls "${PDK_ROOT:-/foss/pdks}"/sky130A/libs.tech/klayout/tech/*.lyp 2>/dev/null | head -1)
