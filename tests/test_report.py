@@ -101,3 +101,17 @@ def test_checks_are_pure():
             used |= {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
             assert used <= {"math"}, name
             assert not any(isinstance(n, ast.Name) and n.id in ("open", "exec", "eval") for n in ast.walk(tree))
+
+
+def test_short_table_for_the_web_is_strict_too(monkeypatch):
+    """原来缺天线、KLayout 数据也算过，翻转和扇出超限没看（X1 修）"""
+    monkeypatch.syspath_prepend(os.path.join(CHIP, "flow"))
+    import collect
+
+    zero = ("magic_drc_errors", "klayout_drc_errors", "lvs_errors", "antenna_violations", "max_slew_violations",
+            "max_cap_violations", "max_fanout_violations")  # fmt: skip
+    ok = dict({k: 0 for k in zero}, setup_ws_ns=1.0, hold_ws_ns=0.1)
+    assert all(collect.clean(ok).values())
+    for k in ok:
+        assert not all(collect.clean({a: b for a, b in ok.items() if a != k}).values()), k
+        assert not all(collect.clean(dict(ok, **{k: -1})).values()), k

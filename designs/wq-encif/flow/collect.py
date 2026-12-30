@@ -20,6 +20,7 @@ KEYS = {
     "antenna_violations": ["antenna__violating__nets", "route__antenna_violation__count"],
     "max_slew_violations": ["design__max_slew_violation__count"],
     "max_cap_violations": ["design__max_cap_violation__count"],
+    "max_fanout_violations": ["design__max_fanout_violation__count"],
     "instances": ["design__instance__count"],
     "stdcells": ["design__instance__count__stdcell"],
     "die_area_um2": ["design__die__area"],
@@ -55,6 +56,18 @@ def kind_of(cell):
     return "其他"
 
 
+def clean(res):
+    """简表，给网页用；缺数就不算过。正式判定看 wqchip/checks/signoff.py"""
+    def zero(*keys):
+        return all(res.get(k) is not None and float(res[k]) == 0 for k in keys)
+
+    def positive(k):
+        return res.get(k) is not None and float(res[k]) >= 0
+    return {"drc": zero("magic_drc_errors", "klayout_drc_errors"), "lvs": zero("lvs_errors"), "setup": positive("setup_ws_ns"),
+            "hold": positive("hold_ws_ns"), "antenna": zero("antenna_violations"),
+            "drv": zero("max_slew_violations", "max_cap_violations", "max_fanout_violations")}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("run")
@@ -80,15 +93,7 @@ def main():
     logic = sum(n for k, n in kinds.items() if k not in ("衬底接触", "去耦电容", "填充", "天线二极管"))
     res["logic_cells"] = logic
 
-    def zero(x):
-        return x is not None and float(x) == 0
-    res["clean"] = {
-        "drc": zero(res["magic_drc_errors"]) and (res["klayout_drc_errors"] is None or zero(res["klayout_drc_errors"])),
-        "lvs": zero(res["lvs_errors"]),
-        "setup": res["setup_ws_ns"] is not None and float(res["setup_ws_ns"]) >= 0,
-        "hold": res["hold_ws_ns"] is not None and float(res["hold_ws_ns"]) >= 0,
-        "antenna": res["antenna_violations"] is None or zero(res["antenna_violations"]),
-    }
+    res["clean"] = clean(res)
     res["pass"] = all(res["clean"].values())
     res["clock_mhz"] = 50
     res["pdk"] = "sky130A / sky130_fd_sc_hd"

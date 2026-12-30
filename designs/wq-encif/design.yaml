@@ -87,4 +87,10 @@ implementation:
   flow:                          # 直接交给 LibreLane 的设置
     FP_PDN_MULTILAYER: false
     SYNTH_STRATEGY: DELAY 1
+    # 下面几条治翻转太慢和扇出超限（X1）。流程修扇出时专挑最小的缓冲器和延时单元，慢工况下推不动，所以禁用
+    EXTRA_EXCLUDED_CELLS: [sky130_fd_sc_hd__clkdlybuf*, sky130_fd_sc_hd__dlygate4sd*, sky130_fd_sc_hd__buf_1, sky130_fd_sc_hd__clkbuf_1]
+    DESIGN_REPAIR_MAX_SLEW_PCT: 40        # 修线时多留四成余量，盖住慢工况
+    RUN_POST_GRT_DESIGN_REPAIR: true      # 布线后按真实走线再修一遍
+    GRT_DESIGN_REPAIR_MAX_SLEW_PCT: 40
+    CTS_DISTANCE_BETWEEN_BUFFERS: 25      # 时钟树多加一级，根上不再直接带 16 个
   reports: out/layout
