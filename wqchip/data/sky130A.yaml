@@ -7,3 +7,5 @@ max_capacitance_pf: 0.2
 max_fanout: 10
 corners: [nom_tt_025C_1v80, nom_ss_100C_1v60, nom_ff_n40C_1v95, min_tt_025C_1v80, min_ss_100C_1v60, min_ff_n40C_1v95,
           max_tt_025C_1v80, max_ss_100C_1v60, max_ff_n40C_1v95]
+# 每层至少空着的比例。出处：工艺库 libs.tech/klayout/drc/met_min_ca_density.lydrc（规则 li1.pd.1d – m5.pd.1d）
+min_clear_area: {li1: 0.4, m1: 0.4, m2: 0.4, m3: 0.4, m4: 0.4, m5: 0.24}

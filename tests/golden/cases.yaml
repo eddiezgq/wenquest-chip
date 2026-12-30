@@ -1,0 +1,36 @@
+# 签核判定标准测试集（2026-12-30 起草，待 Eddie 定稿）。写法：
+#   metrics：改报告里的数，null 是删掉；replace：换掉整份报告；design：改设计描述；stale：哪份结果过期了
+#   expect：和“全通过”不一样的项。没写到的项都必须是通过
+wrong:
+- {id: W01, name: 样板芯片修好以前的真版图, base: real, expect: {T3: fail, T5: fail}, reason: 204 处翻转太慢，1 处扇出超限；原来的判定没拦}
+- {id: W02, name: 最慢工况下信号来不及, metrics: {timing__setup__ws__corner:max_ss_100C_1v60: -0.05}, expect: {T1: fail}, reason: 只有一个工况差 0.05 ns 也不行}
+- {id: W03, name: 最快工况下信号来得太早, metrics: {timing__hold__ws__corner:min_ff_n40C_1v95: -0.01}, expect: {T2: fail}, reason: 保持不够，降频也救不了}
+- {id: W04, name: 一个工况有 1 处翻转太慢, metrics: {design__max_slew_violation__count__corner:min_ss_100C_1v60: 1}, expect: {T3: fail}, reason: 1 处也不放过}
+- {id: W05, name: 有 1 处负载电容超限, metrics: {design__max_cap_violation__count__corner:nom_tt_025C_1v80: 1}, expect: {T4: fail}, reason: 1 处也不放过}
+- {id: W06, name: 有 1 处扇出超限, metrics: {design__max_fanout_violation__count__corner:nom_tt_025C_1v80: 1}, expect: {T5: fail}, reason: 1 处也不放过}
+- {id: W07, name: Magic 查出设计规则错, metrics: {magic__drc_error__count: 2}, expect: {P1: fail}, reason: 工厂做不出来}
+- {id: W08, name: 只有 KLayout 查出设计规则错, metrics: {klayout__drc_error__count: 1}, expect: {P2: fail}, reason: 两套工具有一套报错就不行}
+- {id: W09, name: 版图和电路对不上, metrics: {design__lvs_error__count: 1}, expect: {P3: fail}, reason: 做出来的不是设计的那个电路}
+- {id: W10, name: 天线超限, metrics: {antenna__violating__nets: 3}, expect: {P4: fail}, reason: 制造时会打坏栅极}
+- {id: W11, name: 有引脚没接上, metrics: {design__disconnected_pin__count: 1}, expect: {P5: fail}, reason: 断线}
+- {id: W12, name: 电源网断开, metrics: {design__power_grid_violation__count: 1}, expect: {P5: fail}, reason: 有单元没电}
+- {id: W13, name: 两套工具写出的版图不一样, metrics: {design__xor_difference__count: 5}, expect: {P6: fail}, reason: 不知道该交哪一份}
+- {id: W14, name: 电源压降太大, metrics: {ir__drop__worst: 0.12}, expect: {P7: fail}, reason: 掉 120 mV，限 90 mV}
+- {id: W15, name: 第二层金属太满, replace: {density: {clear_area: {li1: 0.7, m1: 0.7, m2: 0.35, m3: 0.7, m4: 0.7, m5: 1.0}}}, expect: {P8: fail}, reason: 只空 35%，至少 40%}
+- {id: W16, name: 综合出了意外的锁存器, metrics: {design__inferred_latch__count: 1}, expect: {S3: fail}, reason: 代码漏写了情况}
+- {id: W17, name: 仿真有一组对不上, replace: {sim: {cases: [{name: 甲, match: true}, {name: 乙, match: false}]}}, expect: {S1: fail}, reason: 功能不对}
+- {id: W18, name: 布线后的网表仿真对不上, replace: {gate_sim: {cases: [{name: 甲, mismatches: 4}]}}, expect: {S4: fail}, reason: 综合或布线改坏了功能}
+- {id: W19, name: 有一条性质被推翻, replace: {formal: {properties: [{name: p1, result: pass}, {name: p2, result: fail}]}}, expect: {S2: fail}, reason: 数学上找到了反例}
+- {id: W20, name: 靠放宽翻转限值过关, design: {max_transition_ns: 1.5}, expect: {T3: fail}, reason: 比工艺库的 0.75 ns 松}
+- {id: W21, name: 三条线没有延时数据、没写原因, metrics: {timing__unannotated_net_filtered__count: 3}, expect: {T6: fail}, reason: 时序没算到这三条线}
+unknown:
+- {id: U01, name: 报告里没有天线数据, metrics: {antenna__violating__nets: null, route__antenna_violation__count: null}, expect: {P4: unknown}, reason: 原来的判定把这个当成通过}
+- {id: U02, name: 少看了一个工况, metrics: {timing__setup__ws__corner:nom_ff_n40C_1v95: null}, expect: {T1: unknown}, reason: 九个工况都要有}
+- {id: U03, name: 数是坏的, metrics: {ir__drop__worst: .nan, klayout__drc_error__count: "0"}, expect: {P7: unknown, P2: unknown}, reason: 不像数的数不算数}
+- {id: U04, name: 形式验证没做, replace: {formal: null}, expect: {S2: unknown}, reason: 没做就是不知道}
+- {id: U05, name: 密度没量, replace: {density: null}, expect: {P8: unknown}, reason: 没量就是不知道}
+- {id: U06, name: 代码改了，仿真没重跑, stale: [sim], expect: {S1: unknown}, reason: 旧结果不能证明新代码}
+- {id: U07, name: 代码改了，版图没重跑, stale: [layout], expect: {S3: unknown, S4: unknown, T1: unknown, T2: unknown, T3: unknown, T4: unknown, T5: unknown, T6: unknown, P1: unknown, P2: unknown, P3: unknown, P4: unknown, P5: unknown, P6: unknown, P7: unknown, P8: unknown, R1: unknown}, reason: 版图是旧代码的}
+right:
+- {id: R01, name: 全好, expect: {}, reason: 不许误报}
+- {id: R02, name: 两条没延时的线，人逐条写了原因, metrics: {timing__unannotated_net_filtered__count: 2}, replace: {unannotated: [n1, n2]}, waive: [n1, n2], expect: {}, reason: 有人负责就放行，报告里留名字}
