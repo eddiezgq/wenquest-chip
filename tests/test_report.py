@@ -115,3 +115,9 @@ def test_short_table_for_the_web_is_strict_too(monkeypatch):
     for k in ok:
         assert not all(collect.clean({a: b for a, b in ok.items() if a != k}).values()), k
         assert not all(collect.clean(dict(ok, **{k: -1})).values()), k
+
+
+def test_sample_chip_as_committed():
+    """样板芯片现在的样子：只差形式验证（X2 做）。版图、设置、代码任何一样单独改了，这里先红"""
+    got = report.make(CHIP)
+    assert {i["id"]: i["result"] for i in got["items"] if i["result"] != "pass"} == {"S2": "unknown"}

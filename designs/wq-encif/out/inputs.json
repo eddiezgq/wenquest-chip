@@ -1,4 +1,13 @@
 {
+ "gate_sim": {
+  "flow/config.json": "ffe5ea71b10873960a1488d5c5cce00d7f45fd89ae73415f90549f17e8e0af11",
+  "model/encif.py": "0098b3a741a4aae25d45f9ef8328704c8a4ee01d9c778dd0367c809bad5c314c",
+  "rtl/wq_encif.v": "da974c8e9a8c2878e7e58223d4af879a12662ac2464ea6e58bf4483e3255ad83"
+ },
+ "layout": {
+  "flow/config.json": "ffe5ea71b10873960a1488d5c5cce00d7f45fd89ae73415f90549f17e8e0af11",
+  "rtl/wq_encif.v": "da974c8e9a8c2878e7e58223d4af879a12662ac2464ea6e58bf4483e3255ad83"
+ },
  "sim": {
   "model/encif.py": "0098b3a741a4aae25d45f9ef8328704c8a4ee01d9c778dd0367c809bad5c314c",
   "rtl/wq_encif.v": "da974c8e9a8c2878e7e58223d4af879a12662ac2464ea6e58bf4483e3255ad83"
