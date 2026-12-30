@@ -1,0 +1,33 @@
+# 每次 PR 和推 main：ruff + 单元测试，Linux 和 Windows 各一遍（软件最后装在 Windows 上，所以从头就在 Windows 上测）
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Icarus Verilog（Linux）
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -q --no-install-recommends iverilog >/dev/null && iverilog -V | head -1
+      - run: pip install -q -r requirements-dev.txt
+      - run: python -m ruff check .
+      - run: python -m pytest -q -rs
