@@ -38,5 +38,10 @@ jobs:
           $d >> $env:GITHUB_PATH
           & "$d\iverilog.exe" -V | Select-Object -First 1
       - run: pip install -q -r requirements-dev.txt
+      - name: 有哪些工具
+        shell: bash
+        run: |
+          d=$(python -c "import sysconfig;print(sysconfig.get_path('scripts'))"); ls "$d" | grep -iE "yosys|z3|sby" || true
+          pip show -f z3-solver | grep -i "z3\(.exe\)\?$" || true
       - run: python -m ruff check .
       - run: python -m pytest -q -rs

@@ -43,3 +43,10 @@ def test_missing_tool_is_said(monkeypatch):
     monkeypatch.setattr(tools.shutil, "which", lambda _: None)
     with pytest.raises(tools.Missing, match="没找到"):
         tools.find("yosys")
+
+
+@pytest.mark.skipif(not os.environ.get("GITHUB_ACTIONS"), reason="只在检查服务器上要求工具装全")
+@pytest.mark.parametrize("name", sorted(tools.NAMES))
+def test_ci_has_every_tool(name):
+    """少一件工具，相关测试就会悄悄跳过，绿灯是假的（2026-12-30 Windows 上形式验证就这样漏跑过一次）"""
+    assert tools.find(name)
