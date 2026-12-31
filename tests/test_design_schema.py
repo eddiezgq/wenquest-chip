@@ -8,14 +8,16 @@ import pytest
 
 from wqchip.schema import design as D
 
-PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "designs", "wq-encif")
-with open(os.path.join(PATH, "design.yaml"), encoding="utf-8") as _f:
+HERE = os.path.dirname(os.path.abspath(__file__))
+PATH = os.path.join(os.path.dirname(HERE), "designs", "wq-encif")
+with open(os.path.join(HERE, "data", "design-0.1.yaml"), encoding="utf-8") as _f:  # 0.1 的样子，专给这里改坏用
     TEXT = _f.read()
 
 
 def test_sample_loads_and_agrees_with_the_code():
+    assert D.loads(TEXT)["format"].endswith("0.1")
     d = D.load(PATH)
-    with open(os.path.join(PATH, d["code"]["files"][0]), encoding="utf-8") as f:
+    with open(os.path.join(PATH, d["code"]["reference"]["file"]), encoding="utf-8") as f:
         rtl = f.read()
     ports = re.findall(r"^\s+(input|output)\s+wire\s+(\w+)", rtl, re.M)
     ports = [({"input": "in", "output": "out"}[a], b) for a, b in ports]

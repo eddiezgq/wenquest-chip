@@ -1,0 +1,115 @@
+{
+ "setup_ws_ns": 11.788208964851338,
+ "hold_ws_ns": 0.10357426320879554,
+ "setup_tns_ns": 0,
+ "route_drc_errors": 0,
+ "magic_drc_errors": 0,
+ "klayout_drc_errors": 0,
+ "lvs_errors": 0,
+ "antenna_violations": 0,
+ "max_slew_violations": 0,
+ "max_cap_violations": 0,
+ "max_fanout_violations": 0,
+ "instances": 3487,
+ "stdcells": 1702,
+ "die_area_um2": 31491.7,
+ "core_area_um2": 25837.3,
+ "stdcell_area_um2": 13804.5,
+ "utilization": 0.534286,
+ "power_total_w": 0.0011902186088263988,
+ "power_internal_w": 0.0009058008436113596,
+ "power_switching_w": 0.00028439858579076827,
+ "power_leakage_w": 1.9221863212237622e-08,
+ "wire_length_um": 22108,
+ "vias": 7968,
+ "cells_by_kind": {
+  "去耦电容": 1175,
+  "填充": 610,
+  "与或门": 536,
+  "缓冲器": 470,
+  "衬底接触": 366,
+  "触发器": 220,
+  "选择器": 52,
+  "异或": 43,
+  "反相器": 9,
+  "加法器单元": 5,
+  "常数": 1
+ },
+ "cells_top": [
+  [
+   "decap_12",
+   434
+  ],
+  [
+   "fill_1",
+   389
+  ],
+  [
+   "tapvpwrvgnd_1",
+   366
+  ],
+  [
+   "clkbuf_2",
+   361
+  ],
+  [
+   "decap_3",
+   284
+  ],
+  [
+   "fill_2",
+   221
+  ],
+  [
+   "dfrtp_1",
+   188
+  ],
+  [
+   "decap_4",
+   177
+  ],
+  [
+   "decap_8",
+   169
+  ],
+  [
+   "nor2_1",
+   125
+  ],
+  [
+   "decap_6",
+   111
+  ],
+  [
+   "nand2_1",
+   82
+  ],
+  [
+   "buf_2",
+   70
+  ],
+  [
+   "a21oi_1",
+   53
+  ],
+  [
+   "o21ai_1",
+   49
+  ]
+ ],
+ "flipflops": 220,
+ "logic_cells": 1336,
+ "clean": {
+  "drc": true,
+  "lvs": true,
+  "setup": true,
+  "hold": true,
+  "antenna": true,
+  "drv": true
+ },
+ "pass": true,
+ "clock_mhz": 50,
+ "pdk": "sky130A / sky130_fd_sc_hd",
+ "image": "hpretl/iic-osic-tools:2026.08@sha256:3c371645b19c6f6564dc8c7b21e39ad1c1833d274fe5b85639afe1ba9d7987e7",
+ "librelane": "3.1.0.dev3"
+}

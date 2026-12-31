@@ -8,7 +8,7 @@ import shutil
 
 import pytest
 
-from wqchip import flow_config, inputs, report
+from wqchip import estimate, flow_config, inputs, report, tools
 from wqchip.schema import design as D
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -105,7 +105,7 @@ def test_checks_are_pure():
 
 def test_short_table_for_the_web_is_strict_too(monkeypatch):
     """原来缺天线、KLayout 数据也算过，翻转和扇出超限没看（X1 修）"""
-    monkeypatch.syspath_prepend(os.path.join(CHIP, "flow"))
+    monkeypatch.syspath_prepend(os.path.join(REPO, "layout"))
     import collect
 
     zero = ("magic_drc_errors", "klayout_drc_errors", "lvs_errors", "antenna_violations", "max_slew_violations",
@@ -117,7 +117,34 @@ def test_short_table_for_the_web_is_strict_too(monkeypatch):
         assert not all(collect.clean(dict(ok, **{k: -1})).values()), k
 
 
-def test_sample_chip_as_committed():
-    """样板芯片现在的样子：只差形式验证（X2 做）。版图、设置、代码任何一样单独改了，这里先红"""
-    got = report.make(CHIP)
-    assert {i["id"]: i["result"] for i in got["items"] if i["result"] != "pass"} == {"S2": "unknown"}
+@pytest.mark.parametrize("name", ["wq-encif", "wq-pwm3", "wq-sens"])
+def test_sample_chips_as_committed(name):
+    """三颗样板芯片 19 项全过。代码、设置、版图任何一样单独改了，这里先红"""
+    got = report.make(os.path.join(REPO, "designs", name))
+    assert [i["id"] for i in got["items"] if i["result"] != "pass"] == [] and len(got["items"]) == 19
+    assert got["verdict"]["zh"] == "能流片（按开源工具的检查）"
+
+
+@pytest.mark.skipif(not tools.have("yosys"), reason="没装 Yosys")
+@pytest.mark.parametrize("name", ["wq-encif", "wq-pwm3", "wq-sens"])
+def test_area_estimate_is_near_the_layout(name):
+    """细则验收：面积估算和真版图差不超过 25%"""
+    root = os.path.join(REPO, "designs", name)
+    d = D.load(root)
+    with open(os.path.join(root, d["code"]["files"][0]), encoding="utf-8") as f:
+        guess = estimate.run([f.read()], d["code"]["top"])["area_um2"]
+    with open(os.path.join(root, "out", "layout", "metrics.json"), encoding="utf-8") as f:
+        real = json.load(f)["design__instance__area__stdcell"]
+    assert abs(guess / real - 1) < 0.25
+
+def test_fresh_answers_for_the_layout_job(chip, monkeypatch, capsys):
+    def ask():
+        monkeypatch.setattr("sys.argv", ["inputs", chip, "layout", "--fresh"])
+        inputs.main()
+        return capsys.readouterr().out.strip()
+
+    _record(chip)
+    assert ask() == "1"
+    with open(os.path.join(chip, "flow", "config.json"), "a", encoding="utf-8") as f:
+        f.write(" ")
+    assert ask() == "0"

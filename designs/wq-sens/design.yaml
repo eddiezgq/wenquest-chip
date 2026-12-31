@@ -1,0 +1,71 @@
+# 传感器串口芯片 WQ-SENS 的设计描述。示例设计，未流片，未经硅验证。
+format: wqchip.design/0.2
+name: wq_sens
+rev: A
+title: {zh: WQ-SENS 传感器串口芯片, en: WQ-SENS sensor to serial}
+notice: {zh: 示例设计，未流片，未经硅验证, en: "Example design: not taped out, not proven in silicon"}
+
+spec:
+  purpose:
+    zh: 每秒 1 万次读 16 位绝对值编码器（SSI，格雷码），同时量一路转速脉冲的周期，拼成一帧从串口（1 Mbit/s）发出去；不用主控设置
+    en: "Reads a 16-bit absolute encoder (SSI, Gray code) ten thousand times a second, measures the period of a speed pulse, and sends both as one serial frame at 1 Mbit/s; no host needed"
+  example_values: true
+  clock: {port: clk, period_ns: 20}
+  reset: {port: rst_n, active: low}
+  supply_v: 1.8
+  pins:
+  - {name: clk, dir: in, zh: 时钟 50 MHz, en: 50 MHz clock}
+  - {name: rst_n, dir: in, zh: 复位，低有效, en: "Reset, active low"}
+  - {name: ssi_data, dir: in, zh: 编码器数据, en: Encoder data}
+  - {name: ssi_clk, dir: out, from: ssi.sck, zh: 编码器时钟 1 MHz, en: 1 MHz encoder clock}
+  - {name: pulse, dir: in, zh: 转速脉冲, en: Speed pulse}
+  - {name: tx, dir: out, from: uart.tx, zh: 串口发送，1 Mbit/s、8 位、无校验、1 停止位, en: "Serial out, 1 Mbit/s, 8N1"}
+  - {name: missed, dir: out, from: pack.missed, zh: 上一帧没发完又来新读数, en: New reading before the last frame was sent}
+
+blocks:
+- id: rst
+  type: clk_reset
+  params: {stages: 2, div: 5000}          # 每 5000 拍（0.1 毫秒）读一次
+- id: ssi
+  type: ssi_master
+  params: {bits: 16, code: gray, time_bits: 10}
+  ports: {start: rst.tick, sdi: ssi_data, half: 25, gap: 1000}
+- id: flt
+  type: sync_filter
+  params: {ways: 1, len_bits: 4}
+  ports: {d: pulse, len: 9}
+- id: cap
+  type: capture
+  params: {bits: 24}
+  ports: {sig: flt.q, en: 1}
+- id: pack
+  type: byte_send
+  params: {bytes: 5, head: 0xA5}
+  ports: {load: ssi.valid, word: [cap.period, ssi.q], full: uart.tx_full}
+- id: uart
+  type: uart
+  params: {parity: none, stops: 1, depth: 2, div_bits: 6}
+  ports: {div: 50, rx: 1, tx_data: pack.data, tx_we: pack.we, rx_re: 0}
+
+code:
+  source: blocks
+  top: wq_sens
+  files: [rtl/wq_sens.v]
+  sim: out/sim/summary.json
+  gate_sim: out/gate/summary.json
+  formal: out/formal/summary.json
+
+implementation:
+  process: sky130A
+  library: sky130_fd_sc_hd
+  corners: [nom_tt_025C_1v80, nom_ss_100C_1v60, nom_ff_n40C_1v95, min_tt_025C_1v80, min_ss_100C_1v60, min_ff_n40C_1v95,
+            max_tt_025C_1v80, max_ss_100C_1v60, max_ff_n40C_1v95]
+  core_util_pct: 40
+  density_pct: 55
+  max_layer: met4
+  limits:
+    max_transition_ns: {value: 0.75, source: SKY130 工艺库给 LibreLane 的默认值}
+    max_capacitance_pf: {value: 0.2, source: SKY130 工艺库给 LibreLane 的默认值}
+    max_fanout: {value: 10, source: SKY130 工艺库给 LibreLane 的默认值}
+    supply_drop_pct: {value: 5, source: 示例值}
+  reports: out/layout

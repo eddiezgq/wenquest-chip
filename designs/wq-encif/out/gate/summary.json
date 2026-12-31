@@ -4,55 +4,55 @@
    "name": "正反转",
    "cycles": 446,
    "mismatches": 0,
-   "first_mismatch": null
+   "first": null
   },
   {
    "name": "高速",
    "cycles": 682,
    "mismatches": 0,
-   "first_mismatch": null
+   "first": null
   },
   {
    "name": "毛刺",
    "cycles": 933,
    "mismatches": 0,
-   "first_mismatch": null
+   "first": null
   },
   {
    "name": "丢步",
    "cycles": 1350,
    "mismatches": 0,
-   "first_mismatch": null
+   "first": null
   },
   {
    "name": "Z相",
    "cycles": 1474,
    "mismatches": 0,
-   "first_mismatch": null
+   "first": null
   },
   {
    "name": "溢出",
    "cycles": 1742,
    "mismatches": 0,
-   "first_mismatch": null
+   "first": null
   },
   {
    "name": "SPI读写",
    "cycles": 5942,
    "mismatches": 0,
-   "first_mismatch": null
+   "first": null
   },
   {
    "name": "复位",
    "cycles": 1740,
    "mismatches": 0,
-   "first_mismatch": null
+   "first": null
   },
   {
    "name": "随机",
    "cycles": 15591,
    "mismatches": 0,
-   "first_mismatch": null
+   "first": null
   }
  ],
  "pass": true
