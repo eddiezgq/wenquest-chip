@@ -1,0 +1,76 @@
+# X4 探路（只在这个分支上，不合并）：单文件的 LibreLane 有多大、能不能不进交互跑；Windows 机器上能不能开 WSL2
+name: probe
+on:
+  push:
+    branches: [x4/probe]
+permissions:
+  contents: read
+env:
+  APP: https://github.com/librelane/librelane/releases/latest/download/librelane-devshell-x86_64.AppImage
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: 下载
+        run: |
+          curl -sSL -o ~/ll.AppImage -w '%{url_effective}\n' "$APP" | sed 's/?.*//'; ls -l ~/ll.AppImage; chmod a+x ~/ll.AppImage
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: 不进交互怎么跑
+        run: |
+          set +e
+          ~/ll.AppImage --help 2>&1 | head -40
+          echo "=== -c"; timeout 300 ~/ll.AppImage -c 'librelane --version; yosys -V; openroad -version; magic --version; netgen -batch quit | head -2; klayout -v; which iverilog python3' 2>&1 | tail -30
+          echo "=== 管道"; echo 'librelane --version' | timeout 300 ~/ll.AppImage 2>&1 | tail -8
+      - name: 工艺库多大
+        run: |
+          set +e
+          for how in c p; do
+            CMD='librelane --smoke-test'
+            if [ $how = c ]; then timeout 1500 ~/ll.AppImage -c "$CMD" > smoke.log 2>&1; else echo "$CMD" | timeout 1500 ~/ll.AppImage > smoke.log 2>&1; fi
+            echo "$how 退出 $?"; tail -15 smoke.log; [ -d ~/.ciel ] && break
+          done
+          du -sh ~/.ciel; du -sh ~/.ciel/*/*/versions/*/* 2>/dev/null | sort -h | tail; ls ~/.ciel/*/*/versions
+          cd ~; V=$(ls -d ~/.ciel/*/*/versions/*/sky130A | head -1); du -h --max-depth=2 "$V" | sort -h | tail -15
+          for l in sky130_fd_sc_hd; do tar -cf - -C "$V" libs.ref/$l libs.tech | zstd -T0 -12 | wc -c; done
+      - name: 样板芯片用它跑一遍（同样的设置，不含我们那步放大）
+        run: |
+          set +e
+          cp -r designs/wq-encif /tmp/e; cd /tmp/e/flow
+          V=$(ls -d ~/.ciel/*/*/versions/*/ | head -1)
+          t=$(date +%s); echo "librelane --manual-pdk --pdk-root $V --pdk sky130A --run-tag wq config.json" | timeout 2400 ~/ll.AppImage > /tmp/run.log 2>&1; echo "退出 $? 用时 $(( $(date +%s)-t )) 秒"; tail -25 /tmp/run.log
+          ls runs/wq/final 2>/dev/null; du -sh runs/wq
+  windows:
+    strategy:
+      fail-fast: false
+      matrix: { os: [windows-2025, windows-2022] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - name: WSL 现状
+        shell: pwsh
+        run: |
+          $env:WSL_UTF8 = '1'
+          wsl --version; wsl --status; wsl -l -v
+          Get-CimInstance Win32_ComputerSystem | Select-Object HypervisorPresent, TotalPhysicalMemory, NumberOfLogicalProcessors | Format-List
+          Get-WindowsOptionalFeature -Online | Where-Object FeatureName -Match 'Linux|VirtualMachinePlatform' | Format-Table FeatureName, State
+          exit 0
+      - name: 装 WSL2，导入一个小系统
+        shell: pwsh
+        run: |
+          $env:WSL_UTF8 = '1'
+          wsl --update; wsl --install --no-distribution; "退出 $LASTEXITCODE"
+          wsl --set-default-version 2; "退出 $LASTEXITCODE"
+          curl.exe -sSL -o r.tar.gz https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/ubuntu-base-24.04.3-base-amd64.tar.gz; (Get-Item r.tar.gz).Length
+          wsl --import wqchip C:\wqchip r.tar.gz --version 2; "导入 $LASTEXITCODE"
+          wsl -l -v
+          wsl -d wqchip -- uname -a; "退出 $LASTEXITCODE"
+          exit 0
+      - name: 单文件的 LibreLane 在 WSL2 里
+        shell: pwsh
+        run: |
+          $env:WSL_UTF8 = '1'
+          curl.exe -sSL -o ll.AppImage $env:APP; (Get-Item ll.AppImage).Length
+          wsl -d wqchip -- bash -c 'cp ll.AppImage /root/ll && chmod +x /root/ll && nproc && free -m | head -2 && echo "librelane --version; openroad -version" | timeout 600 /root/ll 2>&1 | tail -12'
+          "退出 $LASTEXITCODE"; exit 0
