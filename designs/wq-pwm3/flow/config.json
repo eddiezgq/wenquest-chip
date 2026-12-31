@@ -16,14 +16,12 @@
     "sky130_fd_sc_hd__clkdlybuf*",
     "sky130_fd_sc_hd__dlygate4sd*",
     "sky130_fd_sc_hd__buf_1",
-    "sky130_fd_sc_hd__clkbuf_1",
-    "sky130_fd_sc_hd__nor4_1",
-    "sky130_fd_sc_hd__nor4b_1",
-    "sky130_fd_sc_hd__nor4bb_1"
+    "sky130_fd_sc_hd__clkbuf_1"
   ],
   "DESIGN_REPAIR_MAX_SLEW_PCT": 40,
   "RUN_POST_GRT_DESIGN_REPAIR": true,
   "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 40,
   "CTS_DISTANCE_BETWEEN_BUFFERS": 25,
+  "CTS_SINK_CLUSTERING_SIZE": 10,
   "FP_PDN_MULTILAYER": false
 }

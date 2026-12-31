@@ -18,8 +18,12 @@ MHZ=$(python3 -c 'import json; print(1000/json.load(open("config.json"))["CLOCK_
 export WQ_LIBRELANE=$(librelane --version 2>&1 | grep -Eo "[0-9]+\.[0-9]+\.[0-9]+[A-Za-z0-9.+-]*" | head -1)
 echo "$NAME  LibreLane: $WQ_LIBRELANE"
 t0=$(date +%s)
-librelane --manual-pdk --pdk-root "$(dirname "$P")" --pdk sky130A --run-tag wq --overwrite config.json > "$OUT/librelane.log" 2>&1
-rc=$?
+FLOW="librelane --manual-pdk --pdk-root $(dirname "$P") --pdk sky130A --run-tag wq"
+$FLOW --overwrite --to Yosys.Synthesis config.json > "$OUT/librelane.log" 2>&1; rc=$?
+if [ $rc = 0 ]; then  # 综合完停一下，把推不动的弱单元换大一号，再接着布局布线
+  python3 "$L/upsize.py" "$(ls runs/wq/*-yosys-synthesis/*.nl.v)" "$P/libs.ref/sky130_fd_sc_hd/verilog/sky130_fd_sc_hd.v" || exit 1
+  $FLOW --from Checker.YosysUnmappedCells config.json >> "$OUT/librelane.log" 2>&1; rc=$?
+fi
 echo "LibreLane 退出码 $rc，用时 $(( $(date +%s) - t0 )) 秒"
 tail -40 "$OUT/librelane.log"
 R=$W/flow/runs/wq
