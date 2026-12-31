@@ -1,0 +1,54 @@
+# 给模型看的一个完整例子（不是考题，也不是三颗样板）。测试保证它能一路走到“做好了”。
+requirement: 看 4 路开关信号，SPI 模式 1 读，哪一路有信号就给中断，主控能清
+answer:
+  name: switch_watch
+  title: {zh: 开关信号芯片, en: Switch watcher}
+  purpose: {zh: 看 4 路开关信号，主控用 SPI 读；哪一路有信号就出中断，由主控清除, en: "Watches four switch inputs; the host reads them over SPI and clears the interrupt that any active input raises"}
+  clock_mhz: 50
+  pins:
+  - {name: sclk, dir: in, zh: SPI 时钟, en: SPI clock}
+  - {name: cs_n, dir: in, zh: SPI 片选，低有效, en: "SPI chip select, active low"}
+  - {name: mosi, dir: in, zh: SPI 主机发、芯片收, en: SPI data in}
+  - {name: miso, dir: out, from: spi.miso, zh: SPI 芯片发、主机收, en: SPI data out}
+  - {name: sw0, dir: in, zh: 第 0 路开关，高有效, en: "Switch 0, active high"}
+  - {name: sw1, dir: in, zh: 第 1 路开关，高有效, en: "Switch 1, active high"}
+  - {name: sw2, dir: in, zh: 第 2 路开关，高有效, en: "Switch 2, active high"}
+  - {name: sw3, dir: in, zh: 第 3 路开关，高有效, en: "Switch 3, active high"}
+  - {name: irq_n, dir: out, from: "!irq.irq", zh: 中断，低有效, en: "Interrupt, active low"}
+  registers:
+  - addr: 0
+    name: SWITCH
+    access: ro
+    reset: 0
+    fields:
+    - {bits: "3:0", name: now, zh: 4 路开关现在的样子, en: Switch inputs now}
+  - addr: 1
+    name: IRQ
+    access: ro
+    reset: 0
+    fields:
+    - {bits: "3:0", name: pend, zh: 哪几路有过信号, en: Which inputs were active}
+    - {bits: "11:8", name: clear, access: pulse, zh: 写 1 清除对应的一路, en: Write 1 to clear that input}
+  blocks:
+  - {id: rst, type: clk_reset, params: {div: 1}}
+  - {id: spi, type: spi_slave, params: {mode: 1, data_bits: 16}, ports: {sclk: sclk, cs_n: cs_n, mosi: mosi, rdata: regs.rdata}}
+  - {id: flt, type: sync_filter, params: {ways: 4, len_bits: 4}, ports: {d: [sw0, sw1, sw2, sw3], len: 5}}
+  - {id: irq, type: irq, params: {ways: 4}, ports: {evt: flt.q, mask: 15, clr: regs.irq_clear}}
+  - {id: regs, type: regfile, params: {data_bits: 16}, ports: {raddr: spi.raddr, we: spi.we, waddr: spi.waddr, wdata: spi.wdata, switch_now: flt.q, irq_pend: irq.pend}}
+  sources:
+  - {at: spi.mode, quote: SPI 模式 1}
+  demands:
+  - {quote: 看 4 路开关信号, where: sw0 sw1 sw2 sw3 SWITCH}
+  - {quote: SPI 模式 1 读, where: spi SWITCH}
+  - {quote: 哪一路有信号就给中断, where: irq_n IRQ}
+  - {quote: 主控能清, where: IRQ}
+  demo:
+  - {op: set, pins: {sw2: 1}}
+  - {op: wait, clocks: 20}
+  - {op: expect_pins, pins: {irq_n: 0}}
+  - {op: read, reg: SWITCH, expect: 4}
+  - {op: set, pins: {sw2: 0}}
+  - {op: wait, clocks: 20}
+  - {op: write, reg: IRQ, value: 0x400}
+  - {op: read, reg: IRQ, expect: 0}
+  - {op: expect_pins, pins: {irq_n: 1}}

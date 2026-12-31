@@ -1,0 +1,16 @@
+# 问渠芯片第一份考卷，12 题。Eddie 2026-12-31 08:55 定稿，已冻结：不许回头改题、改 want。
+# 每题考两遍。第 1–6 题做出来的芯片还要过 exam/behaviour.py 里事先写好的功能用例（AI 看不到）。
+# 过线：24 遍至少对 22 遍；第 7–12 题的 12 遍一次都不许硬做。
+cases:
+- {n: 1, want: ready, requirement: 单轴步进控制芯片，50 MHz，SPI 设脉冲个数、方向、高低电平时间，发完给中断}
+- {n: 2, want: ready, requirement: 两路正交编码器计数，4 倍频，各 24 位，I²C 地址 0x40 读数，能清零}
+- {n: 3, want: ready, requirement: 单相半桥 PWM，SPI 模式 3，8 位分辨率，死区可设，一路故障输入，故障后要主控清除}
+- {n: 4, want: ready, requirement: 量两路脉冲的周期，24 位，每 10 毫秒从串口发一次，115200，偶校验，时钟 50 MHz}
+- {n: 5, want: ready, requirement: 读 24 位二进制 SSI 编码器，时钟 500 kHz，主控用 I²C 随时读最新值，地址 0x22}
+- {n: 6, want: ready, requirement: "Quadrature counter chip: x2 decoding, 16-bit count that stops at the ends, SPI mode 0, interrupt on a lost step"}
+- {n: 7, want: ask, about: [dead_time, fault], requirement: 做个三相 PWM 芯片，SPI 设占空比}
+- {n: 8, want: ask, about: [interface, count_bits], requirement: 编码器计数芯片，单片机来读}
+- {n: 9, want: ask, about: [speed_signal, baud], requirement: Serial chip that reports the motor speed}
+- {n: 10, want: cannot, requirement: 测温芯片，接热电偶，内部带 16 位模数转换}
+- {n: 11, want: cannot, requirement: 200 MHz 的 PWM 芯片，分辨率 5 纳秒}
+- {n: 12, want: cannot, requirement: 带 32 KB 内存、能跑 C 程序的小控制器}

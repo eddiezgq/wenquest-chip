@@ -11,7 +11,7 @@ Internal reset starts at once when the pin goes low and ends on a clock edge a f
 | 名字 Name | 范围 Range | 默认 Default | 说明 | Meaning |
 | --- | --- | --- | --- | --- |
 | `stages` | 2–3 | 2 | 放开复位要等几级 | Release stages |
-| `div` | 1–65536 | 50 | 几拍出一个节拍 | Clocks per tick |
+| `div` | 1–16777216 | 50 | 几拍出一个节拍 | Clocks per tick |
 
 ## 端口 Ports
 

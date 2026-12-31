@@ -232,7 +232,7 @@
   "result": "pass"
  },
  "ssi_master": {
-  "fingerprint": "d7e9002e2f7eddd38904a4637745c498db8d646de817647e519002e61c24d558",
+  "fingerprint": "de32c0073f604dd9ca28ffbdf02de818f45ae08fcaf964a02df56cc2cd2d5de2",
   "sets": [
    {
     "params": {
@@ -248,8 +248,8 @@
    },
    {
     "params": {
-     "bits": 16,
-     "code": "gray",
+     "bits": 24,
+     "code": "binary",
      "time_bits": 12
     },
     "sim_cycles": 12000,
@@ -273,23 +273,18 @@
   ],
   "mutation": {
    "total": 40,
-   "by_sim": 37,
-   "by_proof": 0,
-   "harmless": 2,
-   "excused": [
-    {
-     "change": "inv A[9] | case (st)",
-     "why": "读完回到空闲时，倒计时里剩什么数都没人用，下次启动会重新装"
-    }
-   ],
+   "by_sim": 39,
+   "by_proof": 1,
+   "harmless": 0,
+   "excused": [],
    "missed": []
   },
   "estimate": {
-   "cells": 338,
-   "synth_area_um2": 3339.5,
-   "area_um2": 4975.8,
-   "delay_ns": 1.919,
-   "max_mhz": 182.9
+   "cells": 325,
+   "synth_area_um2": 3689.8,
+   "area_um2": 5497.8,
+   "delay_ns": 1.744,
+   "max_mhz": 201.2
   },
   "result": "pass"
  },
@@ -725,7 +720,7 @@
   "result": "pass"
  },
  "clk_reset": {
-  "fingerprint": "ee92770418539602ccaa4b8ac42338c76c009f83be3ddc0a66903022163f417b",
+  "fingerprint": "c14bfdf304e6785283baf44b518ed425a4992421ae3418b1388669f62f676ce8",
   "sets": [
    {
     "params": {
@@ -752,7 +747,7 @@
    {
     "params": {
      "stages": 3,
-     "div": 65536
+     "div": 16777216
     },
     "sim_cycles": 12000,
     "sim_differences": 0,

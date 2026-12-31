@@ -1,0 +1,41 @@
+# 真模型考试（X3 第 5 步）。只手动启动；密钥由 Eddie 自己填在仓库的 Secrets 里。总共不超过 10 美元，到 8 美元先问。
+name: exam
+on:
+  workflow_dispatch:
+    inputs:
+      who: { description: "哪一家", type: choice, options: [claude, deepseek], default: claude }
+      paper: { description: "哪份考卷：paper0 热身，paper1 正式", type: choice, options: [paper0, paper1], default: paper0 }
+      only: { description: "只考哪几题，逗号隔开；空着是全考", default: "" }
+      times: { description: "每题几遍", default: "1" }
+      budget: { description: "这一次最多花几美元", default: "1" }
+permissions:
+  contents: read
+concurrency:
+  group: exam
+  cancel-in-progress: false
+jobs:
+  exam:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -q --no-install-recommends iverilog >/dev/null && iverilog -V | head -1
+      - run: pip install -q -r requirements-dev.txt
+      - name: 考
+        shell: bash
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          WHO: ${{ inputs.who }}
+          PAPER: ${{ inputs.paper }}
+          ONLY: ${{ inputs.only }}
+          TIMES: ${{ inputs.times }}
+          BUDGET: ${{ inputs.budget }}
+        run: python -m exam --who "$WHO" --paper "$PAPER" --only "$ONLY" --times "$TIMES" --budget "$BUDGET" --out exam-out | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: exam, path: exam-out, retention-days: 30, if-no-files-found: ignore }
