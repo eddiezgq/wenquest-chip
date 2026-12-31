@@ -33,7 +33,8 @@ def names(verilog):
 def _run(cmd, cwd, limit):
     """→ 输出；超时返回 None"""
     try:
-        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=limit)
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=limit,
+                           env=tools.env())  # fmt: skip
     except subprocess.TimeoutExpired:
         return None
     return r.stdout + r.stderr
