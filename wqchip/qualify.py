@@ -32,7 +32,7 @@ def fingerprint(cls):
 
 
 def _yosys(cwd, script):
-    r = subprocess.run([tools.find("yosys"), "-q", "-p", script], cwd=cwd, capture_output=True, text=True, encoding="utf-8",
+    r = subprocess.run([*tools.cmd("yosys"), "-q", "-p", script], cwd=cwd, capture_output=True, text=True, encoding="utf-8",
                        errors="replace")  # fmt: skip
     if r.returncode:
         raise RuntimeError("改坏这一步没跑成：" + (r.stderr or r.stdout).strip()[-600:])

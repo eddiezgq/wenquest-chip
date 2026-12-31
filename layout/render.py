@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# SPDX-License-Identifier: GPL-3.0-or-later
 """GDS → 网页用的版图图片（KLayout）：整颗芯片按层组各出一张（黑底，网页里叠加显示），再出一张放大看单元的局部图。
 用法：python3 render.py GDS LYP OUTDIR（在 IIC-OSIC-TOOLS 镜像里用 KLayout 的 Python 模块；也可本机 pip install klayout）"""
 import json

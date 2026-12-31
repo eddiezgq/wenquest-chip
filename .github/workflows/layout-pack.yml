@@ -4,7 +4,7 @@ name: 版图层的包
 on:
   workflow_dispatch:
     inputs:
-      version: { description: "包的版本", default: "2026.08-1" }
+      version: { description: "包的版本", default: "2026.08-2" }
 permissions:
   contents: read
 env:
@@ -27,28 +27,28 @@ jobs:
             (apt-get update -qq && apt-get install -y -qq strace) > /dev/null 2>&1
             strace -f -qq -e trace=%file -e signal=none -o /out/trace.txt bash /repo/layout/run.sh /repo wq-encif /out > /out/run.txt 2>&1 || { tail -40 /out/run.txt; exit 1; }
             grep -v ENOENT /out/trace.txt | grep -oE "\"/[^\"]+\"" | tr -d "\"" | sort -u | grep -vE "^/(proc|sys|dev|tmp|out|repo|run|etc|root)" > /out/seen.txt
-            python3 /repo/layout/package/slim.py && tar -cf /out/slim.tar -T /out/keep.txt --no-recursion
+            set -e; python3 /repo/layout/package/slim.py; tar --no-recursion -cf /out/slim.tar -T /out/keep.txt
             for d in /foss/tools/*; do n=$(basename $d); grep -q "^$(readlink -f $d)/" /out/keep.txt && echo "$n"; done > /out/tools.txt
-            dpkg -S $(grep -E "^/usr/(bin|lib)" /out/keep.txt) 2>/dev/null | cut -d: -f1 | tr "," "\n" | tr -d " " | sort -u > /out/packages.txt; cat /out/tools.txt; wc -l /out/packages.txt'
+            for d in $(cat /out/tools.txt); do echo "== $d"; cat /foss/tools/$d/SOURCES* 2>/dev/null; done > /out/sources.txt; cat /out/sources.txt; wc -l /out/packages.txt'
           sudo chown -R $USER out; cmp out/layout/*.nl.v designs/wq-encif/out/layout/*.nl.v
       - name: 拼包
         run: |
           id=$(docker create ubuntu:24.04 true); mkdir root; docker export $id | sudo tar -x -C root
           sudo tar -x --keep-directory-symlink --overwrite -f out/slim.tar -C root
-          sudo cp out/env.sh root/etc/wq-env.sh; sudo mkdir -p root/headless/.klayout; sudo chroot root ldconfig
+          sudo cp out/env.sh root/etc/wq-env.sh; sudo mkdir -p root/headless/.klayout root/usr/share/doc/wqchip; sudo cp layout/package/LICENSES.md out/sources.txt root/usr/share/doc/wqchip/; sudo chroot root ldconfig
           echo "$VERSION" | sudo tee root/etc/wq-layer
           sudo tar -c -C root . | gzip -9 > wqlayer.tar.gz
           SIZE=$(sudo du -sb root | cut -f1)
           python3 - "$SIZE" <<'P' | tee layer.json
           import hashlib, json, os, sys
           h = hashlib.sha256(open("wqlayer.tar.gz", "rb").read()).hexdigest()
-          print(json.dumps({"version": os.environ["VERSION"], "url": "", "sha256": h, "size": os.path.getsize("wqlayer.tar.gz"), "installed": int(sys.argv[1]), "base": os.environ["BASE"]}, indent=1))
+          print(json.dumps({"version": os.environ["VERSION"], "url": "https://github.com/eddiezgq/wenquest-chip/releases/download/layer-" + os.environ["VERSION"] + "/wqlayer.tar.gz", "sha256": h, "size": os.path.getsize("wqlayer.tar.gz"), "installed": int(sys.argv[1]), "base": os.environ["BASE"]}, indent=1))
           P
       - uses: actions/upload-artifact@v4
         with: { name: layer, path: "wqlayer.tar.gz\nlayer.json", retention-days: 30, compression-level: 0 }
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: lists, path: "out/keep.txt\nout/tools.txt\nout/packages.txt\nout/run.txt", retention-days: 30 }
+        with: { name: lists, path: "out/keep.txt\nout/tools.txt\nout/packages.txt\nout/sources.txt\nout/run.txt", retention-days: 30 }
   windows:
     needs: pack
     runs-on: windows-2025

@@ -51,8 +51,8 @@ def run(verilog, top, ins, outs, words, extra=(), limit=300, clk="clk"):
                     v |= w[name] << at
                     at += width
                 f.write("{:x}\n".format(v))
-        for cmd in ([tools.find("iverilog"), "-g2012", "-o", "tb.vvp", "-s", "tb", *extra, "tb.v", "dut.v"],
-                    [tools.find("vvp"), "-n", "tb.vvp", "+n={}".format(len(words))]):  # fmt: skip
+        for cmd in ([*tools.cmd("iverilog"), "-g2012", "-o", "tb.vvp", "-s", "tb", *extra, "tb.v", "dut.v"],
+                    [*tools.cmd("vvp"), "-n", "tb.vvp", "+n={}".format(len(words))]):  # fmt: skip
             r = subprocess.run(cmd, cwd=d, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=limit)
             if r.returncode:
                 raise RuntimeError("仿真没跑成：" + (r.stderr or r.stdout).strip()[-800:])

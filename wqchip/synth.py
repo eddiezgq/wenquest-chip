@@ -24,7 +24,7 @@ def run(files, top):
             with open(f, encoding="utf-8") as a, open(os.path.join(d, names[-1]), "w", encoding="utf-8") as b:
                 b.write(a.read())
         script = "read_verilog {}; synth -top {} -flatten; tee -q -o stat.json stat -json".format(" ".join(names), top)
-        r = subprocess.run([tools.find("yosys"), "-q", "-p", script], cwd=d, capture_output=True, text=True,
+        r = subprocess.run([*tools.cmd("yosys"), "-q", "-p", script], cwd=d, capture_output=True, text=True,
                            encoding="utf-8", errors="replace")  # fmt: skip
         if r.returncode:
             raise RuntimeError("综合没成：" + (r.stderr or r.stdout).strip()[-600:])
