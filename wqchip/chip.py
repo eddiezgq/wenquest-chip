@@ -56,7 +56,7 @@ class Chip:
         self._stop()
         self._loops()
         self._stop()
-        self.unused = sorted(k for k in self.width if k not in self.used)
+        self.unused = sorted(k for k in self.width if k not in self.used and not k.endswith(".rst_out"))
 
     def _stop(self):
         if self.problems:

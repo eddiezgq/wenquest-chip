@@ -1,7 +1,7 @@
 {
  "formal": {
   "reference/wq_encif_handwritten.v": "da974c8e9a8c2878e7e58223d4af879a12662ac2464ea6e58bf4483e3255ad83",
-  "rtl/wq_encif.v": "460f3015474aaece72b95bc343c1ccf9605921997b5a630f2078003bec8a854c"
+  "rtl/wq_encif.v": "a578da57bb7690138a736a1f66ea214f8123a57771de9966a4544cd16ad0c656"
  },
  "gate_sim": {
   "flow/config.json": "ffe5ea71b10873960a1488d5c5cce00d7f45fd89ae73415f90549f17e8e0af11",
@@ -15,6 +15,6 @@
  "sim": {
   "cases.py": "2d6ecf7c69330a45d5e646da7be5300d54e42510a708e537c0c9a3cabae300c2",
   "model/encif.py": "0098b3a741a4aae25d45f9ef8328704c8a4ee01d9c778dd0367c809bad5c314c",
-  "rtl/wq_encif.v": "460f3015474aaece72b95bc343c1ccf9605921997b5a630f2078003bec8a854c"
+  "rtl/wq_encif.v": "a578da57bb7690138a736a1f66ea214f8123a57771de9966a4544cd16ad0c656"
  }
 }

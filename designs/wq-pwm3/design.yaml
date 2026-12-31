@@ -1,0 +1,150 @@
+# 三相 PWM 芯片 WQ-PWM3 的设计描述。示例设计，未流片，未经硅验证。
+format: wqchip.design/0.2
+name: wq_pwm3
+rev: A
+title: {zh: WQ-PWM3 三相 PWM 芯片, en: WQ-PWM3 three-phase PWM}
+notice: {zh: 示例设计，未流片，未经硅验证, en: "Example design: not taped out, not proven in silicon"}
+
+spec:
+  purpose: {zh: 给三相电机驱动出三对互补 PWM，带死区、故障封锁和中断，主控用 SPI 设, en: "Three complementary PWM pairs with dead time, fault lockout and interrupt, set over SPI"}
+  example_values: true
+  clock: {port: clk, period_ns: 20}
+  reset: {port: rst_n, active: low}
+  supply_v: 1.8
+  pins:
+  - {name: clk, dir: in, zh: 时钟 50 MHz, en: 50 MHz clock}
+  - {name: rst_n, dir: in, zh: 复位，低有效, en: "Reset, active low"}
+  - {name: sclk, dir: in, zh: SPI 时钟，不超过 5 MHz, en: "SPI clock, up to 5 MHz"}
+  - {name: cs_n, dir: in, zh: SPI 片选，低有效, en: "SPI chip select, active low"}
+  - {name: mosi, dir: in, zh: SPI 主机发、芯片收, en: SPI data in}
+  - {name: miso, dir: out, from: spi.miso, zh: SPI 芯片发、主机收, en: SPI data out}
+  - {name: fault_n, dir: in, zh: 驱动器故障，低有效, en: "Gate driver fault, active low"}
+  - {name: ah, dir: out, from: "lock.q[0]", zh: A 相上管, en: Phase A high side}
+  - {name: al, dir: out, from: "lock.q[1]", zh: A 相下管, en: Phase A low side}
+  - {name: bh, dir: out, from: "lock.q[2]", zh: B 相上管, en: Phase B high side}
+  - {name: bl, dir: out, from: "lock.q[3]", zh: B 相下管, en: Phase B low side}
+  - {name: ch, dir: out, from: "lock.q[4]", zh: C 相上管, en: Phase C high side}
+  - {name: cl, dir: out, from: "lock.q[5]", zh: C 相下管, en: Phase C low side}
+  - {name: irq_n, dir: out, from: "!irq.irq", zh: 中断，低有效, en: "Interrupt, active low"}
+  registers:
+  - addr: 0x00
+    name: ID
+    access: const
+    reset: 0x5057
+    fields:
+    - {bits: "15:0", zh: 芯片标识 PW, en: Chip ID PW}
+  - addr: 0x01
+    name: CTRL
+    access: rw
+    reset: 0
+    fields:
+    - {bits: "0", name: en, zh: PWM 使能, en: PWM enable}
+  - addr: 0x02
+    name: FAULT
+    access: ro
+    reset: 0
+    fields:
+    - {bits: "0", name: locked, zh: 已封锁, en: Locked out}
+    - {bits: "8", name: clear, access: pulse, zh: 写 1 解除封锁（故障还在则无效）, en: "Write 1 to clear, no effect while the fault is present"}
+  - addr: 0x03
+    name: TOP
+    access: rw
+    reset: 1000
+    fields:
+    - {bits: "9:0", name: top, zh: 计数最大值：周期是它的 2 倍拍；默认 25 kHz, en: "Top of the count, period is twice this many clocks; default 25 kHz"}
+  - addr: 0x04
+    name: DEAD
+    access: rw
+    reset: 50
+    fields:
+    - {bits: "7:0", name: dead, zh: 死区，几拍；默认 1 微秒, en: "Dead time in clocks, default 1 us"}
+  - addr: 0x05
+    name: DUTYA
+    access: rw
+    reset: 0
+    fields:
+    - {bits: "9:0", name: d, zh: A 相占空比, en: Phase A duty}
+  - addr: 0x06
+    name: DUTYB
+    access: rw
+    reset: 0
+    fields:
+    - {bits: "9:0", name: d, zh: B 相占空比, en: Phase B duty}
+  - addr: 0x07
+    name: DUTYC
+    access: rw
+    reset: 0
+    fields:
+    - {bits: "9:0", name: d, zh: C 相占空比, en: Phase C duty}
+  - addr: 0x08
+    name: FILTER
+    access: rw
+    reset: 4
+    fields:
+    - {bits: "3:0", name: len, zh: 故障滤波：连续 N+1 拍才算, en: "Fault filter: must last N+1 clocks"}
+  - addr: 0x09
+    name: IRQEN
+    access: rw
+    reset: 0
+    fields:
+    - {bits: "0", name: period, zh: 每个周期开始出中断, en: Interrupt at each period start}
+    - {bits: "1", name: fault, zh: 封锁时出中断, en: Interrupt on lockout}
+  - addr: 0x0A
+    name: IRQ
+    access: ro
+    reset: 0
+    fields:
+    - {bits: "1:0", name: pend, zh: 记着的中断：0 周期、1 封锁, en: "Pending: 0 period, 1 lockout"}
+    - {bits: "9:8", name: clear, access: pulse, zh: 写 1 清除对应的中断, en: Write 1 to clear}
+
+blocks:
+- id: rst
+  type: clk_reset
+  params: {stages: 2, div: 1}
+- id: spi
+  type: spi_slave
+  params: {mode: 0, data_bits: 16}
+  ports: {sclk: sclk, cs_n: cs_n, mosi: mosi, rdata: regs.rdata}
+- id: regs
+  type: regfile
+  params: {data_bits: 16}
+  ports: {raddr: spi.raddr, we: spi.we, waddr: spi.waddr, wdata: spi.wdata, fault_locked: lock.tripped, irq_pend: irq.pend}
+- id: pwm
+  type: pwm_center
+  params: {pairs: 3, bits: 10}
+  ports: {en: regs.ctrl_en, kill: lock.tripped, top: regs.top_top, dead: regs.dead_dead, duty: [regs.dutya_d, regs.dutyb_d, regs.dutyc_d]}
+- id: lock
+  type: fault_lock
+  params: {ways: 1, len_bits: 4, outs: 6}
+  ports:
+    fault: "!fault_n"
+    len: regs.filter_len
+    clear: regs.fault_clear
+    d: ["pwm.hi[0]", "pwm.lo[0]", "pwm.hi[1]", "pwm.lo[1]", "pwm.hi[2]", "pwm.lo[2]"]
+- id: irq
+  type: irq
+  params: {ways: 2}
+  ports: {evt: [pwm.start, lock.tripped], mask: [regs.irqen_period, regs.irqen_fault], clr: regs.irq_clear}
+
+code:
+  source: blocks
+  top: wq_pwm3
+  files: [rtl/wq_pwm3.v]
+  sim: out/sim/summary.json
+  gate_sim: out/gate/summary.json
+  formal: out/formal/summary.json
+
+implementation:
+  process: sky130A
+  library: sky130_fd_sc_hd
+  corners: [nom_tt_025C_1v80, nom_ss_100C_1v60, nom_ff_n40C_1v95, min_tt_025C_1v80, min_ss_100C_1v60, min_ff_n40C_1v95,
+            max_tt_025C_1v80, max_ss_100C_1v60, max_ff_n40C_1v95]
+  core_util_pct: 40
+  density_pct: 55
+  max_layer: met4
+  limits:
+    max_transition_ns: {value: 0.75, source: SKY130 工艺库给 LibreLane 的默认值}
+    max_capacitance_pf: {value: 0.2, source: SKY130 工艺库给 LibreLane 的默认值}
+    max_fanout: {value: 10, source: SKY130 工艺库给 LibreLane 的默认值}
+    supply_drop_pct: {value: 5, source: 示例值}
+  reports: out/layout

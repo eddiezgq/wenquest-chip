@@ -30,8 +30,7 @@ class SpiSlave(Block):
     DEPTH = 3
     RESETS = 1500
     EXCUSED = {
-        "cnot0 [31] if (cmd[7]) sh <= wdata;": "写命令时移位寄存器的最高位没人用：要写的数取的是低 31 位和刚收到的一位，也不往外送",
-        "const1 [5] bits == 6'd39": "少看最高位时，第 7 位也会当成第 39 位；可那时命令还没收满，最高位必是 0，不会写",
+        "cnot0 B[31] | if (cmd[7]) sh <= wdata;": "写命令时移位寄存器的最高位没人用：要写的数取的是低 31 位和刚收到的一位，也不往外送",
     }
 
     @property
@@ -120,7 +119,7 @@ class SpiSlave(Block):
         end
         if (rst_n) begin
             p_quiet: assert (sel || (!we && !miso));
-            p_bits: assert (bits <= 6'd{full});
+            p_bits: assert (bits <= 6'd{full} && (bits >= 8 || (cmd >> bits) == 0));
             p_when: assert (!we || (cmd[7] && bits == 6'd{last}));
             p_once: assert (!f_wrote || (!we && bits == 6'd{full}));
             p_snapshot: assert (!(bits >= 8 && !cmd[7]) || miso == (sel && f_word[({n} - 1 - f_moved) & {m}]));

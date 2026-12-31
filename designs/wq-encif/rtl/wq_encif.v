@@ -394,7 +394,7 @@ module wq_encif_spi (
         end
         if (rst_n) begin
             p_quiet: assert (sel || (!we && !miso));
-            p_bits: assert (bits <= 6'd40);
+            p_bits: assert (bits <= 6'd40 && (bits >= 8 || (cmd >> bits) == 0));
             p_when: assert (!we || (cmd[7] && bits == 6'd39));
             p_once: assert (!f_wrote || (!we && bits == 6'd40));
             p_snapshot: assert (!(bits >= 8 && !cmd[7]) || miso == (sel && f_word[(32 - 1 - f_moved) & 31]));

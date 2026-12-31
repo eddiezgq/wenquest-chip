@@ -1,6 +1,6 @@
 {
  "spi_slave": {
-  "fingerprint": "4789e987cad2b77eec777671edcdab6a05ef8f2061d72daded2508c17420fae7",
+  "fingerprint": "6a9ad52344c1e17d5b21948ac3dad834ab5d04669661c4de49e758e5d11ca8fe",
   "sets": [
    {
     "params": {
@@ -39,16 +39,12 @@
   "mutation": {
    "total": 40,
    "by_sim": 37,
-   "by_formal": 0,
-   "harmless": 1,
+   "by_proof": 0,
+   "harmless": 2,
    "excused": [
     {
-     "change": "cnot0 [31] if (cmd[7]) sh <= wdata;",
+     "change": "cnot0 B[31] | if (cmd[7]) sh <= wdata;",
      "why": "写命令时移位寄存器的最高位没人用：要写的数取的是低 31 位和刚收到的一位，也不往外送"
-    },
-    {
-     "change": "const1 [5] bits == 6'd39",
-     "why": "少看最高位时，第 7 位也会当成第 39 位；可那时命令还没收满，最高位必是 0，不会写"
     }
    ],
    "missed": []
@@ -63,7 +59,7 @@
   "result": "pass"
  },
  "sync_filter": {
-  "fingerprint": "4b871a1739b003b4b74102216d03b67086903e43e0d866eec8dc172e8402a9bf",
+  "fingerprint": "f81919d80bea321ab94f9949b0270fc2e9946042f3954e191b8f8ca5a7a75c58",
   "sets": [
    {
     "params": {
@@ -102,7 +98,7 @@
   "mutation": {
    "total": 40,
    "by_sim": 40,
-   "by_formal": 0,
+   "by_proof": 0,
    "harmless": 0,
    "excused": [],
    "missed": []
@@ -117,7 +113,7 @@
   "result": "pass"
  },
  "quad_decode": {
-  "fingerprint": "e1fcb3cd13ee4d209d7c238cdbfb63e25c25b523e68dd4515196e154e9eea455",
+  "fingerprint": "f5a9df9abda2dfbb2039c19e0555aa11513222380e5587efa6705a8fa3097154",
   "sets": [
    {
     "params": {
@@ -153,7 +149,7 @@
   "mutation": {
    "total": 40,
    "by_sim": 39,
-   "by_formal": 0,
+   "by_proof": 0,
    "harmless": 1,
    "excused": [],
    "missed": []
@@ -168,7 +164,7 @@
   "result": "pass"
  },
  "counter": {
-  "fingerprint": "a4ee8d31213424b0becd43d9b70568948771b98cb3a2b3cb62019259f597e008",
+  "fingerprint": "a0eed40e0f90e60e34e491c2d0c7939d7297afa76c52c1bc7c4ff06a13a40755",
   "sets": [
    {
     "params": {
@@ -207,7 +203,7 @@
   "mutation": {
    "total": 40,
    "by_sim": 40,
-   "by_formal": 0,
+   "by_proof": 0,
    "harmless": 0,
    "excused": [],
    "missed": []
@@ -221,8 +217,178 @@
   },
   "result": "pass"
  },
+ "pwm_center": {
+  "fingerprint": "bd2f0ff1edaab5df3a3f1f5255fe61687344a7de7fa0b79c48c9832ec92c5600",
+  "sets": [
+   {
+    "params": {
+     "pairs": 1,
+     "bits": 6
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 10,
+    "formal": "pass",
+    "open": []
+   },
+   {
+    "params": {
+     "pairs": 3,
+     "bits": 10
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 10,
+    "formal": "pass",
+    "open": []
+   },
+   {
+    "params": {
+     "pairs": 3,
+     "bits": 12
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 10,
+    "formal": "pass",
+    "open": []
+   }
+  ],
+  "mutation": {
+   "total": 40,
+   "by_sim": 37,
+   "by_proof": 1,
+   "harmless": 1,
+   "excused": [
+    {
+     "change": "const1 A[0] | if (!en) begin cnt <= 10'd0; down <= 1'b0; end",
+     "why": "没使能时计数停在 0，方向位要等计数离开 0 才用，而离开那一拍会重新置成往上"
+    }
+   ],
+   "missed": []
+  },
+  "estimate": {
+   "cells": 512,
+   "synth_area_um2": 4473.0,
+   "area_um2": 6664.8,
+   "delay_ns": 2.713,
+   "max_mhz": 129.4
+  },
+  "result": "pass"
+ },
+ "fault_lock": {
+  "fingerprint": "0b4a0b05c6ac4630ec1262b9ac76352cd3c37ce725fe2ca37a846c7b1f840cbf",
+  "sets": [
+   {
+    "params": {
+     "ways": 1,
+     "len_bits": 1,
+     "outs": 1
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 9,
+    "formal": "pass",
+    "open": []
+   },
+   {
+    "params": {
+     "ways": 2,
+     "len_bits": 4,
+     "outs": 6
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 9,
+    "formal": "pass",
+    "open": []
+   },
+   {
+    "params": {
+     "ways": 4,
+     "len_bits": 8,
+     "outs": 8
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 9,
+    "formal": "pass",
+    "open": []
+   }
+  ],
+  "mutation": {
+   "total": 40,
+   "by_sim": 39,
+   "by_proof": 0,
+   "harmless": 1,
+   "excused": [],
+   "missed": []
+  },
+  "estimate": {
+   "cells": 59,
+   "synth_area_um2": 619.3,
+   "area_um2": 922.8,
+   "delay_ns": 0.634,
+   "max_mhz": 553.4
+  },
+  "result": "pass"
+ },
+ "step_pulse": {
+  "fingerprint": "ca02f9fc05d14ceaec7acbd0ffb61832acff4f62d7405dd07f4e8367ea4f8534",
+  "sets": [
+   {
+    "params": {
+     "count_bits": 4,
+     "time_bits": 4
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 10,
+    "formal": "pass",
+    "open": []
+   },
+   {
+    "params": {
+     "count_bits": 16,
+     "time_bits": 16
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 10,
+    "formal": "pass",
+    "open": []
+   },
+   {
+    "params": {
+     "count_bits": 24,
+     "time_bits": 20
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 10,
+    "formal": "pass",
+    "open": []
+   }
+  ],
+  "mutation": {
+   "total": 40,
+   "by_sim": 37,
+   "by_proof": 1,
+   "harmless": 2,
+   "excused": [],
+   "missed": []
+  },
+  "estimate": {
+   "cells": 391,
+   "synth_area_um2": 3731.1,
+   "area_um2": 5559.3,
+   "delay_ns": 2.181,
+   "max_mhz": 160.9
+  },
+  "result": "pass"
+ },
  "regfile": {
-  "fingerprint": "e8ebfe05d96cfe2a052a5c4a41fbf8bdd742a3eef73453551332626de93b2346",
+  "fingerprint": "f89cc8301023b16c5b622415865e80a09709ef91ac7677d2bd7ebeabe40d80c6",
   "sets": [
    {
     "params": {
@@ -258,7 +424,7 @@
   "mutation": {
    "total": 40,
    "by_sim": 38,
-   "by_formal": 0,
+   "by_proof": 0,
    "harmless": 2,
    "excused": [],
    "missed": []
@@ -269,6 +435,111 @@
    "area_um2": 697.2,
    "delay_ns": 1.114,
    "max_mhz": 315.0
+  },
+  "result": "pass"
+ },
+ "clk_reset": {
+  "fingerprint": "ee92770418539602ccaa4b8ac42338c76c009f83be3ddc0a66903022163f417b",
+  "sets": [
+   {
+    "params": {
+     "stages": 2,
+     "div": 1
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 5,
+    "formal": "pass",
+    "open": []
+   },
+   {
+    "params": {
+     "stages": 2,
+     "div": 12
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 5,
+    "formal": "pass",
+    "open": []
+   },
+   {
+    "params": {
+     "stages": 3,
+     "div": 65536
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 4,
+    "formal": "pass",
+    "open": []
+   }
+  ],
+  "mutation": {
+   "total": 40,
+   "by_sim": 30,
+   "by_proof": 4,
+   "harmless": 6,
+   "excused": [],
+   "missed": []
+  },
+  "estimate": {
+   "cells": 16,
+   "synth_area_um2": 217.7,
+   "area_um2": 324.4,
+   "delay_ns": 0.362,
+   "max_mhz": 968.5
+  },
+  "result": "pass"
+ },
+ "irq": {
+  "fingerprint": "02b9d1b89c857578ae3cdca32580c963ef86819ee053a0da9542800689e7a1c7",
+  "sets": [
+   {
+    "params": {
+     "ways": 1
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 6,
+    "formal": "pass",
+    "open": []
+   },
+   {
+    "params": {
+     "ways": 4
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 6,
+    "formal": "pass",
+    "open": []
+   },
+   {
+    "params": {
+     "ways": 16
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 6,
+    "formal": "pass",
+    "open": []
+   }
+  ],
+  "mutation": {
+   "total": 40,
+   "by_sim": 40,
+   "by_proof": 0,
+   "harmless": 0,
+   "excused": [],
+   "missed": []
+  },
+  "estimate": {
+   "cells": 15,
+   "synth_area_um2": 163.9,
+   "area_um2": 244.2,
+   "delay_ns": 0.194,
+   "max_mhz": 1809.4
   },
   "result": "pass"
  }

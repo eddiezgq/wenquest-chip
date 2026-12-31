@@ -12,3 +12,14 @@ min_clear_area: {li1: 0.4, m1: 0.4, m2: 0.4, m3: 0.4, m4: 0.4, m5: 0.24}
 # 面积和速度的估算系数：综合出来的数乘上它，约等于版图。由样板芯片 WQ-ENCIF 的版图定出（2026-12-30：
 # 综合 7844 µm²，版图标准单元 11709 µm²；综合 4.13 ns，版图最慢工况 11.76 ns）
 estimate: {area: 1.49, delay: 2.85}
+# 这个工艺上每颗芯片都用的流程设置；design.yaml 的 implementation.flow 可以再加、再改。
+# 治翻转太慢和扇出超限（X1、X2 试出来的）：流程修线时专挑最弱的缓冲器和延时单元，也不会把推不动的四输入或非门换大，
+# 慢工况下就超。所以禁用这几种；修线多留四成余量（五成以上工具会崩）；布线后再修一遍；时钟树多一级，根上不直接带太多。
+flow:
+  EXTRA_EXCLUDED_CELLS: [sky130_fd_sc_hd__clkdlybuf*, sky130_fd_sc_hd__dlygate4sd*, sky130_fd_sc_hd__buf_1, sky130_fd_sc_hd__clkbuf_1,
+                         sky130_fd_sc_hd__nor4_1, sky130_fd_sc_hd__nor4b_1, sky130_fd_sc_hd__nor4bb_1]
+  DESIGN_REPAIR_MAX_SLEW_PCT: 40
+  RUN_POST_GRT_DESIGN_REPAIR: true
+  GRT_DESIGN_REPAIR_MAX_SLEW_PCT: 40
+  CTS_DISTANCE_BETWEEN_BUFFERS: 25
+  FP_PDN_MULTILAYER: false

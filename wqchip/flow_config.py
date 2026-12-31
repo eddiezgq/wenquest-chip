@@ -7,7 +7,12 @@ import json
 import os
 import sys
 
+import yaml
+
 from .schema import design as D
+
+
+DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 
 
 def config(design):
@@ -25,7 +30,8 @@ def config(design):
         "MAX_CAPACITANCE_CONSTRAINT": lim["max_capacitance_pf"]["value"],
         "MAX_FANOUT_CONSTRAINT": lim["max_fanout"]["value"],
     }
-    extra = impl.get("flow", {})
+    with open(os.path.join(DATA, impl["process"] + ".yaml"), encoding="utf-8") as f:
+        extra = dict(yaml.safe_load(f).get("flow", {}), **impl.get("flow", {}))
     twice = sorted(set(extra) & set(out))
     if twice:
         raise D.DesignError(["implementation.flow 里的 {} 已经由别的字段决定，删掉".format("、".join(twice))])

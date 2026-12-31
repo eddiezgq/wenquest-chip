@@ -54,36 +54,58 @@ def mutants(b, count, seed=1):
 
 
 def describe(note, source):
-    """改坏的说明 → “怎么改、第几位、源代码哪一句”，不写行号，免得代码上下挪动就对不上"""
-    mode, bit = re.search(r"-mode (\w+)", note).group(1), re.search(r"-portbit (\d+)", note).group(1)
+    """改坏的说明 → “怎么改、哪个信号第几位、源代码哪一句”，不写行号，免得代码上下挪动就对不上"""
+    def of(key):
+        m = re.search("-{} (\\S+)".format(key), note)
+        return m.group(1) if m else "?"
+
     line, a, b = re.findall(r"-src m\.v:(\d+)\.(\d+)-\d+\.(\d+)", note)[-1]
-    return "{} [{}] {}".format(mode, bit, source.split("\n")[int(line) - 1].encode()[int(a) - 1 : int(b) - 1].decode(errors="replace"))
+    text = source.split("\n")[int(line) - 1].encode()[int(a) - 1 :].decode(errors="replace").split("  //")[0].strip()
+    where = "{}[{}]".format(of("wire"), of("wirebit")) if "-wire " in note else "{}[{}]".format(of("port"), of("portbit"))
+    return "{} {} | {}".format(of("mode"), where, text)
+
+
+def caught_by_proof(b, source, bad):
+    """把性质接到改坏的电路上重新证：证不过就是抓到了（那样的芯片 S2 过不了）"""
+    consts = "\n".join(re.findall(r"^ *localparam [^\n]*", source, re.M))
+    asserts = source[source.index("`ifdef FORMAL") : source.rindex("endmodule")]
+    text = bad[: bad.rindex("endmodule")] + consts + "\n" + asserts + "endmodule\n"
+    try:
+        rows = formal.prove(text, "m", b.DEPTH, 1, 120)
+    except RuntimeError:  # 改坏以后有的内部信号没了，接不上
+        return False
+    return any(r["result"] != "pass" for r in rows if r["kind"] == "assert")
 
 
 def survive(b, words, count=MUTANTS):
-    """→ {total, by_sim, by_formal, harmless, missed:[说明]}"""
+    """→ {total, by_sim, by_proof, harmless, excused, missed:[说明]}"""
     source = b.verilog("m")
     code, width, what = mutants(b, count)
     ins = [("rst_n", 1), ("mutsel", width)] + [(p.name, p.width) for p in b.inputs()]
     outs = [(p.name, p.width) for p in b.outputs()]
-    want = b.model_run(words)
-    out = {"total": len(what), "by_sim": 0, "by_formal": 0, "harmless": 0, "excused": [], "missed": []}
+    more = [b.random_run(4, CYCLES), b.random_run(5, 15 * CYCLES)]  # 第一串没抓到的，再换一串，再来一串很长的
+    tries = [(w, b.model_run(w)) for w in [words] + more]
+    want = tries[0][1]
+    out = {"total": len(what), "by_sim": 0, "by_proof": 0, "harmless": 0, "excused": [], "missed": []}
     if cosim.differences(cosim.run(code, "m", ins, outs, [dict(w, mutsel=0) for w in words]), want):
         raise RuntimeError("没改坏的那份就和模型对不上")
     for k, note in enumerate(what, 1):
-        if cosim.differences(cosim.run(code, "m", ins, outs, [dict(w, mutsel=k) for w in words]), want):
+        if any(cosim.differences(cosim.run(code, "m", ins, outs, [dict(w, mutsel=k) for w in ws]), good) for ws, good in tries):
             out["by_sim"] += 1
             continue
         fixed = code.replace("input [{}:0] mutsel;".format(width - 1), "").replace("wire [{}:0] mutsel;".format(width - 1),
                              "wire [{}:0] mutsel = {}'d{};".format(width - 1, width, k)).replace("mutsel, ", "").replace(", mutsel", "")  # fmt: skip
-        if equiv.prove(b.verilog("m"), fixed, "m")["result"] == "pass":
+        told = describe(note, source)
+        if equiv.prove(source, fixed, "m")["result"] == "pass":
             out["harmless"] += 1
+        elif caught_by_proof(b, source, fixed):
+            out["by_proof"] += 1
+        elif equiv.same_when_reachable(source, fixed, "m"):
+            out["harmless"] += 1
+        elif told in b.EXCUSED:
+            out["excused"].append({"change": told, "why": b.EXCUSED[told]})
         else:
-            told = describe(note, source)
-            if told in b.EXCUSED:
-                out["excused"].append({"change": told, "why": b.EXCUSED[told]})
-            else:
-                out["missed"].append(told)
+            out["missed"].append(told)
     return out
 
 
@@ -105,8 +127,8 @@ def one(cls, say=print):
         and rec["mutation"]["total"] >= 20 and not rec["mutation"]["missed"]
     ) else "fail"  # fmt: skip
     m = rec["mutation"]
-    say("{:<12} {}  性质 {}  改坏 {}：仿真抓到 {}，不影响功能 {}，写明原因 {}，漏掉 {}；{:.0f} µm²，{:.0f} MHz".format(
-        cls.TYPE, rec["result"], "/".join(str(s["properties"]) for s in rec["sets"]), m["total"], m["by_sim"], m["harmless"],
+    say("{:<12} {}  性质 {}  改坏 {}：仿真抓到 {}，证明抓到 {}，不影响功能 {}，写明原因 {}，漏掉 {}；{:.0f} µm²，{:.0f} MHz".format(
+        cls.TYPE, rec["result"], "/".join(str(s["properties"]) for s in rec["sets"]), m["total"], m["by_sim"], m["by_proof"], m["harmless"],
         len(m["excused"]), m["missed"] or 0, rec["estimate"]["area_um2"], rec["estimate"]["max_mhz"]), flush=True)  # fmt: skip
     return rec
 

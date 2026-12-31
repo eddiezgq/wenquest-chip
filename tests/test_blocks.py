@@ -5,6 +5,7 @@ import json
 import re
 
 import pytest
+import yaml
 
 from wqchip import cosim, equiv, estimate, formal, qualify, tools
 from wqchip.blocks import LIBRARY, ParamError
@@ -84,3 +85,11 @@ def test_equivalence_sees_a_difference():
 def test_estimate_grows_with_the_width():
     a, b = (estimate.run([LIBRARY["counter"]({"bits": n}).verilog("m")], "m") for n in (8, 32))
     assert 2 < b["area_um2"] / a["area_um2"] < 6 and a["max_mhz"] > 50
+
+
+@EACH
+def test_names_survive_yaml(name):
+    """YAML 会把 off、on、no、y 读成真假：端口、参数不许叫这种名字（2026-12-30 PWM 的 off 端口就这样连不上过）"""
+    b = LIBRARY[name]()
+    for n in [p.name for p in b.ports()] + list(b.PARAMS):
+        assert yaml.safe_load(n) == n

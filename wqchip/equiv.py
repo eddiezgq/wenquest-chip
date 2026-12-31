@@ -8,7 +8,7 @@ import re
 import subprocess
 import tempfile
 
-from . import tools
+from . import formal, tools
 
 NAME = re.compile(r"[A-Za-z_][\w.]*\Z")
 
@@ -48,3 +48,23 @@ def prove(gold, gate, top, rename=None, limit=600):
     total, good, bad = map(int, m[-1])
     left = re.findall(r"Unproven \$equiv \S+: (.*)", text)
     return {"result": "pass" if bad == 0 and good == total and total else "unknown", "points": total, "unproven": left[:50]}
+
+
+def same_when_reachable(gold, gate, top):
+    """带着性质一起比：gold 里已证的性质排除掉到不了的状态，再看输出是不是永远相同。
+    先连每个寄存器一起比；不行再只比输出、多看几拍（寄存器走的路不同，但从外面看不出差别）"""
+    plain = re.sub(r"//[^\n]*", "", gold.split("`ifdef FORMAL")[0])
+    regs = [n.strip() for line in re.findall(r"\breg\s*(?:\[[^\]]*\])?([^;]*);", plain) for n in line.split(",")]
+    show = "expose {}; ".format(" ".join("w:" + n for n in regs))
+    for expose, depth in ((True, 3), (False, 18)):
+        script = "read_verilog -sv -formal -DFORMAL gold.v; prep -flatten -top {t}; {a}rename {t} gold; design -stash a; "
+        script += "read_verilog gate.v; prep -flatten -top {t}; {b}rename {t} gate; design -stash b; design -copy-from a gold; "
+        script += "design -copy-from b gate; miter -equiv -make_assert -flatten gold gate both; prep -top both"
+        script = script.format(t=top, a=show if expose else "", b=show if expose else "")
+        try:
+            if formal.always({"gold.v": gold, "gate.v": gate}, script, depth, 60):
+                return True
+        except RuntimeError:  # 改坏以后有寄存器整个没了，端口对不上：换下一种比法
+            if not expose:
+                raise
+    return False

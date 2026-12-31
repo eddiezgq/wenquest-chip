@@ -1,0 +1,47 @@
+{
+ "cases": [
+  {
+   "name": "三相波形",
+   "cycles": 1969,
+   "mismatches": 0,
+   "first": null
+  },
+  {
+   "name": "复位值",
+   "cycles": 3389,
+   "mismatches": 0,
+   "first": null
+  },
+  {
+   "name": "运行中改",
+   "cycles": 7639,
+   "mismatches": 0,
+   "first": null
+  },
+  {
+   "name": "故障封锁",
+   "cycles": 4536,
+   "mismatches": 0,
+   "first": null
+  },
+  {
+   "name": "中断",
+   "cycles": 3889,
+   "mismatches": 0,
+   "first": null
+  },
+  {
+   "name": "中途复位",
+   "cycles": 2086,
+   "mismatches": 0,
+   "first": null
+  },
+  {
+   "name": "随机",
+   "cycles": 12063,
+   "mismatches": 0,
+   "first": null
+  }
+ ],
+ "pass": true
+}

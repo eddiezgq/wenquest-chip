@@ -14,11 +14,11 @@ import tempfile
 from . import tools
 
 PASS, FAIL, UNKNOWN = "pass", "fail", "unknown"
-PREP = (
-    "read_verilog -sv -formal -DFORMAL {define} m.v; prep -flatten -top {top}; memory_map; async2sync; chformal -lower; "
-    "chformal -assume -early; opt_clean; formalff -setundef -clk2ff -ff2anyinit; opt_clean; "
+TAIL = (
+    "memory_map; async2sync; chformal -lower; chformal -assume -early; opt_clean; formalff -setundef -clk2ff -ff2anyinit; opt_clean; "
     "setundef -undriven -anyseq; opt -keepdc -fast; opt_clean; {keep}; write_smt2 -wires {out}"
 )
+PREP = "read_verilog -sv -formal -DFORMAL {define} m.v; prep -flatten -top {top}; " + TAIL
 LABEL = re.compile(r"\b([A-Za-z_]\w*)\s*:\s*(assert|cover)\s*\(")
 STATUS = re.compile(r"Status: (\w+)", re.I)
 
@@ -105,6 +105,20 @@ def prove(verilog, top, depth=12, cover_depth=None, limit=300):
             mark("cover", UNKNOWN, note="超时" if text is None else "这么多拍里没走到")
             mark("cover", PASS, _mentioned(text, covers))
     return rows
+
+
+def always(files, script, depth=3, limit=300):
+    """自己写读入脚本的证明：里面的 assert 是不是从复位起永远成立 → True、False（没证出来也是 False）"""
+    with tempfile.TemporaryDirectory(prefix="wqchip-formal-") as d:
+        for name, text in files.items():
+            with open(os.path.join(d, name), "w", encoding="utf-8") as f:
+                f.write(text)
+        script += "; " + TAIL.format(keep="chformal -cover -remove", out="a.smt2")
+        r = subprocess.run([tools.find("yosys"), "-q", "-p", script], cwd=d, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if r.returncode:
+            raise RuntimeError("代码读不进来：" + (r.stderr or r.stdout).strip()[-800:])
+        smt = [tools.find("smtbmc"), "-s", "z3", "--noprogress", "-t", str(depth)]
+        return all(_status(_run(smt + more + ["a.smt2"], d, limit) or "") == "passed" for more in ([], ["-i"]))
 
 
 def result(rows):
