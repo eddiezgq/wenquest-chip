@@ -141,10 +141,10 @@ def main():
             rec = json.load(f)
     for n in names:
         rec[n] = one(LIBRARY[n])
-    rec = {n: rec[n] for n in LIBRARY if n in rec}
-    with open(RECORD, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(rec, f, ensure_ascii=False, indent=1)
-        f.write("\n")
+        rec = {k: rec[k] for k in LIBRARY if k in rec}
+        with open(RECORD, "w", encoding="utf-8", newline="\n") as f:  # 做完一块存一块，中途断了不白做
+            json.dump(rec, f, ensure_ascii=False, indent=1)
+            f.write("\n")
     return 0 if all(r["result"] == "pass" for r in rec.values()) else 1
 
 

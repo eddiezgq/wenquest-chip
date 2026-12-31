@@ -58,6 +58,181 @@
   },
   "result": "pass"
  },
+ "i2c_slave": {
+  "fingerprint": "eff6620cc9dc9a4b4c3dca7f755d31223ddfba27b09e90e1b31838551d1ef12b",
+  "sets": [
+   {
+    "params": {
+     "address": 8,
+     "data_bits": 8
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 10,
+    "formal": "pass",
+    "open": []
+   },
+   {
+    "params": {
+     "address": 54,
+     "data_bits": 16
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 10,
+    "formal": "pass",
+    "open": []
+   },
+   {
+    "params": {
+     "address": 119,
+     "data_bits": 32
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 10,
+    "formal": "pass",
+    "open": []
+   }
+  ],
+  "mutation": {
+   "total": 40,
+   "by_sim": 32,
+   "by_proof": 5,
+   "harmless": 2,
+   "excused": [
+    {
+     "change": "const1 B[57] | case (st)",
+     "why": "收数据时，暂存器的高 8 位只是上一个字节推上去的旧数，没人再用；要写的数取的是低 8 位和刚收到的字节"
+    }
+   ],
+   "missed": []
+  },
+  "estimate": {
+   "cells": 294,
+   "synth_area_um2": 2722.6,
+   "area_um2": 4056.7,
+   "delay_ns": 1.918,
+   "max_mhz": 182.9
+  },
+  "result": "pass"
+ },
+ "byte_send": {
+  "fingerprint": "f7b587b343f4db93590a03575e8dbed14346337210db840db6227fa6c5ecd0a6",
+  "sets": [
+   {
+    "params": {
+     "bytes": 1,
+     "head": 0
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 8,
+    "formal": "pass",
+    "open": []
+   },
+   {
+    "params": {
+     "bytes": 3,
+     "head": 165
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 8,
+    "formal": "pass",
+    "open": []
+   },
+   {
+    "params": {
+     "bytes": 8,
+     "head": 255
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 8,
+    "formal": "pass",
+    "open": []
+   }
+  ],
+  "mutation": {
+   "total": 40,
+   "by_sim": 39,
+   "by_proof": 1,
+   "harmless": 0,
+   "excused": [],
+   "missed": []
+  },
+  "estimate": {
+   "cells": 208,
+   "synth_area_um2": 1811.7,
+   "area_um2": 2699.5,
+   "delay_ns": 1.843,
+   "max_mhz": 190.4
+  },
+  "result": "pass"
+ },
+ "ssi_master": {
+  "fingerprint": "d7e9002e2f7eddd38904a4637745c498db8d646de817647e519002e61c24d558",
+  "sets": [
+   {
+    "params": {
+     "bits": 8,
+     "code": "binary",
+     "time_bits": 4
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 8,
+    "formal": "pass",
+    "open": []
+   },
+   {
+    "params": {
+     "bits": 16,
+     "code": "gray",
+     "time_bits": 12
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 8,
+    "formal": "pass",
+    "open": []
+   },
+   {
+    "params": {
+     "bits": 32,
+     "code": "gray",
+     "time_bits": 16
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 8,
+    "formal": "pass",
+    "open": []
+   }
+  ],
+  "mutation": {
+   "total": 40,
+   "by_sim": 37,
+   "by_proof": 0,
+   "harmless": 2,
+   "excused": [
+    {
+     "change": "inv A[9] | case (st)",
+     "why": "读完回到空闲时，倒计时里剩什么数都没人用，下次启动会重新装"
+    }
+   ],
+   "missed": []
+  },
+  "estimate": {
+   "cells": 338,
+   "synth_area_um2": 3339.5,
+   "area_um2": 4975.8,
+   "delay_ns": 1.919,
+   "max_mhz": 182.9
+  },
+  "result": "pass"
+ },
  "sync_filter": {
   "fingerprint": "f81919d80bea321ab94f9949b0270fc2e9946042f3954e191b8f8ca5a7a75c58",
   "sets": [
@@ -214,6 +389,57 @@
    "area_um2": 5210.7,
    "delay_ns": 3.367,
    "max_mhz": 104.2
+  },
+  "result": "pass"
+ },
+ "capture": {
+  "fingerprint": "37c342a76c6c86be92a9b011c9dbb6c5d118156e1bf49da157917725a219bdaa",
+  "sets": [
+   {
+    "params": {
+     "bits": 4
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 6,
+    "formal": "pass",
+    "open": []
+   },
+   {
+    "params": {
+     "bits": 24
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 6,
+    "formal": "pass",
+    "open": []
+   },
+   {
+    "params": {
+     "bits": 32
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 6,
+    "formal": "pass",
+    "open": []
+   }
+  ],
+  "mutation": {
+   "total": 40,
+   "by_sim": 29,
+   "by_proof": 10,
+   "harmless": 1,
+   "excused": [],
+   "missed": []
+  },
+  "estimate": {
+   "cells": 191,
+   "synth_area_um2": 2220.9,
+   "area_um2": 3309.1,
+   "delay_ns": 2.496,
+   "max_mhz": 140.6
   },
   "result": "pass"
  },
