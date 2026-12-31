@@ -13,8 +13,8 @@ import pytest
 
 from exam import __main__ as exam
 from exam import behaviour
-from wqchip import verify
-from wqchip.ai import answer, catalog, demo, loop, models, page
+from wqchip import flow_config, report, verify
+from wqchip.ai import answer, catalog, confirm, demo, loop, models, page
 from wqchip.blocks import LIBRARY
 from wqchip.checks import wiring
 from wqchip.chip import Chip
@@ -403,3 +403,29 @@ def test_paper_is_frozen():
     p = A.paper("paper1")
     text = open(os.path.join(HERE, "..", "docs", "实施细则", "X3_AI设计.md"), encoding="utf-8").read()
     assert len(p) == 12 and all("| {} | {} |".format(n, c["requirement"]) in text for n, c in p.items())
+
+
+# ---------------------------------------------------------------- 人确认以后
+def test_confirm_writes_a_chip_ready_for_layout(tmp_path):
+    r, _ = _loop(3)
+    rec = loop.record(r)
+    with pytest.raises(confirm.NotReady, match="谁确认"):
+        confirm.confirm(rec, str(tmp_path / "a"), " ")
+    root = str(tmp_path / "有 空格")
+    confirm.confirm(rec, root, "测试员", "2026-12-31")
+    d = D.load(root)
+    assert open(os.path.join(root, "flow", "config.json"), encoding="utf-8").read() == flow_config.text(d)
+    got = report.make(root)
+    state = {x["id"]: x["result"] for x in got["items"]}
+    assert "fail" not in state.values() and "unknown" in state.values()  # 没跑版图的那些是未知，不是通过
+    assert json.load(open(os.path.join(root, "ai", "confirmed.json"), encoding="utf-8"))["by"] == "测试员"
+    with pytest.raises(confirm.NotReady, match="不是空的"):
+        confirm.confirm(rec, root, "测试员")
+
+
+def test_confirm_refuses_what_no_longer_passes(tmp_path):
+    rec = loop.record(_loop(3)[0])
+    _reg_ports(rec["rounds"][-1]["answer"], "pwm", kill=0)
+    with pytest.raises(confirm.NotReady, match="过不了检查"):
+        confirm.confirm(rec, str(tmp_path / "a"), "测试员")
+    assert not (tmp_path / "a").exists()

@@ -1,0 +1,193 @@
+# AI 起草、程序核对过的设计描述，人已确认，见 ai/confirmed.json。每个数从哪来见确认页。示例设计，未流片，未经硅验证。
+format: wqchip.design/0.2
+name: half_bridge
+rev: A
+title:
+  zh: half_bridge
+  en: half_bridge
+notice:
+  zh: 示例设计，未流片，未经硅验证；AI 起草，由人确认
+  en: 'Example design: not taped out, not proven in silicon; drafted by AI, confirmed by a person'
+spec:
+  purpose:
+    zh: half_bridge
+    en: half_bridge
+  example_values: true
+  clock:
+    port: clk
+    period_ns: 20.0
+  reset:
+    port: rst_n
+    active: low
+  supply_v: 1.8
+  pins:
+  - name: clk
+    dir: in
+    zh: 时钟 50 MHz
+    en: Clock
+  - name: rst_n
+    dir: in
+    zh: 复位，低有效
+    en: Reset, active low
+  - name: sclk
+    dir: in
+    zh: SPI 时钟
+    en: sclk
+  - name: cs_n
+    dir: in
+    zh: 片选，低有效
+    en: cs_n
+  - name: mosi
+    dir: in
+    zh: 数据进
+    en: mosi
+  - name: miso
+    dir: out
+    zh: 数据出
+    en: miso
+    from: bus.miso
+  - name: fault
+    dir: in
+    zh: 故障
+    en: fault
+  - name: ha
+    dir: out
+    zh: h
+    en: ha
+    from: lock.q[0]
+  - name: la
+    dir: out
+    zh: l
+    en: la
+    from: lock.q[1]
+  registers:
+  - addr: 0
+    name: CTRL
+    access: rw
+    reset: 0
+    fields:
+    - bits: '0'
+      name: en
+      zh: en
+      en: en
+    - bits: '1'
+      name: clear
+      zh: clear
+      en: clear
+      access: pulse
+  - addr: 1
+    name: DEAD
+    access: rw
+    reset: 50
+    fields:
+    - bits: '7:0'
+      name: t
+      zh: t
+      en: t
+  - addr: 2
+    name: STATE
+    access: ro
+    reset: 0
+    fields:
+    - bits: '0'
+      name: locked
+      zh: locked
+      en: locked
+  - addr: 4
+    name: DUTY0
+    access: rw
+    reset: 0
+    fields:
+    - bits: '7:0'
+      name: d
+      zh: d
+      en: d
+blocks:
+- id: rst
+  type: clk_reset
+  params:
+    div: 1
+  ports: {}
+- id: bus
+  type: spi_slave
+  params:
+    mode: 3
+    data_bits: 16
+  ports:
+    sclk: sclk
+    cs_n: cs_n
+    mosi: mosi
+    rdata: regs.rdata
+- id: pwm
+  type: pwm_center
+  params:
+    pairs: 1
+    bits: 8
+  ports:
+    en: regs.ctrl_en
+    kill: lock.tripped
+    top: 255
+    dead: regs.dead_t
+    duty:
+    - regs.duty0_d
+- id: lock
+  type: fault_lock
+  params:
+    ways: 1
+    len_bits: 4
+    outs: 2
+  ports:
+    fault: fault
+    len: 5
+    clear: regs.ctrl_clear
+    d:
+    - pwm.hi[0]
+    - pwm.lo[0]
+- id: regs
+  type: regfile
+  params:
+    data_bits: 16
+  ports:
+    raddr: bus.raddr
+    we: bus.we
+    waddr: bus.waddr
+    wdata: bus.wdata
+    state_locked: lock.tripped
+code:
+  source: blocks
+  top: half_bridge
+  files:
+  - rtl/half_bridge.v
+  sim: out/sim/summary.json
+  gate_sim: out/gate/summary.json
+  formal: out/formal/summary.json
+implementation:
+  process: sky130A
+  library: sky130_fd_sc_hd
+  corners:
+  - nom_tt_025C_1v80
+  - nom_ss_100C_1v60
+  - nom_ff_n40C_1v95
+  - min_tt_025C_1v80
+  - min_ss_100C_1v60
+  - min_ff_n40C_1v95
+  - max_tt_025C_1v80
+  - max_ss_100C_1v60
+  - max_ff_n40C_1v95
+  core_util_pct: 40
+  density_pct: 55
+  max_layer: met4
+  limits:
+    max_transition_ns:
+      value: 0.75
+      source: SKY130 工艺库给 LibreLane 的默认值
+    max_capacitance_pf:
+      value: 0.2
+      source: SKY130 工艺库给 LibreLane 的默认值
+    max_fanout:
+      value: 10
+      source: SKY130 工艺库给 LibreLane 的默认值
+    supply_drop_pct:
+      value: 5
+      source: 示例值
+  reports: out/layout
