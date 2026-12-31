@@ -14,7 +14,8 @@ OUTPUTS = {"X", "Y", "Q", "Q_N", "COUT", "SUM", "HI", "LO"}
 # 单元 → 每一号最多带几个输入：（最小号，2 号，4 号）
 STACKED = re.compile(r"(nor[234]b*|nand[34]b*|a\w+oi|o\w+ai|xn?or[23])$")
 KEEP = re.compile(r"(inv|clkinv|buf|clkbuf|dl|conb|tap|fill|decap|diode)")  # 这些不归这里管
-LIMIT = {"stacked": (1, 3, 8), "other": (5, 10, 20)}
+HEAVY = re.compile(r"(nor[34]b*|a[23]\d1oi|a2\d2oi|a31oi|o31ai)$")  # 三个以上串联：最小号带一个都勉强
+LIMIT = {"heavy": (0, 3, 8), "stacked": (1, 3, 8), "other": (5, 10, 20)}
 
 
 def sizes(library):
@@ -26,7 +27,7 @@ def sizes(library):
 
 def wanted(base, loads, have):
     """→ 该用几号；库里没有正好的就取再大一号，再没有就取最大的"""
-    small, two, four = LIMIT["stacked" if STACKED.match(base) else "other"]
+    small, two, four = LIMIT["heavy" if HEAVY.match(base) else "stacked" if STACKED.match(base) else "other"]
     need = 1 if loads <= small else 2 if loads <= two else 4
     fit = sorted(n for n in have if n >= need)
     return fit[0] if fit else max(have)
