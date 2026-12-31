@@ -30,11 +30,11 @@ jobs:
           sudo tar -x --keep-directory-symlink --overwrite -f out/slim.tar -C root 2>&1 | tail -5
           sudo cp out/env.sh root/etc/wq-env.sh; sudo mkdir -p root/headless/.klayout; sudo chroot root ldconfig; sudo du -sh root
           sudo tar -c -C root . | gzip -6 > wqlayout.tar.gz; sudo tar -c -C root . | zstd -T0 -15 -q -o wqlayout.tar.zst; ls -l wqlayout.*
-          docker import -q wqlayout.tar.gz slim
+          docker import wqlayout.tar.gz slim
       - name: 先在 Linux 上用精简包跑
         run: |
           mkdir -p o2 && chmod 777 o2
-          docker run --rm -e WQ_CHECK=0 -v "$PWD:/repo:ro" -v "$PWD/o2:/out" slim bash -c 'set -a; . /etc/wq-env.sh; bash /repo/layout/run.sh /repo wq-encif /out' > o2/run.txt 2>&1; echo "退出 $?"; tail -5 o2/run.txt
+          docker run --rm -e WQ_CHECK=0 -v "$PWD:/repo:ro" -v "$PWD/o2:/out" slim /bin/bash -c 'set -a; . /etc/wq-env.sh; bash /repo/layout/run.sh /repo wq-encif /out' > o2/run.txt 2>&1; echo "退出 $?"; tail -5 o2/run.txt
           cmp o2/layout/wq_encif.nl.v designs/wq-encif/out/layout/wq_encif.nl.v && echo 网表一致
       - uses: actions/upload-artifact@v4
         with: { name: slim, path: wqlayout.tar.gz, retention-days: 3, compression-level: 0 }
