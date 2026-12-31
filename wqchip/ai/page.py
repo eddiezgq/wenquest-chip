@@ -96,6 +96,7 @@ def _ready(r):
     s, out = d["spec"], []
     out.append("<h2>{}</h2>".format(two("它会怎么动", "What it does")))
     out.append("<p>{}</p>".format(both(s["purpose"])))
+    out.append("<p class=dim>{}</p>".format(two("上面这句是 AI 写的，另一遍核对过，但不是跑出来的。", "The sentence above was written by the AI and checked in a second pass, not simulated.")))
     out.append("<p class=dim>{}</p>".format(two("下面每一步都是程序在模型上真跑出来的，不是写出来的。", "Every step below was actually run on the model.")))
     out.append("<ol>" + "".join("<li>{}</li>".format(both(k)) for k in r["told"]) + "</ol>")
     out.append("<h2>{}</h2>".format(two("波形：全程", "Waveform: whole run")))

@@ -277,13 +277,13 @@ def test_ask_and_cannot_stop_at_once():
 
 def test_reviewer_can_send_it_back_and_must_answer(monkeypatch):
     monkeypatch.setattr(loop, "prove", lambda chip: ([], 1))
-    no = {"rows": [{"quote": "死区可设", "met": "no", "why": "死区写死了"}]}
-    yes = {"rows": [{"quote": "死区可设", "met": "yes", "why": "有"}]}
+    no = {"rows": [{"quote": "死区可设", "met": "no", "why": "死区写死了"}], "purpose_ok": "yes"}
+    yes = {"rows": [{"quote": "死区可设", "met": "yes", "why": "有"}], "purpose_ok": "yes"}
     r, m = _loop(3, reviews=[no, yes])
     assert r["status"] == "ready" and "死区写死了" in m.seen[1]["problems"][0]
     r, _ = _loop(3, reviews=[])  # 验收员一直不答：不能算验过
     assert r["status"] == "stuck" and "验收没做成" in r["problems"][0]
-    fake = {"rows": [{"quote": "需求里没有的话", "met": "yes", "why": ""}]}
+    fake = {"rows": [{"quote": "需求里没有的话", "met": "yes", "why": ""}], "purpose_ok": "yes"}
     assert loop.review(fake, "死区可设", None)[0] is None
 
 
@@ -429,3 +429,18 @@ def test_confirm_refuses_what_no_longer_passes(tmp_path):
     with pytest.raises(confirm.NotReady, match="过不了检查"):
         confirm.confirm(rec, str(tmp_path / "a"), "测试员")
     assert not (tmp_path / "a").exists()
+
+
+def test_false_purpose_goes_back(monkeypatch):
+    """12-31 真模型考试第 4 题：用途里写“脉冲停了发 0”，芯片其实报旧值，先前没人核对这句话"""
+    monkeypatch.setattr(loop, "prove", lambda chip: ([], 1))
+    q, a = A.good(4)
+    a["purpose"]["zh"] = "脉冲停了，那一路发 0"
+    rows = [{"quote": q, "met": "yes", "why": "有"}]
+    lie = {"rows": rows, "purpose_ok": "no", "purpose_wrong": "停了不会发 0，一直是旧值"}
+    r = loop.run(q, A.Stub(a, reviews=[lie] * 8))
+    assert r["status"] == "stuck" and "用途说明写错了" in r["problems"][0]
+    assert loop.review({"rows": rows}, q, None)[0] is None  # 没核对用途，不算验过
+    chip = answer.check(a, q, G)["chip"]
+    assert "脉冲停了，那一路发 0" in json.dumps(loop.facts(chip, [], []), ensure_ascii=False)
+    assert "旧值" in LIBRARY["capture"].ABOUT[0]

@@ -77,9 +77,10 @@ def size(chip):
 
 
 def facts(chip, told, sources):
-    """给验收员看的芯片说明：全由程序写，不含设计员自己的说法"""
+    """给验收员看的芯片说明：除了要它核对的那句用途，全由程序写"""
     s = chip.d["spec"]
     return {
+        "设计员写的用途（要核对）": s["purpose"]["zh"],
         "时钟MHz": round(1000 / s["clock"]["period_ns"], 6),
         "引脚": [{k: p[k] for k in ("name", "dir", "from", "zh") if k in p} for p in s["pins"]],
         "寄存器": s.get("registers", []),
@@ -94,9 +95,10 @@ def review(ans, requirement, chip):
     """验收员的单子 → (毛病, 各条)。引的原话要是真的，每一小句都要看过"""
     rows = [r for r in (ans or {}).get("rows") or [] if isinstance(r, dict)] if isinstance(ans, dict) else []
     real = [r for r in rows if say.quoted(r.get("quote"), requirement)]
-    if not real:
+    if not real or ans.get("purpose_ok") not in ("yes", "no"):  # 用途没核对，也算没验完
         return None, []
-    return ["验收：“{}”没做到：{}".format(r["quote"], r.get("why")) for r in real if r.get("met") != "yes"], real
+    said = [] if ans["purpose_ok"] == "yes" else ["用途说明写错了：{}。改说明，或者把芯片改成真做得到".format(ans.get("purpose_wrong"))]
+    return said + ["验收：“{}”没做到：{}".format(r["quote"], r.get("why")) for r in real if r.get("met") != "yes"], real
 
 
 def check(ans, requirement, g, checks=None):

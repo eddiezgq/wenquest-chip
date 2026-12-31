@@ -2,9 +2,9 @@
 
 `type: capture`
 
-量两个上升沿之间隔了几拍。隔得太久、计时器装不下，就报 late，不给数；所以给出来的周期一定是对的。频率 = 时钟频率 ÷ 周期。
+量两个上升沿之间隔了几拍。隔得太久、计时器装不下，就报 late，不给数；所以给出来的周期一定是对的。脉冲停了不会马上报：要等下一个沿来了才知道，在那以前 period 一直是旧值。频率 = 时钟频率 ÷ 周期。
 
-Measures the clocks between two rising edges. If the gap is too long for the timer it reports late and gives no number, so a period that is given is always right. Frequency = clock frequency / period.
+Measures the clocks between two rising edges. If the gap is too long for the timer it reports late and gives no number, so a period that is given is always right. When the pulses stop nothing is reported until the next edge arrives; period keeps its old value. Frequency = clock frequency / period.
 
 ## 参数 Parameters
 
