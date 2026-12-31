@@ -45,7 +45,7 @@ LYP=$(ls "$P"/libs.tech/klayout/tech/*.lyp 2>/dev/null | head -1)
 python3 -c "import klayout.lay" 2>/dev/null || pip install -q --user klayout > /dev/null 2>&1
 python3 "$L/render.py" "$OUT/layout/$TOP.gds" "$LYP" "$OUT/layout" > /dev/null || { echo "::error::版图图片没出来"; crc=3; }
 src=0
-if [ -f "$D/flow/schmitt.py" ]; then  # 样板芯片另有一项：输入端施密特触发器的晶体管级仿真（ngspice）
+if [ "${WQ_TRANSISTOR:-1}" = 1 ] && [ -f "$D/flow/schmitt.py" ]; then  # 样板芯片另有一项：输入端施密特触发器的晶体管级仿真（ngspice）；桌面版不带 ngspice 的模型，不跑
   LIBSP=$(ls "$P"/libs.tech/combined/sky130.lib.spice "$P"/libs.tech/ngspice/sky130.lib.spice 2>/dev/null | head -1)
   mkdir -p "$OUT/transistor"
   python3 "$D/flow/schmitt.py" --lib "$LIBSP" --out "$OUT/transistor"; src=$?
