@@ -40,7 +40,7 @@ def test_sample_loads_and_agrees_with_the_code():
         ("access: w1c", "access: wo", "只读"),
         ("supply_v: 1.8", "supply_v: yes", "大于 0"),
         ("clock: {port: clk", "clock: {port: [clk]", "引脚表"),
-        ("blocks: []", "blocks: [{id: [1], type: x, ports: {}}]", "字母开头"),
+        ("blocks: []", "blocks: [{id: [1], type: x}]", "字母开头"),
         ("supply_v: 1.8", "suply_v: 1.8", "拼错"),
         ("source: handwritten", "source: blocks", "一块也没有"),
         ("files: [rtl/wq_encif.v]", "files: [../../x.v]", "外面"),
@@ -76,3 +76,40 @@ def test_all_problems_at_once():
 def test_junk_is_refused(text):
     with pytest.raises(D.DesignError):
         D.loads(text)
+
+
+V2 = TEXT.replace("design/0.1", "design/0.2").replace("source: handwritten", "source: blocks")
+BLOCKS = "blocks: [{id: f, type: sync_filter, params: {ways: 3}, ports: {d: [enc_a, '!enc_b', 0], len: 'regs.len[3:0]'}}]"
+
+
+def test_blocks_and_wires_read():
+    d = D.loads(V2.replace("blocks: []", BLOCKS).replace("name: miso, dir: out,", "name: miso, dir: out, from: f.q,"))
+    assert d["blocks"][0]["ports"]["d"][1] == "!enc_b"
+
+
+@pytest.mark.parametrize(
+    "wire, says",
+    [
+     ("'a b'", "块名"), ("-1", "负"),
+     ("[]", "有东西"), ("[[a]]", "套"), ("a.b.c", "块名"), ("1.5", "块名"), ("'x[a]'", "块名")],
+)
+def test_bad_wires_are_named(wire, says):
+    with pytest.raises(D.DesignError, match=says):
+        D.loads(V2.replace("blocks: []", "blocks: [{id: f, type: t, ports: {d: " + wire + "}}]"))
+
+
+def test_old_format_cannot_use_blocks():
+    with pytest.raises(D.DesignError, match="0.2"):
+        D.loads(TEXT.replace("blocks: []", BLOCKS).replace("source: handwritten", "source: blocks"))
+
+
+def test_only_outputs_say_where_from():
+    with pytest.raises(D.DesignError, match="输出引脚"):
+        D.loads(V2.replace("blocks: []", BLOCKS).replace("name: enc_a, dir: in,", "name: enc_a, dir: in, from: f.q,"))
+
+
+def test_field_access_and_priority():
+    with pytest.raises(D.DesignError, match="pulse"):
+        D.loads(TEXT.replace('{bits: "0", zh: 计数使能', '{bits: "0", access: x, zh: 计数使能'))
+    with pytest.raises(D.DesignError, match="留下事件"):
+        D.loads(TEXT.replace('{bits: "0", zh: 计数使能', '{bits: "0", keep: x, zh: 计数使能'))
