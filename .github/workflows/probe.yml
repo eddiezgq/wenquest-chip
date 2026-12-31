@@ -1,4 +1,4 @@
-# X4 探路（只在这个分支上，不合并），第三轮：精简包进 WSL2 真跑一颗
+# X4 探路（只在这个分支上，不合并），第四轮：精简包进 WSL2 真跑一颗
 name: probe
 on:
   push:
@@ -26,8 +26,11 @@ jobs:
             grep -v ENOENT /out/trace.txt | grep -oE "\"/[^\"]+\"" | tr -d "\"" | sort -u | grep -vE "^/(proc|sys|dev|tmp|out|repo|run|etc|root)" > /out/seen.txt
             python3 /repo/slim.py && tar -cf /out/slim.tar -T /out/keep.txt --no-recursion 2>/dev/null; ls -l /out/slim.tar'
           sudo chown -R $USER out
-          printf 'FROM ubuntu:24.04\nADD out/slim.tar /\nCOPY out/env.sh /etc/wq-env.sh\nRUN ldconfig\n' > Dockerfile
-          docker build -q -t slim .; id=$(docker create slim true); docker export $id | zstd -T0 -12 -q -o wqlayout.tar.zst; docker export $id | gzip -6 > wqlayout.tar.gz; ls -l wqlayout.*
+          id=$(docker create ubuntu:24.04 true); mkdir root; docker export $id | sudo tar -x -C root
+          sudo tar -x --keep-directory-symlink --overwrite -f out/slim.tar -C root 2>&1 | tail -5
+          sudo cp out/env.sh root/etc/wq-env.sh; sudo mkdir -p root/headless/.klayout; sudo chroot root ldconfig; sudo du -sh root
+          sudo tar -c -C root . | gzip -6 > wqlayout.tar.gz; sudo tar -c -C root . | zstd -T0 -15 -q -o wqlayout.tar.zst; ls -l wqlayout.*
+          docker import -q wqlayout.tar.gz slim
       - name: 先在 Linux 上用精简包跑
         run: |
           mkdir -p o2 && chmod 777 o2
