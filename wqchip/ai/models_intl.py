@@ -2,6 +2,7 @@
 """Claude 的接口。只有国际版带这个文件：国内版打包时不收它。"""
 
 NAME = "claude"
+LABEL = "Claude"
 MODEL = {"model": "claude-sonnet-5-6", "url": "https://api.anthropic.com/v1/messages", "price": (2.0, 10.0), "key": "ANTHROPIC_API_KEY"}
 
 

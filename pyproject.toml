@@ -8,6 +8,7 @@ select = ["E", "F", "W", "B"]
 "designs/wq-encif/**/*.py" = ["E501", "B", "E70", "F841"]  # 从 WenQuest 原样搬来，X0 只搬不改
 "wqchip/{handbook,blocks/*}.py" = ["E501"]  # 里面大段是 Verilog 和中英说明
 "{wqchip/ai/*,exam/*,tests/answers,tests/test_ai*}.py" = ["E501"]  # 里面大段是说明、提示词和手写的单子
+"wqchip/desktop/*.py" = ["E501"]
 "layout/*.py" = ["E501", "B", "E70", "F841"]
 "tests/test_encif.py" = ["E501", "E70"]  # 同上
 
