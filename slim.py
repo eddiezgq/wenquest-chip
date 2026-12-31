@@ -3,7 +3,10 @@ import os, subprocess, sys
 seen = [l.strip() for l in open("/out/seen.txt")]
 whole = ["/usr/local/lib/python3.12/dist-packages/librelane", "/foss/tools/klayout", "/foss/tools/magic", "/foss/tools/netgen", "/foss/tools/iverilog",
          "/foss/tools/yosys/share", "/foss/pdks/sky130A/libs.ref/sky130_fd_sc_hd", "/foss/pdks/sky130A/libs.tech/librelane", "/foss/pdks/sky130A/libs.tech/openlane",
-         "/foss/pdks/sky130A/libs.tech/klayout", "/foss/pdks/sky130A/libs.tech/magic", "/foss/pdks/sky130A/libs.tech/netgen", "/usr/lib/python3.12", "/usr/share/tcltk"]
+         "/foss/pdks/sky130A/libs.tech/klayout", "/foss/pdks/sky130A/libs.tech/magic", "/foss/pdks/sky130A/libs.tech/netgen", "/usr/lib/python3.12", "/usr/share/tcltk",
+         "/usr/local/lib/python3.12/dist-packages/klayout", "/usr/local/lib/python3.12/dist-packages/klayout.libs"]
+seen += [os.path.realpath(p) for p in seen if "/../" in p or "/./" in p]
+seen = [p for p in seen if "/../" not in p and "/./" not in p]
 for w in whole:
     for d, _, fs in os.walk(os.path.realpath(w)):
         seen += [os.path.join(d, f) for f in fs]
