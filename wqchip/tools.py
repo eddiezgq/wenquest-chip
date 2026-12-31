@@ -7,6 +7,8 @@ import subprocess
 NAMES = {
     "yosys": ("yosys", "yowasp-yosys"),  # 综合。后一个是能 pip 装的版本，Windows 上也能用
     "iverilog": ("iverilog",),  # 逐拍仿真：编译
+    "smtbmc": ("yosys-smtbmc", "yowasp-yosys-smtbmc"),  # 形式验证：把电路和性质交给求解器
+    "z3": ("z3",),  # 求解器（pip 的 z3-solver 自带）
     "vvp": ("vvp",),  # 逐拍仿真：运行
 }
 
