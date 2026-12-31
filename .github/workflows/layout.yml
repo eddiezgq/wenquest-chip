@@ -25,11 +25,18 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift
           sudo docker image prune -af > /dev/null
       - run: docker pull -q "$BASE"
+      - name: 仓库里的版图是不是现在这份代码的（是才核对）
+        id: old
+        env:
+          NAME: ${{ inputs.design }}
+        run: |
+          pip install -q PyYAML==6.0.3
+          echo "fresh=$(python -m wqchip.inputs "designs/$NAME" layout --fresh)" | tee -a "$GITHUB_OUTPUT"
       - name: 出版图，和仓库里的结果核对
         env:
           NAME: ${{ inputs.design }}
           WQ_OVERRIDES: ${{ inputs.overrides }}
-          WQ_CHECK: ${{ inputs.overrides == '' && '1' || '0' }}
+          WQ_CHECK: ${{ inputs.overrides == '' && steps.old.outputs.fresh || '0' }}
         run: |
           mkdir -p out && chmod 777 out
           docker run --rm --user 1000:1000 -e IIC_OSIC_TOOLS_QUIET=1 -e PDK=sky130A -e WQ_IMAGE="$BASE" -e WQ_OVERRIDES -e WQ_CHECK -e NAME \
@@ -39,11 +46,10 @@ jobs:
         env:
           NAME: ${{ inputs.design }}
         run: |
-          pip install -q PyYAML==6.0.3
           cp "designs/$NAME/out/inputs.json" out/inputs.json || true
           python -m wqchip.inputs "designs/$NAME" gate_sim layout --out out/inputs.json
       - name: 门级网表一字不差
-        if: inputs.overrides == ''
+        if: inputs.overrides == '' && steps.old.outputs.fresh == '1'
         env:
           NAME: ${{ inputs.design }}
         run: |

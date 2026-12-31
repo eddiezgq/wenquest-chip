@@ -60,7 +60,17 @@ def main():
     ap.add_argument("root")
     ap.add_argument("kinds", nargs="+", choices=("sim", "gate_sim", "formal", "layout"))
     ap.add_argument("--out")
+    ap.add_argument("--fresh", action="store_true", help="只问：记录是不是现在这份代码的？是就打印 1，不是打印 0")
     a = ap.parse_args()
+    if a.fresh:
+        d = D.load(a.root)
+        try:
+            with open(os.path.join(a.root, RECORD), encoding="utf-8") as f:
+                rec = json.load(f)
+        except FileNotFoundError:
+            rec = {}
+        print(int(all(rec.get(k) and rec[k] == now(a.root, d, k) for k in a.kinds)))
+        return
     try:
         record(a.root, a.kinds, a.out)
     except FileNotFoundError as e:

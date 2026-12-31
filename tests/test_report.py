@@ -121,3 +121,16 @@ def test_sample_chip_as_committed():
     """样板芯片现在的样子：只差形式验证（X2 做）。版图、设置、代码任何一样单独改了，这里先红"""
     got = report.make(CHIP)
     assert {i["id"]: i["result"] for i in got["items"] if i["result"] != "pass"} == {"S2": "unknown"}
+
+
+def test_fresh_answers_for_the_layout_job(chip, monkeypatch, capsys):
+    def ask():
+        monkeypatch.setattr("sys.argv", ["inputs", chip, "layout", "--fresh"])
+        inputs.main()
+        return capsys.readouterr().out.strip()
+
+    _record(chip)
+    assert ask() == "1"
+    with open(os.path.join(chip, "flow", "config.json"), "a", encoding="utf-8") as f:
+        f.write(" ")
+    assert ask() == "0"

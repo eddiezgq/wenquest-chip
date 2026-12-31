@@ -15,7 +15,7 @@ OUTPUTS = {"X", "Y", "Q", "Q_N", "COUT", "SUM", "HI", "LO"}
 STACKED = re.compile(r"(nor[234]b*|nand[34]b*|a\w+oi|o\w+ai|xn?or[23])$")
 KEEP = re.compile(r"(inv|clkinv|buf|clkbuf|dl|conb|tap|fill|decap|diode)")  # 这些不归这里管
 HEAVY = re.compile(r"(nor[34]b*|a[23]\d1oi|a2\d2oi|a31oi|o31ai)$")  # 三个以上串联：最小号带一个都勉强
-LIMIT = {"heavy": (0, 3, 8), "stacked": (1, 3, 8), "other": (5, 10, 20)}
+LIMIT = {"heavy": (0, 1, 8), "stacked": (1, 2, 8), "other": (5, 10, 20)}
 
 
 def sizes(library):
