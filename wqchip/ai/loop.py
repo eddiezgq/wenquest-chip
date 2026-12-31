@@ -29,6 +29,16 @@ def _noise(live, n=3000, seed=1):
     return words
 
 
+def replay_cases(chip, steps, keep=60_000):
+    """演示走过的每一拍 → 用例（布线后的网表也用它，所以不要太长）"""
+    live, _, bad = demo.run(chip, steps)
+    if bad:
+        raise RuntimeError("；".join(bad))
+    head = live.words[:keep]
+    live.words = head
+    return {"演示": head, "乱给输入": head[:20] + _noise(live, 6000)}
+
+
 def simulate(chip, live, keep=200_000):
     """代码和参考模型逐拍比 → 毛病。演示太长只比前面一段"""
     words = live.words[:keep]
