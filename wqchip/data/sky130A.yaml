@@ -9,3 +9,6 @@ corners: [nom_tt_025C_1v80, nom_ss_100C_1v60, nom_ff_n40C_1v95, min_tt_025C_1v80
           max_tt_025C_1v80, max_ss_100C_1v60, max_ff_n40C_1v95]
 # 每层至少空着的比例。出处：工艺库 libs.tech/klayout/drc/met_min_ca_density.lydrc（规则 li1.pd.1d – m5.pd.1d）
 min_clear_area: {li1: 0.4, m1: 0.4, m2: 0.4, m3: 0.4, m4: 0.4, m5: 0.24}
+# 面积和速度的估算系数：综合出来的数乘上它，约等于版图。由样板芯片 WQ-ENCIF 的版图定出（2026-12-30：
+# 综合 7844 µm²，版图标准单元 11709 µm²；综合 4.13 ns，版图最慢工况 11.76 ns）
+estimate: {area: 1.49, delay: 2.85}

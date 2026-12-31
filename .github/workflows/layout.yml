@@ -3,10 +3,13 @@ name: 版图
 on:
   workflow_dispatch:
     inputs:
+      design:
+        description: 哪颗芯片（designs/ 下的目录名）
+        default: wq-encif
       overrides:
         description: 试跑：盖掉流程设置的 JSON（空着就按仓库里的跑，并和仓库里的结果核对）
         default: ""
-run-name: 版图 ${{ inputs.overrides }}
+run-name: 版图 ${{ inputs.design }} ${{ inputs.overrides }}
 permissions:
   contents: read
 env:
@@ -24,21 +27,27 @@ jobs:
       - run: docker pull -q "$BASE"
       - name: 出版图，和仓库里的结果核对
         env:
+          NAME: ${{ inputs.design }}
           WQ_OVERRIDES: ${{ inputs.overrides }}
           WQ_CHECK: ${{ inputs.overrides == '' && '1' || '0' }}
         run: |
           mkdir -p out && chmod 777 out
-          docker run --rm --user 1000:1000 -e IIC_OSIC_TOOLS_QUIET=1 -e PDK=sky130A -e WQ_IMAGE="$BASE" -e WQ_OVERRIDES -e WQ_CHECK \
-            -v "$PWD:/repo:ro" -v "$PWD/out:/out" "$BASE" --skip bash -lc "bash /repo/designs/wq-encif/flow/run.sh /repo /out"
+          docker run --rm --user 1000:1000 -e IIC_OSIC_TOOLS_QUIET=1 -e PDK=sky130A -e WQ_IMAGE="$BASE" -e WQ_OVERRIDES -e WQ_CHECK -e NAME \
+            -v "$PWD:/repo:ro" -v "$PWD/out:/out" "$BASE" --skip bash -lc 'bash /repo/layout/run.sh /repo "$NAME" /out'
       - name: 记下这份版图是用哪份代码和设置跑的
         if: inputs.overrides == '' && !cancelled()
+        env:
+          NAME: ${{ inputs.design }}
         run: |
           pip install -q PyYAML==6.0.3
-          cp designs/wq-encif/out/inputs.json out/inputs.json
-          python -m wqchip.inputs designs/wq-encif gate_sim layout --out out/inputs.json
+          cp "designs/$NAME/out/inputs.json" out/inputs.json || true
+          python -m wqchip.inputs "designs/$NAME" gate_sim layout --out out/inputs.json
       - name: 门级网表一字不差
         if: inputs.overrides == ''
-        run: cmp out/layout/wq_encif.nl.v designs/wq-encif/out/layout/wq_encif.nl.v
+        env:
+          NAME: ${{ inputs.design }}
+        run: |
+          for f in out/layout/*.nl.v; do cmp "$f" "designs/$NAME/out/layout/$(basename "$f")"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

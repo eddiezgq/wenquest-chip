@@ -73,6 +73,7 @@ def main():
     ap.add_argument("run")
     ap.add_argument("out")
     ap.add_argument("--check")
+    ap.add_argument("--clock-mhz", type=float, default=50)
     a = ap.parse_args()
     fin = os.path.join(a.run, "final")
     m = json.load(open(os.path.join(fin, "metrics.json")))
@@ -95,7 +96,7 @@ def main():
 
     res["clean"] = clean(res)
     res["pass"] = all(res["clean"].values())
-    res["clock_mhz"] = 50
+    res["clock_mhz"] = int(a.clock_mhz) if a.clock_mhz == int(a.clock_mhz) else a.clock_mhz
     res["pdk"] = "sky130A / sky130_fd_sc_hd"
     res["image"] = os.environ.get("WQ_IMAGE", "")
     res["librelane"] = os.environ.get("WQ_LIBRELANE", "")

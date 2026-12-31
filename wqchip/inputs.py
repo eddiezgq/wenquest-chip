@@ -22,8 +22,10 @@ def _digest(path):
 def files(design, kind):
     code = design["code"]
     out = list(code["files"])
-    if kind in ("sim", "gate_sim") and "model" in code:
-        out.append(code["model"])
+    if kind in ("sim", "gate_sim"):
+        out += ["cases.py"] + ([code["model"]] if "model" in code else [])
+    if kind == "formal" and "reference" in code:
+        out.append(code["reference"]["file"])
     if kind in ("gate_sim", "layout"):
         out.append("flow/config.json")
     return out
@@ -37,24 +39,32 @@ def now(root, design, kind):
         return None
 
 
+def record(root, kinds, path=None):
+    """跑完以后记一笔"""
+    d = D.load(root)
+    path = path or os.path.join(root, RECORD)
+    rec = {}
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            rec = json.load(f)
+    for k in kinds:
+        rec[k] = now(root, d, k)
+        if rec[k] is None:
+            raise FileNotFoundError("少文件，记不了 " + k)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(rec, f, ensure_ascii=False, indent=1, sort_keys=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("root")
     ap.add_argument("kinds", nargs="+", choices=("sim", "gate_sim", "formal", "layout"))
     ap.add_argument("--out")
     a = ap.parse_args()
-    d = D.load(a.root)
-    path = a.out or os.path.join(a.root, RECORD)
-    rec = {}
-    if os.path.exists(path):
-        with open(path, encoding="utf-8") as f:
-            rec = json.load(f)
-    for k in a.kinds:
-        rec[k] = now(a.root, d, k)
-        if rec[k] is None:
-            sys.exit("少文件，记不了 " + k)
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(rec, f, ensure_ascii=False, indent=1, sort_keys=True)
+    try:
+        record(a.root, a.kinds, a.out)
+    except FileNotFoundError as e:
+        sys.exit(str(e))
 
 
 if __name__ == "__main__":

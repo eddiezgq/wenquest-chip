@@ -15,7 +15,7 @@ from . import tools
 
 PASS, FAIL, UNKNOWN = "pass", "fail", "unknown"
 PREP = (
-    "read_verilog -sv -formal -DFORMAL m.v; prep -flatten -top {top}; memory_map; async2sync; chformal -lower; "
+    "read_verilog -sv -formal -DFORMAL {define} m.v; prep -flatten -top {top}; memory_map; async2sync; chformal -lower; "
     "chformal -assume -early; opt_clean; formalff -setundef -clk2ff -ff2anyinit; opt_clean; "
     "setundef -undriven -anyseq; opt -keepdc -fast; opt_clean; {keep}; write_smt2 -wires {out}"
 )
@@ -74,9 +74,11 @@ def prove(verilog, top, depth=12, cover_depth=None, limit=300):
     with tempfile.TemporaryDirectory(prefix="wqchip-formal-") as d:
         with open(os.path.join(d, "m.v"), "w", encoding="utf-8") as f:
             f.write(verilog)
-        for kind, drop in (("a", "chformal -cover -remove"), ("c", "chformal -assert -remove")):
-            out = "{}.smt2".format(kind)
-            r = subprocess.run([tools.find("yosys"), "-q", "-p", PREP.format(top=top, keep=drop, out=out)], cwd=d,
+        # 第三遍可以带引导（ifdef GUIDE 里的 assume，比如“主机按正常节奏给时钟”）：限制多了只会更难走到，不会把空话放过去
+        for kind, define in (("a", ""), ("c", "-DGUIDE")):
+            out, drop = kind + ".smt2", "chformal -{} -remove".format("cover" if kind == "a" else "assert")
+            r = subprocess.run([tools.find("yosys"), "-q", "-p",
+                                PREP.format(top=top, keep=drop, out=out, define=define)], cwd=d,
                                capture_output=True, text=True, encoding="utf-8", errors="replace")  # fmt: skip
             if r.returncode:
                 raise RuntimeError("代码读不进来：" + (r.stderr or r.stdout).strip()[-800:])

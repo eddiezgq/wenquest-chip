@@ -105,7 +105,7 @@ def test_checks_are_pure():
 
 def test_short_table_for_the_web_is_strict_too(monkeypatch):
     """原来缺天线、KLayout 数据也算过，翻转和扇出超限没看（X1 修）"""
-    monkeypatch.syspath_prepend(os.path.join(CHIP, "flow"))
+    monkeypatch.syspath_prepend(os.path.join(REPO, "layout"))
     import collect
 
     zero = ("magic_drc_errors", "klayout_drc_errors", "lvs_errors", "antenna_violations", "max_slew_violations",

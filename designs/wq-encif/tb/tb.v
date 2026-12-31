@@ -9,18 +9,22 @@ module tb;
     wire miso;
     wq_encif dut (.clk(clk), .rst_n(w[6]), .enc_a(w[0]), .enc_b(w[1]), .enc_z(w[2]),
                   .sclk(w[3]), .cs_n(w[4]), .mosi(w[5]), .miso(miso));
-    wire [5:0] status = {dut.fz, dut.fb, dut.fa, dut.ivld, dut.err, dut.dir};
+    // 要看的内部信号：代码由功能块拼成，名字是 块名.信号
+    wire fa = dut.flt.q0, fb = dut.flt.q1, fz = dut.flt.q2;
+    wire dir = dut.quad.dir_q, err = dut.regs.status_err_r, ivld = dut.regs.status_ivld_r;
+    wire [31:0] cnt = dut.cnt.q_r, idx = dut.cnt.mark_r;
+    wire [5:0] status = {fz, fb, fa, ivld, err, dir};
     initial begin
         if (!$value$plusargs("n=%d", n)) n = 0;
         $readmemh("stim.hex", mem);
         f = $fopen("trace.txt", "w");
         $dumpfile("wave.vcd");
-        $dumpvars(0, tb.w, tb.miso, dut.fa, dut.fb, dut.fz, dut.cnt, dut.idx, dut.dir, dut.err, dut.ivld, dut.bits);
+        $dumpvars(0, tb.w, tb.miso, fa, fb, fz, cnt, idx, dir, err, ivld);
         w = mem[0];
         for (i = 0; i < n; i = i + 1) begin
             w = mem[i];
             #10 clk = 1;
-            #1 $fdisplay(f, "%08x %08x %02x %0d", dut.cnt, dut.idx, status, miso);
+            #1 $fdisplay(f, "%08x %08x %02x %0d", cnt, idx, status, miso);
             #9 clk = 0;
         end
         $fclose(f);
