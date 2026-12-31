@@ -40,7 +40,7 @@ def test_top_name_cannot_carry_commands():
 
 
 def test_missing_tool_is_said(monkeypatch):
-    monkeypatch.setattr(tools.shutil, "which", lambda _: None)
+    monkeypatch.setattr(tools.shutil, "which", lambda _, path=None: None)
     with pytest.raises(tools.Missing, match="没找到"):
         tools.find("yosys")
 
@@ -50,3 +50,15 @@ def test_missing_tool_is_said(monkeypatch):
 def test_ci_has_every_tool(name):
     """少一件工具，相关测试就会悄悄跳过，绿灯是假的（2026-12-30 Windows 上形式验证就这样漏跑过一次）"""
     assert tools.find(name)
+
+
+def test_tools_that_pip_puts_aside_are_found(tmp_path, monkeypatch):
+    """Windows 上 z3.exe 在 Python 的 bin 目录，不在搜索路径里"""
+    exe = tmp_path / "bin" / ("z3.exe" if os.name == "nt" else "z3")
+    exe.parent.mkdir()
+    exe.write_bytes(b"")
+    exe.chmod(0o755)
+    monkeypatch.setenv("PATH", "")
+    monkeypatch.setattr(tools.sys, "prefix", str(tmp_path))
+    assert os.path.samefile(tools.find("z3"), exe)
+    assert str(exe.parent) in tools.env()["PATH"]
