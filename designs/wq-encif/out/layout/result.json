@@ -1,6 +1,6 @@
 {
- "setup_ws_ns": 8.235470316576773,
- "hold_ws_ns": 0.1020809576872899,
+ "setup_ws_ns": 7.346323757252393,
+ "hold_ws_ns": 0.10818957147499461,
  "setup_tns_ns": 0,
  "route_drc_errors": 0,
  "magic_drc_errors": 0,
@@ -10,94 +10,94 @@
  "max_slew_violations": 0,
  "max_cap_violations": 0,
  "max_fanout_violations": 0,
- "instances": 2600,
- "stdcells": 1415,
- "die_area_um2": 24534,
- "core_area_um2": 19462.4,
- "stdcell_area_um2": 11708.7,
- "utilization": 0.601607,
- "power_total_w": 0.0013444192009046674,
- "power_internal_w": 0.0010515155736356974,
- "power_switching_w": 0.00029288759105838835,
- "power_leakage_w": 1.602993116023299e-08,
- "wire_length_um": 25843,
- "vias": 8166,
+ "instances": 2886,
+ "stdcells": 1419,
+ "die_area_um2": 28495.1,
+ "core_area_um2": 23192.2,
+ "stdcell_area_um2": 12923.6,
+ "utilization": 0.55724,
+ "power_total_w": 0.001329766120761633,
+ "power_internal_w": 0.0010486036771908402,
+ "power_switching_w": 0.000281144049949944,
+ "power_leakage_w": 1.8430840853511654e-08,
+ "wire_length_um": 25799,
+ "vias": 7821,
  "cells_by_kind": {
-  "去耦电容": 759,
-  "与或门": 479,
-  "缓冲器": 435,
-  "填充": 426,
-  "衬底接触": 265,
+  "去耦电容": 994,
+  "与或门": 481,
+  "填充": 473,
+  "缓冲器": 385,
+  "衬底接触": 319,
   "触发器": 153,
-  "选择器": 35,
+  "选择器": 37,
   "异或": 33,
-  "反相器": 10,
+  "反相器": 6,
   "加法器单元": 5
  },
  "cells_top": [
   [
-   "fill_1",
-   281
-  ],
-  [
    "decap_12",
-   278
+   395
   ],
   [
-   "clkbuf_2",
-   270
+   "fill_1",
+   326
   ],
   [
    "tapvpwrvgnd_1",
-   265
+   319
   ],
   [
    "decap_3",
-   214
+   259
   ],
   [
-   "dfrtp_1",
-   147
+   "clkbuf_2",
+   213
   ],
   [
    "fill_2",
-   145
-  ],
-  [
-   "decap_8",
-   98
+   147
   ],
   [
    "decap_6",
-   94
+   133
   ],
   [
-   "buf_2",
-   91
+   "decap_8",
+   111
+  ],
+  [
+   "dfrtp_1",
+   101
   ],
   [
    "decap_4",
-   75
+   96
+  ],
+  [
+   "buf_2",
+   84
   ],
   [
    "clkbuf_16",
-   63
-  ],
-  [
-   "o21ai_0",
-   43
+   64
   ],
   [
    "a21oi_1",
-   42
+   53
   ],
   [
    "a221o_1",
-   42
+   45
+  ],
+  [
+   "dfrtp_2",
+   43
   ]
  ],
  "flipflops": 153,
- "logic_cells": 1150,
+ "logic_cells": 1100,
  "clean": {
   "drc": true,
   "lvs": true,
