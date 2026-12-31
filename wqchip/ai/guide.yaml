@@ -1,0 +1,178 @@
+# 给 AI 看的目录和程序裁决用的规矩（X3 细则 D1–D5）。块自己的说明在 wqchip/blocks，这里只补“怎么用”。
+# say    功能参数：要有出处（需求原话、由原话算出），或者就是库里的默认值。must 里的没有默认值，需求没说就问人
+# fit    结构参数：由别处决定，够用、接得上就行，不用出处
+# width  端口位宽怎么算（测试会和真块核对）
+# async  可以直接接外面引脚的输入；别的输入要先过 sync_filter
+# const  可以写常数的端口的默认值：clk 是时钟频率（Hz），full 是全 1。写别的数要有出处
+# need   不接出去就白做了的输出
+blocks:
+  spi_slave:
+    say: [mode]
+    fit: [data_bits]
+    width: {rdata: data_bits, raddr: 7, waddr: 7, wdata: data_bits}
+    async: [sclk, cs_n, mosi]
+    need: [miso, raddr, we, waddr, wdata]
+    use: 主控来读写寄存器。raddr、we、waddr、wdata 接 regfile，regfile 的 rdata 接回来；data_bits 和 regfile 一样
+  i2c_slave:
+    say: [address]
+    must: [address]
+    fit: [data_bits]
+    width: {rdata: data_bits, raddr: 7, waddr: 7, wdata: data_bits}
+    async: [scl, sda]
+    need: [sda_low, raddr, we, waddr, wdata]
+    use: 主控来读写寄存器，接法同 spi_slave。数据线要两个引脚：输入 sda，输出 sda_low（1 是拉低）
+  uart:
+    say: [parity, stops]
+    fit: [depth, div_bits]
+    width: {div: div_bits, tx_data: 8, rx_data: 8}
+    async: [rx]
+    need: [tx]
+    use: 不收数据时 rx 接 1、rx_re 接 0。div = 时钟频率 ÷ 波特率。发宽数据前面配 byte_send，它的 full 接 tx_full
+  byte_send:
+    say: [head]
+    fit: [bytes]
+    width: {word: 8*bytes, data: 8}
+    need: [data, we]
+    use: 把宽数据拆成一帧字节给 uart。word 是拼起来的，低位在前，最后一项是最高字节、先发出去
+  ssi_master:
+    say: [bits, code]
+    must: [bits]
+    fit: [time_bits]
+    width: {half: time_bits, gap: time_bits, q: bits}
+    async: [sdi]
+    const: {half: clk/2/1e6, gap: clk*25e-6}
+    need: [sck, q]
+    use: 读绝对值编码器。要一直读，start 接 1；定时读，接 clk_reset 的 tick。half 是半个时钟周期几拍
+  sync_filter:
+    fit: [ways, len_bits]
+    width: {d: ways, len: len_bits, q: ways}
+    async: [d]
+    const: {len: clk*1e-7}
+    need: [q]
+    use: 外面来的慢信号（编码器、脉冲、按钮）都先过它，再给别的块
+  quad_decode:
+    say: [times]
+    fit: []
+    width: {}
+    need: [step, up]
+    use: 正交编码器解码。a、b、z 和 settled 都接 sync_filter；没有 Z 相就把 z 接 0。step、up、clear 接 counter
+  counter:
+    say: [bits, at_end]
+    must: [bits]
+    fit: []
+    width: {din: bits, q: bits, marked: bits}
+    tie0: [din]
+    need: [q]
+    use: 加减计数。只加不减时 up 接 1。用不到的 load、clear、mark 接 0，din 接 0。主控要能清零，就给一个 pulse 字段接 clear
+  capture:
+    say: [bits]
+    fit: []
+    width: {period: bits}
+    need: [period]
+    use: 量脉冲周期、测转速。sig 先过 sync_filter
+  pwm_center:
+    say: [bits]
+    fit: [pairs]
+    width: {top: bits, dead: 8, duty: pairs*bits, hi: pairs, lo: pairs}
+    const: {top: full, dead: clk*1e-6}
+    need: [hi, lo]
+    use: 互补 PWM。周期是 top 的 2 倍拍。duty 是各对拼起来，低位在前。有故障保护时 kill 接 fault_lock 的 tripped，输出再过 fault_lock；没有就接 0
+  fault_lock:
+    fit: [ways, len_bits, outs]
+    width: {fault: ways, len: len_bits, d: outs, q: outs, which: ways}
+    async: [fault]
+    const: {len: clk*1e-7}
+    need: [q]
+    use: 故障封锁。d 接 PWM 的全部上管、下管，输出引脚从 q 来。clear 接一个 pulse 字段。fault 高有效，低有效的引脚前面加 !
+  step_pulse:
+    fit: [count_bits, time_bits]
+    width: {count: count_bits, setup: time_bits, high: time_bits, low: time_bits, left: count_bits}
+    const: {setup: clk*5e-6, high: clk*5e-6, low: clk*5e-6}
+    need: [step, dir]
+    use: 步进电机脉冲。start、stop 接 pulse 字段；没有叫停就把 stop 接 0。时间、个数、方向在启动那一刻记下：主控要先把它们写好，再另写一次启动
+  regfile:
+    fit: [data_bits]
+    width: {raddr: 7, rdata: data_bits, waddr: 7, wdata: data_bits}
+    need: [rdata]
+    use: 寄存器表，端口由 registers 决定：名字是 寄存器_字段，全小写。同一次写入里，pulse 字段比 rw 字段早一拍生效
+  clk_reset:
+    say: [div]
+    fit: [stages]
+    width: {}
+    need: []
+    use: 每颗芯片放一块，别的块的复位自动改用它的。tick 每 div 拍出一拍，用来定时；不用 tick 时 div 写 1
+  irq:
+    fit: [ways]
+    width: {evt: ways, mask: ways, clr: ways, pend: ways}
+    const: {mask: full}
+    need: [irq]
+    use: 中断汇总。evt 接事件，mask 接 rw 字段，或者写全 1；clr 接 pulse 字段，pend 接 ro 字段。中断引脚从 irq 来，低有效就加 !
+
+# 需求里没说就必须问人的。if_text：需求原文里有这种话；if_block：单子里用了这种块；said：说过了的样子
+ask:
+- key: interface
+  if_text: "."
+  said: "spi|i2c|i²c|iic|uart|串口|串行口|rs-?232|rs-?485|serial|不用主控|不要主控|独立工作|stand-?alone|no host"
+  zh: 主控用什么接口来读写？可选 SPI、I²C、串口；也可以不用主控、自己工作
+  en: "Which interface does the host use: SPI, I2C or UART? Or does it work without a host?"
+- key: baud
+  if_text: "串口|uart|serial|rs-?232|rs-?485"
+  if_block: [uart]
+  said: "\\d+(\\.\\d+)?\\s*[kKmM]?\\s*(bit/s|bps|baud|波特)|波特率\\D{0,6}\\d|baud\\D{0,8}\\d|(?<!\\d)(9600|19200|38400|57600|115200|230400|460800|921600)(?!\\d)"
+  zh: 串口波特率是多少？
+  en: What is the serial baud rate?
+- key: speed_signal
+  if_text: "转速|速度|测速|speed|rpm|velocity"
+  said: "脉冲|编码器|霍尔|方波|pulse|encoder|hall|tach|square wave|quadrature|a/b|a、b"
+  zh: 转速信号从哪来？是一路脉冲、正交编码器，还是绝对值编码器？
+  en: "What is the speed signal: a pulse, a quadrature encoder or an absolute encoder?"
+- key: dead_time
+  if_text: "三相|半桥|互补|half.?bridge|three.?phase|3.?phase|complementary"
+  if_block: [pwm_center]
+  said: "死区|dead"
+  zh: 上下管切换的死区要多长？固定还是主控可设？
+  en: How long is the dead time, and is it fixed or set by the host?
+- key: fault
+  if_text: "三相|半桥|互补|half.?bridge|three.?phase|3.?phase|complementary"
+  if_block: [pwm_center]
+  said: "故障|保护|过流|封锁|急停|fault|trip|protect|overcurrent|shutdown"
+  zh: 要不要故障保护？有没有故障信号进来？
+  en: Is fault protection needed, and is there a fault input?
+- key: count_bits
+  if_text: "计数|counter|counting"
+  if_block: [counter]
+  said: "\\d+\\s*(位|-?\\s*bits?)|[一二三四五六七八九十]+位"
+  zh: 计数要几位？
+  en: How many bits does the count need?
+- key: i2c_address
+  if_text: "i2c|i²c|iic"
+  if_block: [i2c_slave]
+  said: "0x[0-9a-f]{2}|地址|address"
+  zh: I²C 从机地址是多少？
+  en: What is the I2C slave address?
+- key: ssi_bits
+  if_text: "ssi|绝对值编码器|absolute encoder"
+  if_block: [ssi_master]
+  said: "\\d+\\s*(位|-?\\s*bits?)|[一二三四五六七八九十]+位"
+  zh: 编码器是几位的？
+  en: How many bits does the encoder have?
+
+# 明摆着做不了的。前面是“外接、不要”这类话的不算
+cannot:
+- what: {zh: 模拟电路（模数、数模转换、放大、测温）, en: "Analog circuits (converters, amplifiers, temperature sensing)"}
+  text: "模数转换|数模转换|(?<![a-z])(adc|dac)(?![a-z])|热电偶|热电阻|运放|放大器|模拟电路|模拟量|thermocouple|amplifier|analog"
+- what: {zh: 时钟超过 50 MHz, en: Clock above 50 MHz}
+  mhz: 50
+- what: {zh: 处理器, en: Processor}
+  text: "处理器|(?<![a-z])cpu(?![a-z])|跑\\s*c\\s*程序|跑程序|c\\s*语言程序|risc|单片机内核|runs? c |processor"
+- what: {zh: 存储器, en: Memory}
+  text: "\\d+\\s*[km]b(?!it|/|ps)|(?<![a-z])s?d?ram(?![a-z])|(?<![a-z])rom(?![a-z])|闪存|存储器|flash memory"
+- what: {zh: 高速接口（USB、以太网、PCIe、HDMI）, en: "High-speed interfaces (USB, Ethernet, PCIe, HDMI)"}
+  text: "(?<![a-z])(usb|pcie|hdmi|mipi|lvds)(?![a-z])|以太网|ethernet"
+negated: "(外接|外部|片外|不要|不用|不需要|没有|无需|external|without|no)\\s*(的)?\\s*$"
+
+# 文字参数，原话里要有这些词才算说过
+words:
+  parity: {none: "无校验|不校验|no parity|8n1", even: "偶|even|8e1", odd: "奇|odd|8o1"}
+  code: {gray: "格雷|gr[ae]y", binary: "二进制|binary"}
+  at_end: {wrap: "回绕|溢出|循环|wrap|roll", stop: "停|饱和|不溢出|stop|saturat|clamp"}

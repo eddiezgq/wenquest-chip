@@ -219,30 +219,60 @@ class Chip:
 
     def run(self, words, watch=()):
         """逐拍跑。words：每拍 {引脚: 值}。→ 每拍的输出引脚，外加 watch 里点名的内部信号（块名.端口）"""
-        state = {k: b.reset() for k, b in self.blocks.items()}
-        maker = next((k for k, b in self.blocks.items() if b.TYPE == RESET_BLOCK), None)
+        m = Machine(self)
         res = []
         for w in words:
-            alive = bool(w[self.rst]) == self.rst_low
-            if not alive:
-                state = {k: b.reset() for k, b in self.blocks.items()}
-            now = dict(dict.fromkeys(self.width, 0), **{n: w[n] for n in self.pins_in})
-            if maker and not self.blocks[maker].out(state[maker], {})["rst_out"]:
-                state.update({k: b.reset() for k, b in self.blocks.items() if k != maker})
-            for _ in range(len(self.blocks) + 2):  # 没有圈，来回几遍必定停下
-                before = dict(now)
-                seen = {k: {p.name: self._value(self.conn[k, p.name], now) for p in b.inputs()} for k, b in self.blocks.items()}
-                for k, b in self.blocks.items():
-                    now.update({k + "." + n: v for n, v in b.out(state[k], seen[k]).items()})
-                if now == before:
-                    break
-            else:
-                raise RuntimeError("参考模型停不下来")
-            res.append(dict({n: self._value(x, now) for n, x in self.outs.items()}, **{n: now[n] for n in watch}))
-            if alive:
-                go = not maker or now[maker + ".rst_out"]
-                state = {k: b.next(state[k], seen[k]) if go or k == maker else state[k] for k, b in self.blocks.items()}
+            o = m.tick(w)
+            if watch:
+                o.update({n: m.now[n] for n in watch})
+            res.append(o)
         return res
+
+
+class Machine:
+    """参考模型，一拍一拍走：给这一拍的输入引脚，拿时钟沿之前的输出。下一拍的输入可以看着上一拍的输出定（I²C、编码器要这样）"""
+
+    def __init__(self, chip):
+        self.c = chip
+        self.state = {k: b.reset() for k, b in chip.blocks.items()}
+        self.maker = next((k for k, b in chip.blocks.items() if b.TYPE == RESET_BLOCK), None)
+        self.now = dict.fromkeys(chip.width, 0)
+        self.order = [(k, b, [(p.name, chip.conn[k, p.name]) for p in b.inputs()]) for k, b in chip.blocks.items()]
+
+    def _look(self, wires):
+        w = wires[0]
+        if len(wires) == 1 and w.src is not None and not w.invert and not w.lo and w.width == self.c.width[w.src]:
+            return self.now[w.src]  # 最常见的一种，走近路
+        return self.c._value(wires, self.now)
+
+    def tick(self, w):
+        c, now, state = self.c, self.now, self.state
+        alive = bool(w[c.rst]) == c.rst_low
+        for n in c.pins_in:
+            now[n] = w[n]
+        if not alive:
+            state = {k: b.reset() for k, b in c.blocks.items()}
+        elif self.maker and not state[self.maker]["go"] >> (c.blocks[self.maker].p["stages"] - 1):
+            state = {k: s if k == self.maker else c.blocks[k].reset() for k, s in state.items()}
+        seen = {}
+        for _ in range(len(self.order) + 2):  # 没有圈，来回几遍必定停下；第二遍起只重算输入变了的块
+            moved = False
+            for k, b, ins in self.order:
+                got = {n: self._look(x) for n, x in ins}
+                if seen.get(k) != got:
+                    seen[k], moved = got, True
+                    for n, v in b.out(state[k], got).items():
+                        now[k + "." + n] = v
+            if not moved:
+                break
+        else:
+            raise RuntimeError("参考模型停不下来")
+        outs = {n: self._look(x) for n, x in c.outs.items()}
+        if alive:
+            go = not self.maker or now[self.maker + ".rst_out"]
+            state = {k: b.next(state[k], seen[k]) if go or k == self.maker else state[k] for k, b, _ in self.order}
+        self.state = state
+        return outs
 
 
 def main():

@@ -19,7 +19,7 @@ class SsiMaster(Block):
     }
     SETS = (
         {"bits": 8, "code": "binary", "time_bits": 4},
-        {"bits": 16, "code": "gray", "time_bits": 12},
+        {"bits": 24, "code": "binary", "time_bits": 12},
         {"bits": 32, "code": "gray", "time_bits": 16},
     )
     PROPS = {
@@ -97,6 +97,7 @@ class SsiMaster(Block):
 
     def formal_regs(self):
         n, t = self.p["bits"], self.p["time_bits"]
+        at = "({} - f_falls)".format(n) + (" & {}".format(n - 1) if n & (n - 1) == 0 else "")  # 位数是 2 的幂时顺手截位
         return """    reg [5:0] f_falls;          // 从外面数：这一次读数时钟降了几下
     reg [{t}:0] f_low;          // 这一段低电平几拍了
     reg [{m}:0] f_word;         // 从外面收：第一位放最高
@@ -109,11 +110,11 @@ class SsiMaster(Block):
             if (!busy && start) begin f_falls <= 0; f_word <= 0; end
             else begin
                 if (!sck && f_was) f_falls <= f_falls + 1;
-                if (st == HIGH && last) f_word[({n} - f_falls) & {m}] <= sd[1];
+                if (st == HIGH && last) f_word[{at}] <= sd[1];
             end
         end
     wire [5:0] f_now = f_falls + (!sck && f_was);
-    wire [{m}:0] f_gray = q ^ (q >> 1);""".format(t=t, m=n - 1, n=n)
+    wire [{m}:0] f_gray = q ^ (q >> 1);""".format(t=t, m=n - 1, at=at)
 
     def formal(self):
         n = self.p["bits"]

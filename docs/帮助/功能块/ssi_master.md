@@ -25,7 +25,7 @@ Reads an absolute encoder. The clock rests high; a start gives exactly the set n
 | `half` | 输入 in | 12 | 半周期几拍 | Half period |
 | `gap` | 输入 in | 12 | 收完等几拍 | Rest after a reading |
 | `sck` | 输出 out | 1 | 给编码器的时钟 | Clock to the encoder |
-| `q` | 输出 out | 16 | 读数 | Reading |
+| `q` | 输出 out | 24 | 读数 | Reading |
 | `valid` | 输出 out | 1 | 有新读数，出一拍 | New reading, one clock |
 | `busy` | 输出 out | 1 | 正在读 | Reading |
 
@@ -34,7 +34,7 @@ Reads an absolute encoder. The clock rests high; a start gives exactly the set n
 ```yaml
 - id: my_block
   type: ssi_master
-  params: {bits: 16, code: gray, time_bits: 12}
+  params: {bits: 24, code: binary, time_bits: 12}
   ports: {start: …, sdi: …, half: …, gap: …}
 ```
 
@@ -52,10 +52,10 @@ Reads an absolute encoder. The clock rests high; a start gives exactly the set n
 
 ## 入库检查 Qualification
 
-三组参数：随机仿真 36000 拍和参考模型一致，性质全部证完。自动改坏 40 处：仿真抓到 37，证明抓到 0，其余 3 处不影响功能。
+三组参数：随机仿真 36000 拍和参考模型一致，性质全部证完。自动改坏 40 处：仿真抓到 39，证明抓到 1，其余 0 处不影响功能。
 
-Three parameter sets match the reference model over 36000 random clocks and every property is proven. Of 40 automatic faults, 37 were caught by simulation, 0 by proof, and 3 do not change the behaviour.
+Three parameter sets match the reference model over 36000 random clocks and every property is proven. Of 40 automatic faults, 39 were caught by simulation, 1 by proof, and 0 do not change the behaviour.
 
-估算（SKY130，例子里的参数）：标准单元约 4976 µm²，最慢工况约能跑 183 MHz。
+估算（SKY130，例子里的参数）：标准单元约 5498 µm²，最慢工况约能跑 201 MHz。
 
-Estimate (SKY130, example parameters): about 4976 µm² of standard cells, about 183 MHz at the slowest corner.
+Estimate (SKY130, example parameters): about 5498 µm² of standard cells, about 201 MHz at the slowest corner.

@@ -12,9 +12,9 @@ class ClkReset(Block):
     )
     PARAMS = {
         "stages": Param(2, 2, 3, zh="放开复位要等几级", en="Release stages"),
-        "div": Param(50, 1, 65536, zh="几拍出一个节拍", en="Clocks per tick"),
+        "div": Param(50, 1, 16777216, zh="几拍出一个节拍", en="Clocks per tick"),
     }
-    SETS = ({"stages": 2, "div": 1}, {"stages": 2, "div": 12}, {"stages": 3, "div": 65536})
+    SETS = ({"stages": 2, "div": 1}, {"stages": 2, "div": 12}, {"stages": 3, "div": 16777216})
     DEPTH = 5
 
     @property
@@ -51,7 +51,7 @@ class ClkReset(Block):
 
     def formal_regs(self):
         return """    reg [2:0] f_free;    // 放开以后过了几拍
-    reg [17:0] f_gap;    // 上个节拍以后（或刚放开以后）过了几拍
+    reg [{gap}:0] f_gap;    // 上个节拍以后（或刚放开以后）过了几拍
     reg f_ticked = 1'b0;
     always @(posedge clk) if (tick) f_ticked <= 1'b1;
     always @(posedge clk or negedge rst_n)
@@ -59,7 +59,7 @@ class ClkReset(Block):
         else begin
             if (f_free != 3'd7) f_free <= f_free + 3'd1;
             if (rst_out) f_gap <= tick ? 0 : f_gap + 1;
-        end"""
+        end""".replace("{gap}", "17" if self.p["div"] <= 65536 else "25")
 
     def formal(self):
         n = self.p["stages"]
