@@ -14,7 +14,7 @@ def cases():
     chip = Chip(D.load(HERE))
     out = {}
     for name, (angles, period) in CASES.items():
-        n = 5000 * (len(angles) + 1)
+        n = 5000 * (len(angles) + 1) + 500
         w = [{"rst_n": int(k > 3), "ssi_data": 1, "pulse": 0} for k in range(n)]
         if period:
             for k in range(n):

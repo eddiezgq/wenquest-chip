@@ -2,19 +2,19 @@
  "cases": [
   {
    "name": "平常",
-   "cycles": 25000,
+   "cycles": 25500,
    "mismatches": 0,
    "first": null
   },
   {
    "name": "没有转速脉冲",
-   "cycles": 15000,
+   "cycles": 15500,
    "mismatches": 0,
    "first": null
   },
   {
    "name": "脉冲带毛刺",
-   "cycles": 15000,
+   "cycles": 15500,
    "mismatches": 0,
    "first": null
   }

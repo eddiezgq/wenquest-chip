@@ -117,6 +117,66 @@
   },
   "result": "pass"
  },
+ "uart": {
+  "fingerprint": "fa3d4e0b64049cf6b06a709f36bc7d5c83e588aea785d3f09f5d943f0042126a",
+  "sets": [
+   {
+    "params": {
+     "parity": "none",
+     "stops": 1,
+     "depth": 1,
+     "div_bits": 4
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 11,
+    "formal": "pass",
+    "open": []
+   },
+   {
+    "params": {
+     "parity": "even",
+     "stops": 1,
+     "depth": 4,
+     "div_bits": 12
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 11,
+    "formal": "pass",
+    "open": []
+   },
+   {
+    "params": {
+     "parity": "odd",
+     "stops": 2,
+     "depth": 8,
+     "div_bits": 16
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 11,
+    "formal": "pass",
+    "open": []
+   }
+  ],
+  "mutation": {
+   "total": 40,
+   "by_sim": 36,
+   "by_proof": 3,
+   "harmless": 1,
+   "excused": [],
+   "missed": []
+  },
+  "estimate": {
+   "cells": 706,
+   "synth_area_um2": 7129.3,
+   "area_um2": 10622.7,
+   "delay_ns": 2.59,
+   "max_mhz": 135.5
+  },
+  "result": "pass"
+ },
  "byte_send": {
   "fingerprint": "f7b587b343f4db93590a03575e8dbed14346337210db840db6227fa6c5ecd0a6",
   "sets": [
