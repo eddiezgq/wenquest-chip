@@ -1,9 +1,0 @@
-{
- "formal": {
-  "rtl/half_bridge.v": "9514384be1388b810d61db2340d30c5f16e45b10eeeff8c21142da77146fced2"
- },
- "sim": {
-  "cases.py": "7d34ebb81601adf50949f893442674313ec56115940cf1ec513b9b0c18e84789",
-  "rtl/half_bridge.v": "9514384be1388b810d61db2340d30c5f16e45b10eeeff8c21142da77146fced2"
- }
-}
