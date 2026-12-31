@@ -69,7 +69,7 @@ blocks:
     fit: []
     width: {period: bits}
     need: [period]
-    use: 量脉冲周期、测转速。sig 先过 sync_filter
+    use: 量脉冲周期、测转速。sig 先过 sync_filter。这一块看不出脉冲停了，不要在说明里说停了会清零
   pwm_center:
     say: [bits]
     fit: [pairs]

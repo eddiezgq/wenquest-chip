@@ -6,9 +6,9 @@ class Capture(Block):
     TYPE, GROUP = "capture", "encoder"
     TITLE = ("捕获与测频", "Period capture")
     ABOUT = (
-        "量两个上升沿之间隔了几拍。隔得太久、计时器装不下，就报 late，不给数；所以给出来的周期一定是对的。频率 = 时钟频率 ÷ 周期。",
+        "量两个上升沿之间隔了几拍。隔得太久、计时器装不下，就报 late，不给数；所以给出来的周期一定是对的。脉冲停了不会马上报：要等下一个沿来了才知道，在那以前 period 一直是旧值。频率 = 时钟频率 ÷ 周期。",
         "Measures the clocks between two rising edges. If the gap is too long for the timer it reports late and gives no number, so a "
-        "period that is given is always right. Frequency = clock frequency / period.",
+        "period that is given is always right. When the pulses stop nothing is reported until the next edge arrives; period keeps its old value. Frequency = clock frequency / period.",
     )
     PARAMS = {"bits": Param(24, 4, 32, zh="计时器位数", en="Timer width")}
     SETS = ({"bits": 4}, {"bits": 24}, {"bits": 32})

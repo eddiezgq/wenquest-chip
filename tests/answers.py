@@ -210,7 +210,7 @@ class Stub:
     def review(self, requirement, facts):
         if self.reviews is not None:
             return self.reviews.pop(0) if self.reviews else None
-        return {"rows": [{"quote": requirement, "met": "yes", "where": "", "why": "做到了"}]}
+        return {"rows": [{"quote": requirement, "met": "yes", "where": "", "why": "做到了"}], "purpose_ok": "yes"}
 
     def by(self):
         return "替身"
