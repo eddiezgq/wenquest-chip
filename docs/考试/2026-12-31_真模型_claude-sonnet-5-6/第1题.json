@@ -1,0 +1,663 @@
+{
+ "requirement": "单轴步进控制芯片，50 MHz，SPI 设脉冲个数、方向、高低电平时间，发完给中断",
+ "status": "ready",
+ "asks": [],
+ "cannot": [],
+ "problems": [],
+ "rounds": [
+  {
+   "answer": {
+    "name": "stepper_axis",
+    "title": {
+     "zh": "单轴步进控制芯片",
+     "en": "Single-axis stepper controller"
+    },
+    "purpose": {
+     "zh": "主控用 SPI 设脉冲个数、方向和高低电平时间，启动后发出步进脉冲，发完给中断",
+     "en": "The host sets pulse count, direction and high/low times over SPI; the chip emits the step pulses and interrupts when done"
+    },
+    "clock_mhz": 50,
+    "pins": [
+     {
+      "name": "sclk",
+      "dir": "in",
+      "zh": "SPI 时钟",
+      "en": "SPI clock"
+     },
+     {
+      "name": "cs_n",
+      "dir": "in",
+      "zh": "SPI 片选，低有效",
+      "en": "SPI chip select, active low"
+     },
+     {
+      "name": "mosi",
+      "dir": "in",
+      "zh": "SPI 主机发、芯片收",
+      "en": "SPI data in"
+     },
+     {
+      "name": "miso",
+      "dir": "out",
+      "from": "spi.miso",
+      "zh": "SPI 芯片发、主机收",
+      "en": "SPI data out"
+     },
+     {
+      "name": "step",
+      "dir": "out",
+      "from": "pulse.step",
+      "zh": "步进脉冲",
+      "en": "Step pulse"
+     },
+     {
+      "name": "dir",
+      "dir": "out",
+      "from": "pulse.dir",
+      "zh": "方向",
+      "en": "Direction"
+     },
+     {
+      "name": "irq_n",
+      "dir": "out",
+      "from": "!irq.irq",
+      "zh": "发完中断，低有效",
+      "en": "Done interrupt, active low"
+     }
+    ],
+    "registers": [
+     {
+      "addr": 0,
+      "name": "COUNT",
+      "access": "rw",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "15:0",
+        "name": "num",
+        "zh": "脉冲个数",
+        "en": "Number of pulses"
+       }
+      ]
+     },
+     {
+      "addr": 1,
+      "name": "DIR",
+      "access": "rw",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "0",
+        "name": "value",
+        "zh": "方向",
+        "en": "Direction"
+       }
+      ]
+     },
+     {
+      "addr": 2,
+      "name": "HIGH",
+      "access": "rw",
+      "reset": 250,
+      "fields": [
+       {
+        "bits": "15:0",
+        "name": "clocks",
+        "zh": "高电平几拍",
+        "en": "High time in clocks"
+       }
+      ]
+     },
+     {
+      "addr": 3,
+      "name": "LOW",
+      "access": "rw",
+      "reset": 250,
+      "fields": [
+       {
+        "bits": "15:0",
+        "name": "clocks",
+        "zh": "低电平几拍",
+        "en": "Low time in clocks"
+       }
+      ]
+     },
+     {
+      "addr": 4,
+      "name": "CTRL",
+      "access": "pulse",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "0",
+        "name": "start",
+        "zh": "写 1 启动",
+        "en": "Write 1 to start"
+       },
+       {
+        "bits": "1",
+        "name": "irq_clear",
+        "zh": "写 1 清除中断",
+        "en": "Write 1 to clear the interrupt"
+       }
+      ]
+     },
+     {
+      "addr": 5,
+      "name": "STATUS",
+      "access": "ro",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "0",
+        "name": "done",
+        "zh": "已发完（中断记录）",
+        "en": "Done (interrupt pending)"
+       }
+      ]
+     }
+    ],
+    "blocks": [
+     {
+      "id": "rst",
+      "type": "clk_reset",
+      "params": {
+       "div": 1
+      }
+     },
+     {
+      "id": "spi",
+      "type": "spi_slave",
+      "params": {
+       "data_bits": 16
+      },
+      "ports": {
+       "sclk": "sclk",
+       "cs_n": "cs_n",
+       "mosi": "mosi",
+       "rdata": "regs.rdata"
+      }
+     },
+     {
+      "id": "regs",
+      "type": "regfile",
+      "params": {
+       "data_bits": 16
+      },
+      "ports": {
+       "raddr": "spi.raddr",
+       "we": "spi.we",
+       "waddr": "spi.waddr",
+       "wdata": "spi.wdata",
+       "status_done": "irq.pend"
+      }
+     },
+     {
+      "id": "pulse",
+      "type": "step_pulse",
+      "params": {
+       "count_bits": 16,
+       "time_bits": 16
+      },
+      "ports": {
+       "start": "regs.ctrl_start",
+       "stop": 0,
+       "dir_in": "regs.dir_value",
+       "count": "regs.count_num",
+       "setup": 250,
+       "high": "regs.high_clocks",
+       "low": "regs.low_clocks"
+      }
+     },
+     {
+      "id": "irq",
+      "type": "irq",
+      "params": {
+       "ways": 1
+      },
+      "ports": {
+       "evt": "pulse.done",
+       "mask": 1,
+       "clr": "regs.ctrl_irq_clear"
+      }
+     }
+    ],
+    "sources": [
+     {
+      "at": "clock",
+      "quote": "50 MHz"
+     }
+    ],
+    "demands": [
+     {
+      "quote": "单轴步进控制芯片",
+      "where": "pulse step dir"
+     },
+     {
+      "quote": "50 MHz",
+      "where": "rst"
+     },
+     {
+      "quote": "SPI 设脉冲个数",
+      "where": "spi COUNT CTRL"
+     },
+     {
+      "quote": "方向",
+      "where": "DIR dir"
+     },
+     {
+      "quote": "高低电平时间",
+      "where": "HIGH LOW pulse"
+     },
+     {
+      "quote": "发完给中断",
+      "where": "irq irq_n STATUS CTRL"
+     }
+    ],
+    "demo": [
+     {
+      "op": "expect_pins",
+      "pins": {
+       "irq_n": 1
+      }
+     },
+     {
+      "op": "write",
+      "reg": "COUNT",
+      "value": 3
+     },
+     {
+      "op": "write",
+      "reg": "DIR",
+      "value": 1
+     },
+     {
+      "op": "write",
+      "reg": "HIGH",
+      "value": 50
+     },
+     {
+      "op": "write",
+      "reg": "LOW",
+      "value": 60
+     },
+     {
+      "op": "read",
+      "reg": "COUNT",
+      "expect": 3
+     },
+     {
+      "op": "write",
+      "reg": "CTRL",
+      "value": 1
+     },
+     {
+      "op": "wait",
+      "clocks": 2000
+     },
+     {
+      "op": "expect_pulses",
+      "pin": "step",
+      "count": 3
+     },
+     {
+      "op": "expect_pins",
+      "pins": {
+       "dir": 1,
+       "irq_n": 0
+      }
+     },
+     {
+      "op": "read",
+      "reg": "STATUS",
+      "expect": 1
+     },
+     {
+      "op": "write",
+      "reg": "CTRL",
+      "value": 2
+     },
+     {
+      "op": "wait",
+      "clocks": 20
+     },
+     {
+      "op": "read",
+      "reg": "STATUS",
+      "expect": 0
+     },
+     {
+      "op": "expect_pins",
+      "pins": {
+       "irq_n": 1
+      }
+     }
+    ]
+   },
+   "status": "ok",
+   "problems": [],
+   "review": {
+    "rows": [
+     {
+      "quote": "单轴步进控制芯片",
+      "met": "yes",
+      "where": "pulse, step, dir",
+      "why": "一个步进脉冲块引出一路 step 和 dir，就是单轴控制。"
+     },
+     {
+      "quote": "50 MHz",
+      "met": "yes",
+      "where": "clk",
+      "why": "芯片时钟设为 50 MHz，由 clk 引脚输入。"
+     },
+     {
+      "quote": "SPI 设脉冲个数",
+      "met": "yes",
+      "where": "spi, regs, COUNT(0), pulse.count",
+      "why": "SPI 写 16 位 COUNT，接到 pulse.count，写 CTRL.start 后演示里正好出了 3 个脉冲。"
+     },
+     {
+      "quote": "方向",
+      "met": "yes",
+      "where": "DIR(1), pulse.dir_in, dir",
+      "why": "SPI 写 DIR 位，经脉冲块先摆好方向后从 dir 引脚输出。"
+     },
+     {
+      "quote": "高低电平时间",
+      "met": "yes",
+      "where": "HIGH(2), LOW(3), pulse.high, pulse.low",
+      "why": "SPI 写 HIGH 和 LOW（以时钟拍计），分别接到脉冲块的高、低电平时间输入。"
+     },
+     {
+      "quote": "发完给中断",
+      "met": "yes",
+      "where": "pulse.done, irq, irq_n, CTRL.irq_clear, STATUS.done",
+      "why": "发完时 pulse.done 被中断块记下并拉低 irq_n，可读 STATUS 查询、写 CTRL 清除。"
+     }
+    ]
+   }
+  }
+ ],
+ "by": "claude-sonnet-5-6",
+ "sources": [
+  {
+   "at": "clock",
+   "value": 50,
+   "from": "said",
+   "detail": "50 MHz",
+   "what": {
+    "zh": "时钟，MHz",
+    "en": "Clock, MHz"
+   }
+  },
+  {
+   "at": "spi.mode",
+   "value": 0,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "SPI 从机：SPI 模式 0–3",
+    "en": "SPI slave: SPI mode 0-3"
+   }
+  },
+  {
+   "at": "pulse.setup",
+   "value": 250,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "步进脉冲：方向提前几拍",
+    "en": "Step pulse generator: Direction setup time"
+   }
+  },
+  {
+   "at": "high_clocks",
+   "value": 250,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "HIGH 高电平几拍，复位以后的值",
+    "en": "HIGH High time in clocks, value after reset"
+   }
+  },
+  {
+   "at": "low_clocks",
+   "value": 250,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "LOW 低电平几拍，复位以后的值",
+    "en": "LOW Low time in clocks, value after reset"
+   }
+  }
+ ],
+ "told": [
+  {
+   "zh": "这时 irq_n 是 1",
+   "en": "Now irq_n is 1",
+   "at": 15
+  },
+  {
+   "zh": "主控把 COUNT 写成 3",
+   "en": "Host writes 3 to COUNT",
+   "at": 327
+  },
+  {
+   "zh": "主控把 DIR 写成 1",
+   "en": "Host writes 1 to DIR",
+   "at": 639
+  },
+  {
+   "zh": "主控把 HIGH 写成 50",
+   "en": "Host writes 50 to HIGH",
+   "at": 951
+  },
+  {
+   "zh": "主控把 LOW 写成 60",
+   "en": "Host writes 60 to LOW",
+   "at": 1263
+  },
+  {
+   "zh": "主控读 COUNT，得到 3",
+   "en": "Host reads COUNT: 3",
+   "at": 1575
+  },
+  {
+   "zh": "主控把 CTRL 写成 1",
+   "en": "Host writes 1 to CTRL",
+   "at": 1887
+  },
+  {
+   "zh": "等 2000 拍（40 微秒）",
+   "en": "Wait 2000 clocks (40 us)",
+   "at": 3887
+  },
+  {
+   "zh": "step 到现在出了 3 个脉冲",
+   "en": "step has given 3 pulses so far",
+   "at": 3887
+  },
+  {
+   "zh": "这时 dir 是 1、irq_n 是 0",
+   "en": "Now dir is 1, irq_n is 0",
+   "at": 3887
+  },
+  {
+   "zh": "主控读 STATUS，得到 1",
+   "en": "Host reads STATUS: 1",
+   "at": 4199
+  },
+  {
+   "zh": "主控把 CTRL 写成 2",
+   "en": "Host writes 2 to CTRL",
+   "at": 4511
+  },
+  {
+   "zh": "等 20 拍（0.4 微秒）",
+   "en": "Wait 20 clocks (0.4 us)",
+   "at": 4531
+  },
+  {
+   "zh": "主控读 STATUS，得到 0",
+   "en": "Host reads STATUS: 0",
+   "at": 4843
+  },
+  {
+   "zh": "这时 irq_n 是 1",
+   "en": "Now irq_n is 1",
+   "at": 4843
+  }
+ ],
+ "estimate": {
+  "cells": 718,
+  "synth_area_um2": 7312.0,
+  "area_um2": 10894.9,
+  "delay_ns": 2.182,
+  "max_mhz": 160.8
+ },
+ "proofs": 43,
+ "review": [
+  {
+   "quote": "单轴步进控制芯片",
+   "met": "yes",
+   "where": "pulse, step, dir",
+   "why": "一个步进脉冲块引出一路 step 和 dir，就是单轴控制。"
+  },
+  {
+   "quote": "50 MHz",
+   "met": "yes",
+   "where": "clk",
+   "why": "芯片时钟设为 50 MHz，由 clk 引脚输入。"
+  },
+  {
+   "quote": "SPI 设脉冲个数",
+   "met": "yes",
+   "where": "spi, regs, COUNT(0), pulse.count",
+   "why": "SPI 写 16 位 COUNT，接到 pulse.count，写 CTRL.start 后演示里正好出了 3 个脉冲。"
+  },
+  {
+   "quote": "方向",
+   "met": "yes",
+   "where": "DIR(1), pulse.dir_in, dir",
+   "why": "SPI 写 DIR 位，经脉冲块先摆好方向后从 dir 引脚输出。"
+  },
+  {
+   "quote": "高低电平时间",
+   "met": "yes",
+   "where": "HIGH(2), LOW(3), pulse.high, pulse.low",
+   "why": "SPI 写 HIGH 和 LOW（以时钟拍计），分别接到脉冲块的高、低电平时间输入。"
+  },
+  {
+   "quote": "发完给中断",
+   "met": "yes",
+   "where": "pulse.done, irq, irq_n, CTRL.irq_clear, STATUS.done",
+   "why": "发完时 pulse.done 被中断块记下并拉低 irq_n，可读 STATUS 查询、写 CTRL 清除。"
+  }
+ ],
+ "demands": [
+  {
+   "quote": "单轴步进控制芯片",
+   "where": "pulse step dir"
+  },
+  {
+   "quote": "50 MHz",
+   "where": "rst"
+  },
+  {
+   "quote": "SPI 设脉冲个数",
+   "where": "spi COUNT CTRL"
+  },
+  {
+   "quote": "方向",
+   "where": "DIR dir"
+  },
+  {
+   "quote": "高低电平时间",
+   "where": "HIGH LOW pulse"
+  },
+  {
+   "quote": "发完给中断",
+   "where": "irq irq_n STATUS CTRL"
+  }
+ ],
+ "outside": [],
+ "demo": [
+  {
+   "op": "expect_pins",
+   "pins": {
+    "irq_n": 1
+   }
+  },
+  {
+   "op": "write",
+   "reg": "COUNT",
+   "value": 3
+  },
+  {
+   "op": "write",
+   "reg": "DIR",
+   "value": 1
+  },
+  {
+   "op": "write",
+   "reg": "HIGH",
+   "value": 50
+  },
+  {
+   "op": "write",
+   "reg": "LOW",
+   "value": 60
+  },
+  {
+   "op": "read",
+   "reg": "COUNT",
+   "expect": 3
+  },
+  {
+   "op": "write",
+   "reg": "CTRL",
+   "value": 1
+  },
+  {
+   "op": "wait",
+   "clocks": 2000
+  },
+  {
+   "op": "expect_pulses",
+   "pin": "step",
+   "count": 3
+  },
+  {
+   "op": "expect_pins",
+   "pins": {
+    "dir": 1,
+    "irq_n": 0
+   }
+  },
+  {
+   "op": "read",
+   "reg": "STATUS",
+   "expect": 1
+  },
+  {
+   "op": "write",
+   "reg": "CTRL",
+   "value": 2
+  },
+  {
+   "op": "wait",
+   "clocks": 20
+  },
+  {
+   "op": "read",
+   "reg": "STATUS",
+   "expect": 0
+  },
+  {
+   "op": "expect_pins",
+   "pins": {
+    "irq_n": 1
+   }
+  }
+ ]
+}

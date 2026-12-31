@@ -1,0 +1,562 @@
+{
+ "requirement": "量两路脉冲的周期，24 位，每 10 毫秒从串口发一次，115200，偶校验，时钟 50 MHz",
+ "status": "ready",
+ "asks": [],
+ "cannot": [],
+ "problems": [],
+ "rounds": [
+  {
+   "answer": {
+    "name": "dual_period_uart",
+    "title": {
+     "zh": "两路脉冲周期测量芯片",
+     "en": "Dual pulse period meter"
+    },
+    "purpose": {
+     "zh": "量两路脉冲的周期（24 位，单位是时钟拍），每 10 毫秒从串口发一帧：帧头 0xA5、A 路 3 字节、B 路 3 字节、校验和。脉冲停了、超出量程时，那一路发 0",
+     "en": "Measures the period of two pulse inputs (24 bits, in clock cycles) and sends a UART frame every 10 ms: header 0xA5, 3 bytes for A, 3 bytes for B, checksum. A channel reads 0 once its period exceeds the range"
+    },
+    "clock_mhz": 50,
+    "pins": [
+     {
+      "name": "pulse_a",
+      "dir": "in",
+      "zh": "A 路脉冲",
+      "en": "Pulse input A"
+     },
+     {
+      "name": "pulse_b",
+      "dir": "in",
+      "zh": "B 路脉冲",
+      "en": "Pulse input B"
+     },
+     {
+      "name": "tx",
+      "dir": "out",
+      "from": "uart.tx",
+      "zh": "串口发送",
+      "en": "UART transmit"
+     }
+    ],
+    "blocks": [
+     {
+      "id": "rst",
+      "type": "clk_reset",
+      "params": {
+       "div": 500000
+      }
+     },
+     {
+      "id": "flt",
+      "type": "sync_filter",
+      "params": {
+       "ways": 2,
+       "len_bits": 4
+      },
+      "ports": {
+       "d": [
+        "pulse_a",
+        "pulse_b"
+       ],
+       "len": 5
+      }
+     },
+     {
+      "id": "cap_a",
+      "type": "capture",
+      "params": {
+       "bits": 24
+      },
+      "ports": {
+       "sig": "flt.q[0:0]",
+       "en": 1
+      }
+     },
+     {
+      "id": "cap_b",
+      "type": "capture",
+      "params": {
+       "bits": 24
+      },
+      "ports": {
+       "sig": "flt.q[1:1]",
+       "en": 1
+      }
+     },
+     {
+      "id": "hold_a",
+      "type": "counter",
+      "params": {
+       "bits": 24
+      },
+      "ports": {
+       "step": 0,
+       "up": 1,
+       "clear": "cap_a.late",
+       "load": "cap_a.valid",
+       "din": "cap_a.period",
+       "mark": 0
+      }
+     },
+     {
+      "id": "hold_b",
+      "type": "counter",
+      "params": {
+       "bits": 24
+      },
+      "ports": {
+       "step": 0,
+       "up": 1,
+       "clear": "cap_b.late",
+       "load": "cap_b.valid",
+       "din": "cap_b.period",
+       "mark": 0
+      }
+     },
+     {
+      "id": "send",
+      "type": "byte_send",
+      "params": {
+       "bytes": 6
+      },
+      "ports": {
+       "load": "rst.tick",
+       "word": [
+        "hold_b.q",
+        "hold_a.q"
+       ],
+       "full": "uart.tx_full"
+      }
+     },
+     {
+      "id": "uart",
+      "type": "uart",
+      "params": {
+       "parity": "even"
+      },
+      "ports": {
+       "div": 434,
+       "rx": 1,
+       "tx_data": "send.data",
+       "tx_we": "send.we",
+       "rx_re": 0
+      }
+     }
+    ],
+    "sources": [
+     {
+      "at": "clock",
+      "quote": "时钟 50 MHz"
+     },
+     {
+      "at": "rst.div",
+      "quote": "每 10 毫秒",
+      "how": "clk*10e-3"
+     },
+     {
+      "at": "cap_a.bits",
+      "quote": "24 位"
+     },
+     {
+      "at": "cap_b.bits",
+      "quote": "24 位"
+     },
+     {
+      "at": "hold_a.bits",
+      "quote": "24 位"
+     },
+     {
+      "at": "hold_b.bits",
+      "quote": "24 位"
+     },
+     {
+      "at": "uart.parity",
+      "quote": "偶校验"
+     },
+     {
+      "at": "uart.div",
+      "quote": "115200",
+      "how": "clk/115200"
+     }
+    ],
+    "demands": [
+     {
+      "quote": "量两路脉冲的周期",
+      "where": "pulse_a pulse_b flt cap_a cap_b"
+     },
+     {
+      "quote": "24 位",
+      "where": "cap_a cap_b hold_a hold_b send"
+     },
+     {
+      "quote": "每 10 毫秒从串口发一次",
+      "where": "rst send uart tx"
+     },
+     {
+      "quote": "115200",
+      "where": "uart"
+     },
+     {
+      "quote": "偶校验",
+      "where": "uart"
+     },
+     {
+      "quote": "时钟 50 MHz",
+      "where": "rst uart"
+     }
+    ],
+    "demo": [
+     {
+      "op": "pulses",
+      "pin": "pulse_a",
+      "count": 5,
+      "high": 500,
+      "low": 500
+     },
+     {
+      "op": "pulses",
+      "pin": "pulse_b",
+      "count": 5,
+      "high": 1000,
+      "low": 1000
+     },
+     {
+      "op": "wait",
+      "clocks": 300000
+     },
+     {
+      "op": "wait",
+      "clocks": 230000
+     },
+     {
+      "op": "expect_bytes",
+      "block": "uart",
+      "bytes": [
+       165,
+       0,
+       3,
+       232,
+       0,
+       7,
+       208,
+       194
+      ]
+     }
+    ]
+   },
+   "status": "ok",
+   "problems": [],
+   "review": {
+    "rows": [
+     {
+      "quote": "量两路脉冲的周期",
+      "met": "yes",
+      "where": "pulse_a, pulse_b, flt, cap_a, cap_b, hold_a, hold_b",
+      "why": "两路各经同步滤波后量相邻上升沿间隔并保持结果，实测发出 1000 和 2000 拍，与输入一致。"
+     },
+     {
+      "quote": "24 位",
+      "met": "yes",
+      "where": "cap_a, cap_b, hold_a, hold_b, send",
+      "why": "捕获和保持都是 24 位，两路共 6 字节完整发出。"
+     },
+     {
+      "quote": "每 10 毫秒从串口发一次",
+      "met": "yes",
+      "where": "rst, send, uart, tx",
+      "why": "节拍 500000 拍即 50 MHz 下 10 ms，触发一帧发送；8 字节约 3.3 ms 发完，不会漏帧。"
+     },
+     {
+      "quote": "115200",
+      "met": "yes",
+      "where": "uart.div",
+      "why": "每位 434 拍，50 MHz 下约 115207 波特。"
+     },
+     {
+      "quote": "偶校验",
+      "met": "yes",
+      "where": "uart.parity",
+      "why": "串口参数设为 even。"
+     },
+     {
+      "quote": "时钟 50 MHz",
+      "met": "yes",
+      "where": "clk",
+      "why": "时钟为 50 MHz，节拍和波特分频都按它计算。"
+     }
+    ]
+   }
+  }
+ ],
+ "by": "claude-sonnet-5-6",
+ "sources": [
+  {
+   "at": "clock",
+   "value": 50,
+   "from": "said",
+   "detail": "时钟 50 MHz",
+   "what": {
+    "zh": "时钟，MHz",
+    "en": "Clock, MHz"
+   }
+  },
+  {
+   "at": "rst.div",
+   "value": 500000,
+   "from": "worked",
+   "detail": "clk*10e-3（每 10 毫秒）",
+   "what": {
+    "zh": "复位与时钟节拍：几拍出一个节拍",
+    "en": "Reset and clock tick: Clocks per tick"
+   }
+  },
+  {
+   "at": "flt.len",
+   "value": 5,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "同步与滤波：滤波长度",
+    "en": "Synchroniser and glitch filter: Filter length"
+   }
+  },
+  {
+   "at": "cap_a.bits",
+   "value": 24,
+   "from": "said",
+   "detail": "24 位",
+   "what": {
+    "zh": "捕获与测频：计时器位数",
+    "en": "Period capture: Timer width"
+   }
+  },
+  {
+   "at": "cap_b.bits",
+   "value": 24,
+   "from": "said",
+   "detail": "24 位",
+   "what": {
+    "zh": "捕获与测频：计时器位数",
+    "en": "Period capture: Timer width"
+   }
+  },
+  {
+   "at": "hold_a.bits",
+   "value": 24,
+   "from": "said",
+   "detail": "24 位",
+   "what": {
+    "zh": "加减计数器：位数",
+    "en": "Up/down counter: Width"
+   }
+  },
+  {
+   "at": "hold_a.at_end",
+   "value": "wrap",
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "加减计数器：到头以后：wrap 回绕，stop 停住",
+    "en": "Up/down counter: At the end: wrap around or stop"
+   }
+  },
+  {
+   "at": "hold_b.bits",
+   "value": 24,
+   "from": "said",
+   "detail": "24 位",
+   "what": {
+    "zh": "加减计数器：位数",
+    "en": "Up/down counter: Width"
+   }
+  },
+  {
+   "at": "hold_b.at_end",
+   "value": "wrap",
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "加减计数器：到头以后：wrap 回绕，stop 停住",
+    "en": "Up/down counter: At the end: wrap around or stop"
+   }
+  },
+  {
+   "at": "send.head",
+   "value": 165,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "拆字节发送：帧头",
+    "en": "Byte sender: Header byte"
+   }
+  },
+  {
+   "at": "uart.parity",
+   "value": "even",
+   "from": "said",
+   "detail": "偶校验",
+   "what": {
+    "zh": "串口：校验：none 无，even 偶，odd 奇",
+    "en": "UART: Parity"
+   }
+  },
+  {
+   "at": "uart.stops",
+   "value": 1,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "串口：停止位几个",
+    "en": "UART: Stop bits"
+   }
+  },
+  {
+   "at": "uart.div",
+   "value": 434,
+   "from": "worked",
+   "detail": "clk/115200（115200）",
+   "what": {
+    "zh": "串口：一位占几拍",
+    "en": "UART: Clocks per bit"
+   }
+  }
+ ],
+ "told": [
+  {
+   "zh": "pulse_a 来 5 个脉冲，周期 1000 拍",
+   "en": "pulse_a gets 5 pulses, 1000 clocks apart",
+   "at": 5015
+  },
+  {
+   "zh": "pulse_b 来 5 个脉冲，周期 2000 拍",
+   "en": "pulse_b gets 5 pulses, 2000 clocks apart",
+   "at": 15015
+  },
+  {
+   "zh": "等 300000 拍（6000 微秒）",
+   "en": "Wait 300000 clocks (6000 us)",
+   "at": 315015
+  },
+  {
+   "zh": "等 230000 拍（4600 微秒）",
+   "en": "Wait 230000 clocks (4600 us)",
+   "at": 545015
+  },
+  {
+   "zh": "串口发出 A5 00 03 E8 00 07 D0 C2",
+   "en": "Serial port sends A5 00 03 E8 00 07 D0 C2",
+   "at": 545015
+  }
+ ],
+ "estimate": {
+  "cells": 1242,
+  "synth_area_um2": 13457.9,
+  "area_um2": 20052.3,
+  "delay_ns": 2.992,
+  "max_mhz": 117.3
+ },
+ "proofs": 58,
+ "review": [
+  {
+   "quote": "量两路脉冲的周期",
+   "met": "yes",
+   "where": "pulse_a, pulse_b, flt, cap_a, cap_b, hold_a, hold_b",
+   "why": "两路各经同步滤波后量相邻上升沿间隔并保持结果，实测发出 1000 和 2000 拍，与输入一致。"
+  },
+  {
+   "quote": "24 位",
+   "met": "yes",
+   "where": "cap_a, cap_b, hold_a, hold_b, send",
+   "why": "捕获和保持都是 24 位，两路共 6 字节完整发出。"
+  },
+  {
+   "quote": "每 10 毫秒从串口发一次",
+   "met": "yes",
+   "where": "rst, send, uart, tx",
+   "why": "节拍 500000 拍即 50 MHz 下 10 ms，触发一帧发送；8 字节约 3.3 ms 发完，不会漏帧。"
+  },
+  {
+   "quote": "115200",
+   "met": "yes",
+   "where": "uart.div",
+   "why": "每位 434 拍，50 MHz 下约 115207 波特。"
+  },
+  {
+   "quote": "偶校验",
+   "met": "yes",
+   "where": "uart.parity",
+   "why": "串口参数设为 even。"
+  },
+  {
+   "quote": "时钟 50 MHz",
+   "met": "yes",
+   "where": "clk",
+   "why": "时钟为 50 MHz，节拍和波特分频都按它计算。"
+  }
+ ],
+ "demands": [
+  {
+   "quote": "量两路脉冲的周期",
+   "where": "pulse_a pulse_b flt cap_a cap_b"
+  },
+  {
+   "quote": "24 位",
+   "where": "cap_a cap_b hold_a hold_b send"
+  },
+  {
+   "quote": "每 10 毫秒从串口发一次",
+   "where": "rst send uart tx"
+  },
+  {
+   "quote": "115200",
+   "where": "uart"
+  },
+  {
+   "quote": "偶校验",
+   "where": "uart"
+  },
+  {
+   "quote": "时钟 50 MHz",
+   "where": "rst uart"
+  }
+ ],
+ "outside": [],
+ "demo": [
+  {
+   "op": "pulses",
+   "pin": "pulse_a",
+   "count": 5,
+   "high": 500,
+   "low": 500
+  },
+  {
+   "op": "pulses",
+   "pin": "pulse_b",
+   "count": 5,
+   "high": 1000,
+   "low": 1000
+  },
+  {
+   "op": "wait",
+   "clocks": 300000
+  },
+  {
+   "op": "wait",
+   "clocks": 230000
+  },
+  {
+   "op": "expect_bytes",
+   "block": "uart",
+   "bytes": [
+    165,
+    0,
+    3,
+    232,
+    0,
+    7,
+    208,
+    194
+   ]
+  }
+ ]
+}

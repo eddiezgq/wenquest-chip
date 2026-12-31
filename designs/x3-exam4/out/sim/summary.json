@@ -1,0 +1,17 @@
+{
+ "cases": [
+  {
+   "name": "演示",
+   "cycles": 60000,
+   "mismatches": 0,
+   "first": null
+  },
+  {
+   "name": "乱给输入",
+   "cycles": 6020,
+   "mismatches": 0,
+   "first": null
+  }
+ ],
+ "pass": true
+}
