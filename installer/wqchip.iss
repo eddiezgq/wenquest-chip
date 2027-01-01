@@ -48,8 +48,9 @@ Type: filesandordirs; Name: "{app}\layout"
 Type: filesandordirs; Name: "{app}\designs"
 Type: filesandordirs; Name: "{app}\tools"
 [UninstallRun]
+; 直接叫装好的那个：没装 WSL 的电脑上，系统自带的 wsl.exe 会干等 60 秒
 ; 版图层是我们装的，一起卸；只认这一个名字，用户自己的 Linux 不动。设计留在用户的文件夹里
-Filename: "{sys}\wsl.exe"; Parameters: "--unregister wqchip"; Flags: runhidden skipifdoesntexist; RunOnceId: "layer"
+Filename: "{commonpf64}\WSL\wsl.exe"; Parameters: "--unregister wqchip"; Flags: runhidden skipifdoesntexist; RunOnceId: "layer"
 [UninstallDelete]
 Type: filesandordirs; Name: "{commonappdata}\wqchip-tmp-*"
 Type: filesandordirs; Name: "{app}"
