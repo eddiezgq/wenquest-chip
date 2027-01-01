@@ -1,59 +1,50 @@
-# 桌面版教程：Windows 上装测试包、录真界面；Linux 上配音、配字幕。只手动启动，成片只存成附件，不发布。
 name: 教程
 on:
   workflow_dispatch:
     inputs:
-      setup_run: { description: "安装包是哪一次运行（installer 的运行号）", required: true }
-      layer_run: { description: "版图层的包是哪一次运行（layout-pack 的运行号）", required: true }
-      shots_run: { description: "只重新配音合成：用哪一次录好的画面，留空就重录", default: "" }
-permissions:
-  contents: read
-  actions: read
+      setup_run: { required: true }
+      layer_run: { required: true }
+      shots_run: { default: "" }
+permissions: { contents: read, actions: read }
 env: { PYTHONUTF8: "1" }
 jobs:
-  record:
-    if: inputs.shots_run == ''
-    strategy:
-      fail-fast: false
-      matrix: { lang: [zh, en] }
+  again:
+    if: inputs.shots_run != 'vm'
     runs-on: windows-2025
-    timeout-minutes: 75
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
       - uses: actions/download-artifact@v4
         with: { name: setup, path: 'C:\dist', run-id: "${{ inputs.setup_run }}", github-token: "${{ github.token }}" }
       - uses: actions/download-artifact@v4
         with: { name: layer, path: 'C:\layer', run-id: "${{ inputs.layer_run }}", github-token: "${{ github.token }}" }
       - shell: pwsh
+        env: { WSL_UTF8: "1" }
         run: |
-          pip install -q pyautogui pillow pyyaml playwright
-          choco install ffmpeg -y --no-progress | Select-Object -Last 2
           Start-Process (Get-ChildItem C:\dist\*.exe).FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/ALLUSERS" -Wait
-          Set-DisplayResolution -Width 1920 -Height 1080 -Force
-          (New-Object -ComObject Shell.Application).MinimizeAll()
-          python installer\tutorial\record.py "$env:ProgramFiles\WenQuestChip" C:\layer\wqlayer.tar.gz C:\shots --lang ${{ matrix.lang }}
-          if ($LASTEXITCODE -ne 0) { throw "没录成" }
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: "shots-${{ matrix.lang }}", path: 'C:\shots', retention-days: 14, if-no-files-found: ignore }
-  compose:
-    needs: record
-    if: always() && (needs.record.result == 'success' || inputs.shots_run != '')
-    strategy:
-      fail-fast: false
-      matrix: { lang: [zh, en] }
+          $a = "$env:ProgramFiles\WenQuestChip"; Remove-Item "$a\RELEASE"
+          wsl --version; wsl --uninstall; "uninstall $LASTEXITCODE"; Get-AppxPackage *WindowsSubsystemForLinux* | Remove-AppxPackage
+          $t = Get-Date; wsl --version; "version $LASTEXITCODE $(((Get-Date)-$t).TotalSeconds) s"
+          & "$a\python\python.exe" installer\accept_wsl.py $a C:\work look enable look install look layout --layer C:\layer\wqlayer.tar.gz
+  vm:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: "shots-${{ matrix.lang }}", path: shots, run-id: "${{ inputs.shots_run || github.run_id }}", github-token: "${{ github.token }}" }
+        with: { name: setup, path: dist, run-id: "${{ inputs.setup_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: layer, path: layer, run-id: "${{ inputs.layer_run }}", github-token: "${{ github.token }}" }
       - run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-cjk > /dev/null
-          pip install -q sherpa-onnx numpy pyyaml
-          curl -sSL https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2 | tar xj
-          python installer/tutorial/compose.py shots kokoro-int8-multi-lang-v1_0 wenquest-chip-${{ matrix.lang }}.mp4 --lang ${{ matrix.lang }}
-      - uses: actions/upload-artifact@v4
-        with: { name: "video-${{ matrix.lang }}", path: "*.mp4", retention-days: 30 }
+          lscpu | grep -iE "model name|virtual|^cpu\(s\)"; cat /sys/module/kvm_*/parameters/nested; free -g | head -2; ls -l /dev/kvm
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h / /mnt
+          sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick >/dev/null)
+          mkdir -p share storage; mv dist/*.exe share/setup.exe; mv layer/wqlayer.tar.gz share/; cp installer/accept_wsl.py share/; chmod -R a+rwX share
+          docker run -d --name win -e VERSION=11e -e LANGUAGE=English -e RAM_SIZE=11G -e CPU_CORES=4 -e DISK_SIZE=48G -e VMX=Y -e HV=N --device=/dev/kvm --device=/dev/net/tun --cap-add NET_ADMIN -v "$PWD/storage:/storage" -v "$PWD/share:/shared" -v "$PWD/installer/vm:/oem" docker.io/dockurr/windows:latest
+          sleep 60; docker logs win | tail -20
+          bash installer/vm/drive.sh "$PWD/share" "$PWD/shots"
+      - if: always()
+        run: docker logs win 2>&1 | tail -40; docker exec win ps aux | grep -a qemu-system | head -2 | cut -c1-3000
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: vm, path: shots, retention-days: 14, if-no-files-found: ignore }
