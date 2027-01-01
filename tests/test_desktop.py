@@ -249,10 +249,12 @@ def test_layout_can_start_the_moment_the_layer_is_in(app):
         g.route("**/api/state", lambda r: (time.sleep(0.4), r.continue_()))  # 状态来得慢一点，空档才看得见
         g.goto(app.url)
         g.click("#chips button >> nth=0")
+        g.evaluate("document.getElementById('step').textContent='上一次的'")
         g.click("#b-set")
         g.fill("#lfile", str(app.pkg))
         g.click("#lay .go")
         g.wait_for_selector("#bar:not([hidden])")
+        assert g.inner_text("#step") != "上一次的"  # 新的一件事，进度条不能还写着上一件
         g.wait_for_selector("#bar", state="hidden")
         g.click(".tools button >> text=重新出版图")
         g.wait_for_selector("#bar:not([hidden])")
@@ -394,3 +396,24 @@ def test_examples_in_both_languages(app):
         assert (x["lang"] == "zh") == bool(re.search("[\u4e00-\u9fff]", x["requirement"]))
         got[x["lang"]].add(app.call("draft", id=app.wait(app.call("example", key=x["key"]))["result"])["status"])
     assert got == {"zh": {"ready", "ask"}, "en": {"ready", "ask"}}
+
+
+def test_english_words_fit_beside_the_checks(app):
+    """英文的 Unknown 比中文的“未知”长，先前压住了检查项的名字（录教程时看出来的）"""
+    sync = pytest.importorskip("playwright.sync_api") if not os.environ.get("CI") else __import__("playwright.sync_api").sync_api
+    name = app.call("chip/copy", name="sample:wq-pwm3")["name"]
+    shutil.rmtree(os.path.join(app.core.chips, name, "out", "layout"))
+    app.call("lang", lang="en")
+    with sync.sync_playwright() as p:
+        try:
+            b = p.chromium.launch()
+        except sync.Error:
+            assert not os.environ.get("CI"), "CI 里要有浏览器"
+            pytest.skip("没有浏览器")
+        g = b.new_page(viewport={"width": 1380, "height": 880}, locale="en-US")
+        g.goto(app.url)
+        g.click("#chips button >> nth=0")
+        g.wait_for_selector("#right summary b.unknown")
+        assert g.evaluate("[...document.querySelectorAll('#right summary b')].every(b=>b.scrollWidth<=b.clientWidth)")
+        assert g.evaluate("document.documentElement.translate") is False  # 浏览器不该问要不要翻译
+        b.close()
