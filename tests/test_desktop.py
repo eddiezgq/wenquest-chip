@@ -10,6 +10,7 @@ import os
 import re
 import shutil
 import sys
+import tempfile
 import threading
 import time
 import zipfile
@@ -18,6 +19,7 @@ import answers as A
 import pytest
 
 from wqchip.ai import models
+from wqchip.desktop import __main__ as start
 from wqchip.desktop import core, layer, service, words
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -280,3 +282,33 @@ def _tree(a, b, copy):
     os.makedirs(b)
     for f in sorted(os.listdir(os.path.join(a, "rtl"))) + ["design.yaml"] * 4:
         copy(os.path.join(a, f if f == "design.yaml" else "rtl/" + f), b)
+
+
+def test_chinese_user_name_gets_a_plain_temp_folder(tmp_path, monkeypatch):
+    """Icarus Verilog 在 Windows 上认不得中文路径：中文用户名的临时文件夹要换地方（12-31 安装包验收时碰上，例子走不到确认页）"""
+    zh = tmp_path / "张 三"
+    base = tmp_path / "data"
+    zh.mkdir()
+    base.mkdir()
+    for k in ("TEMP", "TMP", "TMPDIR"):
+        monkeypatch.setenv(k, str(zh))
+    monkeypatch.setattr(tempfile, "tempdir", None)
+    got = start.plain_temp(str(base))
+    assert got.startswith(str(base)) and start.plain(got)
+    with tempfile.TemporaryDirectory() as d:
+        assert d.startswith(got)
+    assert os.environ["TEMP"] == got
+    assert start.plain_temp(str(base)) is None  # 已经是英文的就不动
+
+
+def test_tools_in_a_chinese_folder_are_copied_out(tmp_path, monkeypatch):
+    """“只给我自己装”会装进 C:\\Users\\张三\\…：工具抄到纯英文的地方再用"""
+    monkeypatch.setenv("PATH", "old")
+    (tmp_path / "data").mkdir()
+    for name in ("张三", "plain"):
+        os.makedirs(tmp_path / name / "tools" / "iverilog" / "bin")
+    start.own_tools(str(tmp_path / "张三"), str(tmp_path / "data"))
+    first = os.environ["PATH"].split(os.pathsep)[0]
+    assert first.isascii() and os.path.isdir(first) and first.startswith(str(tmp_path / "data"))
+    start.own_tools(str(tmp_path / "plain"), str(tmp_path / "data"))
+    assert os.environ["PATH"].startswith(str(tmp_path / "plain"))  # 本来就能用的不抄
