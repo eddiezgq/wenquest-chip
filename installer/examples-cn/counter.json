@@ -1,0 +1,51 @@
+{
+ "requirement": "编码器计数芯片，单片机来读",
+ "status": "ask",
+ "asks": [
+  {
+   "key": "interface",
+   "zh": "主控用什么接口来读写？可选 SPI、I²C、串口；也可以不用主控、自己工作",
+   "en": "Which interface does the host use: SPI, I2C or UART? Or does it work without a host?"
+  },
+  {
+   "key": "count_bits",
+   "zh": "计数要几位？",
+   "en": "How many bits does the count need?"
+  }
+ ],
+ "cannot": [],
+ "problems": [],
+ "rounds": [
+  {
+   "answer": {
+    "asks": [
+     {
+      "key": "speed_signal",
+      "question": "编码器是哪种信号？正交编码器（A、B 两相，按步计数）、单路脉冲，还是 SSI 绝对值编码器？",
+      "quotes": [
+       "编码器计数芯片"
+      ]
+     },
+     {
+      "key": "interface",
+      "question": "单片机用什么接口来读？SPI、I²C，还是串口？",
+      "quotes": [
+       "单片机来读"
+      ]
+     },
+     {
+      "key": "count_bits",
+      "question": "计数要几位？",
+      "quotes": [
+       "编码器计数芯片"
+      ]
+     }
+    ]
+   },
+   "status": "ask",
+   "problems": [],
+   "review": null
+  }
+ ],
+ "by": "deepseek-v4-pro"
+}

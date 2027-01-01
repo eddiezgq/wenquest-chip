@@ -1,0 +1,627 @@
+{
+ "requirement": "单轴步进控制芯片，50 MHz，SPI 设脉冲个数、方向、高低电平时间，发完给中断",
+ "status": "ready",
+ "asks": [],
+ "cannot": [],
+ "problems": [],
+ "rounds": [
+  {
+   "answer": null,
+   "status": "fix",
+   "problems": [
+    "没有交单子，或者没写完"
+   ],
+   "review": null
+  },
+  {
+   "answer": null,
+   "status": "fix",
+   "problems": [
+    "没有交单子，或者没写完"
+   ],
+   "review": null
+  },
+  {
+   "answer": {
+    "name": "single_axis_stepper",
+    "title": {
+     "zh": "单轴步进控制芯片",
+     "en": "Single-axis stepper controller"
+    },
+    "purpose": {
+     "zh": "单轴步进电机控制：SPI 主控设置脉冲个数、方向、高低电平时间，写启动后发出脉冲，发完产生中断，主控可清除",
+     "en": "Single-axis stepper controller: the SPI host sets pulse count, direction, and high/low times; a start command emits the pulse train and raises an interrupt when done, which the host can clear"
+    },
+    "clock_mhz": 50,
+    "pins": [
+     {
+      "name": "sclk",
+      "dir": "in",
+      "zh": "SPI 时钟",
+      "en": "SPI clock"
+     },
+     {
+      "name": "cs_n",
+      "dir": "in",
+      "zh": "SPI 片选，低有效",
+      "en": "SPI chip select, active low"
+     },
+     {
+      "name": "mosi",
+      "dir": "in",
+      "zh": "SPI 主机发、芯片收",
+      "en": "SPI data in"
+     },
+     {
+      "name": "miso",
+      "dir": "out",
+      "from": "spi.miso",
+      "zh": "SPI 芯片发、主机收",
+      "en": "SPI data out"
+     },
+     {
+      "name": "step",
+      "dir": "out",
+      "from": "sp.step",
+      "zh": "步进脉冲",
+      "en": "Step pulse"
+     },
+     {
+      "name": "dir",
+      "dir": "out",
+      "from": "sp.dir",
+      "zh": "方向，1 正转",
+      "en": "Direction, 1 forward"
+     },
+     {
+      "name": "irq_n",
+      "dir": "out",
+      "from": "!irq.irq",
+      "zh": "中断，低有效",
+      "en": "Interrupt, active low"
+     }
+    ],
+    "blocks": [
+     {
+      "id": "rst",
+      "type": "clk_reset",
+      "params": {
+       "div": 1
+      }
+     },
+     {
+      "id": "spi",
+      "type": "spi_slave",
+      "params": {
+       "data_bits": 16
+      },
+      "ports": {
+       "sclk": "sclk",
+       "cs_n": "cs_n",
+       "mosi": "mosi",
+       "rdata": "regs.rdata"
+      }
+     },
+     {
+      "id": "regs",
+      "type": "regfile",
+      "params": {
+       "data_bits": 16
+      },
+      "ports": {
+       "raddr": "spi.raddr",
+       "we": "spi.we",
+       "waddr": "spi.waddr",
+       "wdata": "spi.wdata",
+       "irq_pend": "irq.pend"
+      }
+     },
+     {
+      "id": "sp",
+      "type": "step_pulse",
+      "params": {
+       "count_bits": 16,
+       "time_bits": 16
+      },
+      "ports": {
+       "start": "regs.ctrl_start",
+       "stop": 0,
+       "dir_in": "regs.dir_value",
+       "count": "regs.count_value",
+       "setup": 250,
+       "high": "regs.high_value",
+       "low": "regs.low_value"
+      }
+     },
+     {
+      "id": "irq",
+      "type": "irq",
+      "params": {
+       "ways": 1
+      },
+      "ports": {
+       "evt": "sp.done",
+       "mask": 1,
+       "clr": "regs.irq_clear"
+      }
+     }
+    ],
+    "registers": [
+     {
+      "addr": 0,
+      "name": "CTRL",
+      "access": "rw",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "0",
+        "name": "start",
+        "access": "pulse",
+        "zh": "写 1 启动一次",
+        "en": "Write 1 to start one pulse train"
+       }
+      ]
+     },
+     {
+      "addr": 1,
+      "name": "COUNT",
+      "access": "rw",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "15:0",
+        "name": "value",
+        "zh": "脉冲个数",
+        "en": "Pulse count"
+       }
+      ]
+     },
+     {
+      "addr": 2,
+      "name": "DIR",
+      "access": "rw",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "0",
+        "name": "value",
+        "zh": "方向，1 正转",
+        "en": "Direction, 1 forward"
+       }
+      ]
+     },
+     {
+      "addr": 3,
+      "name": "HIGH",
+      "access": "rw",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "15:0",
+        "name": "value",
+        "zh": "高电平时间（拍）",
+        "en": "High time in clocks"
+       }
+      ]
+     },
+     {
+      "addr": 4,
+      "name": "LOW",
+      "access": "rw",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "15:0",
+        "name": "value",
+        "zh": "低电平时间（拍）",
+        "en": "Low time in clocks"
+       }
+      ]
+     },
+     {
+      "addr": 5,
+      "name": "IRQ",
+      "access": "ro",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "0",
+        "name": "pend",
+        "access": "ro",
+        "zh": "发完中断记着",
+        "en": "Done interrupt pending"
+       },
+       {
+        "bits": "8",
+        "name": "clear",
+        "access": "pulse",
+        "zh": "写 1 清除中断",
+        "en": "Write 1 to clear interrupt"
+       }
+      ]
+     }
+    ],
+    "sources": [
+     {
+      "at": "clock",
+      "quote": "50 MHz"
+     },
+     {
+      "at": "sp.setup",
+      "quote": "50 MHz",
+      "how": "clk*5e-6"
+     }
+    ],
+    "demands": [
+     {
+      "quote": "单轴步进控制芯片",
+      "where": "sp 输出 step、dir，单一轴"
+     },
+     {
+      "quote": "50 MHz",
+      "where": "clock_mhz=50，rst"
+     },
+     {
+      "quote": "SPI 设脉冲个数",
+      "where": "spi、COUNT 寄存器"
+     },
+     {
+      "quote": "方向",
+      "where": "DIR 寄存器"
+     },
+     {
+      "quote": "高低电平时间",
+      "where": "HIGH、LOW 寄存器"
+     },
+     {
+      "quote": "发完给中断",
+      "where": "irq、irq_n、IRQ 寄存器"
+     }
+    ],
+    "demo": [
+     {
+      "op": "write",
+      "reg": "COUNT",
+      "value": 3
+     },
+     {
+      "op": "write",
+      "reg": "DIR",
+      "value": 1
+     },
+     {
+      "op": "write",
+      "reg": "HIGH",
+      "value": 2
+     },
+     {
+      "op": "write",
+      "reg": "LOW",
+      "value": 2
+     },
+     {
+      "op": "write",
+      "reg": "CTRL",
+      "value": 1
+     },
+     {
+      "op": "wait",
+      "clocks": 270
+     },
+     {
+      "op": "expect_pulses",
+      "pin": "step",
+      "count": 3
+     },
+     {
+      "op": "expect_pins",
+      "pins": {
+       "dir": 1
+      }
+     },
+     {
+      "op": "read",
+      "reg": "IRQ",
+      "expect": 1
+     },
+     {
+      "op": "expect_pins",
+      "pins": {
+       "irq_n": 0
+      }
+     },
+     {
+      "op": "write",
+      "reg": "IRQ",
+      "value": 256
+     },
+     {
+      "op": "read",
+      "reg": "IRQ",
+      "expect": 0
+     },
+     {
+      "op": "expect_pins",
+      "pins": {
+       "irq_n": 1
+      }
+     }
+    ]
+   },
+   "status": "ok",
+   "problems": [],
+   "review": {
+    "rows": [
+     {
+      "quote": "单轴步进控制芯片",
+      "met": "yes",
+      "where": "sp 块，step/dir 引脚",
+      "why": "一个步进脉冲发生器，输出一对 step、dir，正好控制单轴步进电机。"
+     },
+     {
+      "quote": "50 MHz",
+      "met": "yes",
+      "where": "时钟MHz:50.0，clk 引脚",
+      "why": "芯片时钟标称 50 MHz，与需求一致。"
+     },
+     {
+      "quote": "SPI 设脉冲个数",
+      "met": "yes",
+      "where": "spi 块，COUNT 寄存器(addr1)，sp.count",
+      "why": "SPI 写 COUNT 后，sp 按 count 发出指定个数脉冲。"
+     },
+     {
+      "quote": "SPI 设方向",
+      "met": "yes",
+      "where": "DIR 寄存器(addr2)，sp.dir",
+      "why": "SPI 写 DIR，sp 将 dir 值送到输出引脚，1 正转。"
+     },
+     {
+      "quote": "SPI 设高低电平时间",
+      "met": "yes",
+      "where": "HIGH 寄存器(addr3)、LOW 寄存器(addr4)，sp.high/sp.low",
+      "why": "SPI 写 HIGH/LOW 后，sp 按拍数控制步进脉冲高、低电平时间。"
+     },
+     {
+      "quote": "发完给中断",
+      "met": "yes",
+      "where": "sp.done，irq 块，IRQ 寄存器(addr5)，irq_n 引脚",
+      "why": "脉冲发完 sp.done 置起中断 pending，irq_n 拉低；主控写 256 可清除。"
+     }
+    ],
+    "purpose_ok": "yes",
+    "purpose_wrong": ""
+   }
+  }
+ ],
+ "by": "deepseek-v4-pro",
+ "sources": [
+  {
+   "at": "clock",
+   "value": 50,
+   "from": "said",
+   "detail": "50 MHz",
+   "what": {
+    "zh": "时钟，MHz",
+    "en": "Clock, MHz"
+   }
+  },
+  {
+   "at": "spi.mode",
+   "value": 0,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "SPI 从机：SPI 模式 0–3",
+    "en": "SPI slave: SPI mode 0-3"
+   }
+  },
+  {
+   "at": "sp.setup",
+   "value": 250,
+   "from": "worked",
+   "detail": "clk*5e-6（50 MHz）",
+   "what": {
+    "zh": "步进脉冲：方向提前几拍",
+    "en": "Step pulse generator: Direction setup time"
+   }
+  }
+ ],
+ "told": [
+  {
+   "zh": "主控把 COUNT 写成 3",
+   "en": "Host writes 3 to COUNT",
+   "at": 327
+  },
+  {
+   "zh": "主控把 DIR 写成 1",
+   "en": "Host writes 1 to DIR",
+   "at": 639
+  },
+  {
+   "zh": "主控把 HIGH 写成 2",
+   "en": "Host writes 2 to HIGH",
+   "at": 951
+  },
+  {
+   "zh": "主控把 LOW 写成 2",
+   "en": "Host writes 2 to LOW",
+   "at": 1263
+  },
+  {
+   "zh": "主控把 CTRL 写成 1",
+   "en": "Host writes 1 to CTRL",
+   "at": 1575
+  },
+  {
+   "zh": "等 270 拍（5.4 微秒）",
+   "en": "Wait 270 clocks (5.4 us)",
+   "at": 1845
+  },
+  {
+   "zh": "step 到现在出了 3 个脉冲",
+   "en": "step has given 3 pulses so far",
+   "at": 1845
+  },
+  {
+   "zh": "这时 dir 是 1",
+   "en": "Now dir is 1",
+   "at": 1845
+  },
+  {
+   "zh": "主控读 IRQ，得到 1",
+   "en": "Host reads IRQ: 1",
+   "at": 2157
+  },
+  {
+   "zh": "这时 irq_n 是 0",
+   "en": "Now irq_n is 0",
+   "at": 2157
+  },
+  {
+   "zh": "主控把 IRQ 写成 256",
+   "en": "Host writes 256 to IRQ",
+   "at": 2469
+  },
+  {
+   "zh": "主控读 IRQ，得到 0",
+   "en": "Host reads IRQ: 0",
+   "at": 2781
+  },
+  {
+   "zh": "这时 irq_n 是 1",
+   "en": "Now irq_n is 1",
+   "at": 2781
+  }
+ ],
+ "estimate": {
+  "cells": 687,
+  "synth_area_um2": 7300.8,
+  "area_um2": 10878.1,
+  "delay_ns": 2.449,
+  "max_mhz": 143.3
+ },
+ "proofs": 43,
+ "review": [
+  {
+   "quote": "单轴步进控制芯片",
+   "met": "yes",
+   "where": "sp 块，step/dir 引脚",
+   "why": "一个步进脉冲发生器，输出一对 step、dir，正好控制单轴步进电机。"
+  },
+  {
+   "quote": "50 MHz",
+   "met": "yes",
+   "where": "时钟MHz:50.0，clk 引脚",
+   "why": "芯片时钟标称 50 MHz，与需求一致。"
+  },
+  {
+   "quote": "SPI 设脉冲个数",
+   "met": "yes",
+   "where": "spi 块，COUNT 寄存器(addr1)，sp.count",
+   "why": "SPI 写 COUNT 后，sp 按 count 发出指定个数脉冲。"
+  },
+  {
+   "quote": "发完给中断",
+   "met": "yes",
+   "where": "sp.done，irq 块，IRQ 寄存器(addr5)，irq_n 引脚",
+   "why": "脉冲发完 sp.done 置起中断 pending，irq_n 拉低；主控写 256 可清除。"
+  }
+ ],
+ "demands": [
+  {
+   "quote": "单轴步进控制芯片",
+   "where": "sp 输出 step、dir，单一轴"
+  },
+  {
+   "quote": "50 MHz",
+   "where": "clock_mhz=50，rst"
+  },
+  {
+   "quote": "SPI 设脉冲个数",
+   "where": "spi、COUNT 寄存器"
+  },
+  {
+   "quote": "方向",
+   "where": "DIR 寄存器"
+  },
+  {
+   "quote": "高低电平时间",
+   "where": "HIGH、LOW 寄存器"
+  },
+  {
+   "quote": "发完给中断",
+   "where": "irq、irq_n、IRQ 寄存器"
+  }
+ ],
+ "outside": [],
+ "demo": [
+  {
+   "op": "write",
+   "reg": "COUNT",
+   "value": 3
+  },
+  {
+   "op": "write",
+   "reg": "DIR",
+   "value": 1
+  },
+  {
+   "op": "write",
+   "reg": "HIGH",
+   "value": 2
+  },
+  {
+   "op": "write",
+   "reg": "LOW",
+   "value": 2
+  },
+  {
+   "op": "write",
+   "reg": "CTRL",
+   "value": 1
+  },
+  {
+   "op": "wait",
+   "clocks": 270
+  },
+  {
+   "op": "expect_pulses",
+   "pin": "step",
+   "count": 3
+  },
+  {
+   "op": "expect_pins",
+   "pins": {
+    "dir": 1
+   }
+  },
+  {
+   "op": "read",
+   "reg": "IRQ",
+   "expect": 1
+  },
+  {
+   "op": "expect_pins",
+   "pins": {
+    "irq_n": 0
+   }
+  },
+  {
+   "op": "write",
+   "reg": "IRQ",
+   "value": 256
+  },
+  {
+   "op": "read",
+   "reg": "IRQ",
+   "expect": 0
+  },
+  {
+   "op": "expect_pins",
+   "pins": {
+    "irq_n": 1
+   }
+  }
+ ]
+}

@@ -1,0 +1,44 @@
+{
+ "requirement": "Serial chip that reports the motor speed",
+ "status": "ask",
+ "asks": [
+  {
+   "key": "baud",
+   "zh": "串口波特率是多少？",
+   "en": "What is the serial baud rate?"
+  },
+  {
+   "key": "speed_signal",
+   "zh": "转速信号从哪来？是一路脉冲、正交编码器，还是绝对值编码器？",
+   "en": "What is the speed signal: a pulse, a quadrature encoder or an absolute encoder?"
+  }
+ ],
+ "cannot": [],
+ "problems": [],
+ "rounds": [
+  {
+   "answer": {
+    "asks": [
+     {
+      "key": "speed_signal",
+      "question": "转速信号从哪来？是一路脉冲、正交编码器，还是绝对值编码器？",
+      "quotes": [
+       "Serial chip that reports the motor speed"
+      ]
+     },
+     {
+      "key": "baud",
+      "question": "串口波特率是多少？",
+      "quotes": [
+       "Serial chip that reports the motor speed"
+      ]
+     }
+    ]
+   },
+   "status": "ask",
+   "problems": [],
+   "review": null
+  }
+ ],
+ "by": "deepseek-v4-pro"
+}

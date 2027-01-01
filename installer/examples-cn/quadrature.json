@@ -1,0 +1,757 @@
+{
+ "requirement": "Quadrature counter chip: x2 decoding, 16-bit count that stops at the ends, SPI mode 0, interrupt on a lost step",
+ "status": "ready",
+ "asks": [],
+ "cannot": [],
+ "problems": [],
+ "rounds": [
+  {
+   "answer": {
+    "name": "quad_counter",
+    "title": {
+     "zh": "正交计数芯片",
+     "en": "Quadrature counter"
+    },
+    "purpose": {
+     "zh": "正交编码器 x2 解码，16 位加减计数，到头停住；SPI 模式 0 读写；丢步时出中断",
+     "en": "Quadrature x2 decoding, 16-bit up/down counter that stops at the ends, SPI mode 0 access, interrupt on a lost step"
+    },
+    "clock_mhz": 50,
+    "pins": [
+     {
+      "name": "sclk",
+      "dir": "in",
+      "zh": "SPI 时钟",
+      "en": "SPI clock"
+     },
+     {
+      "name": "cs_n",
+      "dir": "in",
+      "zh": "SPI 片选，低有效",
+      "en": "SPI chip select, active low"
+     },
+     {
+      "name": "mosi",
+      "dir": "in",
+      "zh": "SPI 主机发、芯片收",
+      "en": "SPI data in"
+     },
+     {
+      "name": "miso",
+      "dir": "out",
+      "from": "spi.miso",
+      "zh": "SPI 芯片发、主机收",
+      "en": "SPI data out"
+     },
+     {
+      "name": "a",
+      "dir": "in",
+      "zh": "正交编码器 A 相",
+      "en": "Quadrature A phase"
+     },
+     {
+      "name": "b",
+      "dir": "in",
+      "zh": "正交编码器 B 相",
+      "en": "Quadrature B phase"
+     },
+     {
+      "name": "irq_n",
+      "dir": "out",
+      "from": "!irq.irq",
+      "zh": "丢步中断，低有效",
+      "en": "Lost-step interrupt, active low"
+     }
+    ],
+    "registers": [
+     {
+      "addr": 0,
+      "name": "COUNT",
+      "access": "ro",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "15:0",
+        "name": "count",
+        "zh": "16 位加减计数",
+        "en": "16-bit up/down count"
+       }
+      ]
+     },
+     {
+      "addr": 1,
+      "name": "IRQ",
+      "access": "ro",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "0",
+        "name": "pend",
+        "zh": "丢步事件待处理",
+        "en": "Lost step pending"
+       },
+       {
+        "bits": "8",
+        "name": "clear",
+        "access": "pulse",
+        "zh": "写 1 清除丢步事件",
+        "en": "Write 1 to clear lost step"
+       }
+      ]
+     }
+    ],
+    "blocks": [
+     {
+      "id": "rst",
+      "type": "clk_reset",
+      "params": {}
+     },
+     {
+      "id": "flt",
+      "type": "sync_filter",
+      "params": {
+       "ways": 2,
+       "len_bits": 4
+      },
+      "ports": {
+       "d": [
+        "a",
+        "b"
+       ],
+       "len": 5
+      }
+     },
+     {
+      "id": "quad",
+      "type": "quad_decode",
+      "params": {
+       "times": 2
+      },
+      "ports": {
+       "a": "flt.q[0]",
+       "b": "flt.q[1]",
+       "z": 0,
+       "settled": "flt.settled",
+       "en": 1,
+       "inv": 0,
+       "clear_on_index": 0
+      }
+     },
+     {
+      "id": "cnt",
+      "type": "counter",
+      "params": {
+       "bits": 16,
+       "at_end": "stop"
+      },
+      "ports": {
+       "step": "quad.step",
+       "up": "quad.up",
+       "clear": 0,
+       "load": 0,
+       "din": 0,
+       "mark": 0
+      }
+     },
+     {
+      "id": "irq",
+      "type": "irq",
+      "params": {
+       "ways": 1
+      },
+      "ports": {
+       "evt": "quad.lost",
+       "mask": 1,
+       "clr": "regs.irq_clear"
+      }
+     },
+     {
+      "id": "spi",
+      "type": "spi_slave",
+      "params": {
+       "mode": 0,
+       "data_bits": 16
+      },
+      "ports": {
+       "sclk": "sclk",
+       "cs_n": "cs_n",
+       "mosi": "mosi",
+       "rdata": "regs.rdata"
+      }
+     },
+     {
+      "id": "regs",
+      "type": "regfile",
+      "params": {
+       "data_bits": 16
+      },
+      "ports": {
+       "raddr": "spi.raddr",
+       "we": "spi.we",
+       "waddr": "spi.waddr",
+       "wdata": "spi.wdata",
+       "count_count": "cnt.q",
+       "irq_pend": "irq.pend"
+      }
+     }
+    ],
+    "sources": [
+     {
+      "at": "spi.mode",
+      "quote": "SPI mode 0"
+     },
+     {
+      "at": "quad.times",
+      "quote": "x2 decoding"
+     },
+     {
+      "at": "cnt.bits",
+      "quote": "16-bit count"
+     },
+     {
+      "at": "cnt.at_end",
+      "quote": "stops at the ends"
+     }
+    ],
+    "demands": [
+     {
+      "quote": "Quadrature counter chip",
+      "where": "a b quad cnt COUNT"
+     },
+     {
+      "quote": "x2 decoding",
+      "where": "quad.times=2"
+     },
+     {
+      "quote": "16-bit count",
+      "where": "cnt.bits=16 COUNT"
+     },
+     {
+      "quote": "stops at the ends",
+      "where": "cnt.at_end=stop"
+     },
+     {
+      "quote": "SPI mode 0",
+      "where": "spi.mode=0"
+     },
+     {
+      "quote": "interrupt on a lost step",
+      "where": "quad.lost irq irq_n IRQ"
+     }
+    ],
+    "demo": [
+     {
+      "op": "set",
+      "pins": {
+       "a": 0,
+       "b": 0
+      }
+     },
+     {
+      "op": "wait",
+      "clocks": 20
+     },
+     {
+      "op": "set",
+      "pins": {
+       "b": 1
+      }
+     },
+     {
+      "op": "wait",
+      "clocks": 7
+     },
+     {
+      "op": "set",
+      "pins": {
+       "a": 1
+      }
+     },
+     {
+      "op": "wait",
+      "clocks": 7
+     },
+     {
+      "op": "read",
+      "reg": "COUNT",
+      "expect": 0
+     },
+     {
+      "op": "set",
+      "pins": {
+       "a": 0
+      }
+     },
+     {
+      "op": "wait",
+      "clocks": 7
+     },
+     {
+      "op": "set",
+      "pins": {
+       "b": 0
+      }
+     },
+     {
+      "op": "wait",
+      "clocks": 7
+     },
+     {
+      "op": "set",
+      "pins": {
+       "a": 1
+      }
+     },
+     {
+      "op": "wait",
+      "clocks": 7
+     },
+     {
+      "op": "set",
+      "pins": {
+       "b": 1
+      }
+     },
+     {
+      "op": "wait",
+      "clocks": 7
+     },
+     {
+      "op": "read",
+      "reg": "COUNT",
+      "expect": 2
+     },
+     {
+      "op": "set",
+      "pins": {
+       "a": 0,
+       "b": 0
+      }
+     },
+     {
+      "op": "wait",
+      "clocks": 10
+     },
+     {
+      "op": "expect_pins",
+      "pins": {
+       "irq_n": 0
+      }
+     },
+     {
+      "op": "write",
+      "reg": "IRQ",
+      "value": 256
+     },
+     {
+      "op": "read",
+      "reg": "IRQ",
+      "expect": 0
+     },
+     {
+      "op": "expect_pins",
+      "pins": {
+       "irq_n": 1
+      }
+     }
+    ]
+   },
+   "status": "ok",
+   "problems": [],
+   "review": {
+    "rows": [
+     {
+      "quote": "Quadrature counter chip",
+      "met": "yes",
+      "where": "引脚 a/b + 功能块 flt/quad/cnt/spi/regs",
+      "why": "A、B 正交输入经 flt 同步滤波后由 quad 解码，cnt 计数，SPI 读 COUNT，整体是一颗正交计数芯片。"
+     },
+     {
+      "quote": "x2 decoding",
+      "met": "yes",
+      "where": "功能块 quad（times=2）",
+      "why": "quad 参数 times=2，即 x2 解码；实际跑一整圈 4 个边沿 COUNT 增加 2，符合 x2。"
+     },
+     {
+      "quote": "16-bit count that stops at the ends",
+      "met": "yes",
+      "where": "功能块 cnt（bits=16, at_end=stop），寄存器 COUNT",
+      "why": "cnt 为 16 位且 at_end=stop，到 0 或 65535 停住；实际从 0 反向走一步仍读 COUNT=0，符合到底停住。"
+     },
+     {
+      "quote": "SPI mode 0",
+      "met": "yes",
+      "where": "功能块 spi（mode=0, data_bits=16），引脚 sclk/cs_n/mosi/miso",
+      "why": "spi 配置为模式 0、16 位数据，寄存器 COUNT 可读、IRQ 可写清除，读写通路完整。"
+     },
+     {
+      "quote": "interrupt on a lost step",
+      "met": "yes",
+      "where": "quad.lost -> irq.evt；引脚 irq_n=!irq.irq；寄存器 IRQ bit0/bit8",
+      "why": "quad 报 lost 后 irq 记录并拉低 irq_n；写 IRQ bit8 清除后 irq_n 恢复，实际演示丢步时 irq_n=0、清除后=1。"
+     }
+    ],
+    "purpose_ok": "yes",
+    "purpose_wrong": ""
+   }
+  }
+ ],
+ "by": "deepseek-v4-pro",
+ "sources": [
+  {
+   "at": "clock",
+   "value": 50,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "时钟，MHz",
+    "en": "Clock, MHz"
+   }
+  },
+  {
+   "at": "flt.len",
+   "value": 5,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "同步与滤波：滤波长度",
+    "en": "Synchroniser and glitch filter: Filter length"
+   }
+  },
+  {
+   "at": "quad.times",
+   "value": 2,
+   "from": "said",
+   "detail": "x2 decoding",
+   "what": {
+    "zh": "正交解码：几倍频",
+    "en": "Quadrature decoder: Edges counted per cycle"
+   }
+  },
+  {
+   "at": "cnt.bits",
+   "value": 16,
+   "from": "said",
+   "detail": "16-bit count",
+   "what": {
+    "zh": "加减计数器：位数",
+    "en": "Up/down counter: Width"
+   }
+  },
+  {
+   "at": "cnt.at_end",
+   "value": "stop",
+   "from": "said",
+   "detail": "stops at the ends",
+   "what": {
+    "zh": "加减计数器：到头以后：wrap 回绕，stop 停住",
+    "en": "Up/down counter: At the end: wrap around or stop"
+   }
+  },
+  {
+   "at": "spi.mode",
+   "value": 0,
+   "from": "said",
+   "detail": "SPI mode 0",
+   "what": {
+    "zh": "SPI 从机：SPI 模式 0–3",
+    "en": "SPI slave: SPI mode 0-3"
+   }
+  }
+ ],
+ "told": [
+  {
+   "zh": "引脚 a 变成 0、b 变成 0",
+   "en": "Pin a goes to 0, b goes to 0",
+   "at": 16
+  },
+  {
+   "zh": "等 20 拍（0.4 微秒）",
+   "en": "Wait 20 clocks (0.4 us)",
+   "at": 36
+  },
+  {
+   "zh": "引脚 b 变成 1",
+   "en": "Pin b goes to 1",
+   "at": 37
+  },
+  {
+   "zh": "等 7 拍（0.14 微秒）",
+   "en": "Wait 7 clocks (0.14 us)",
+   "at": 44
+  },
+  {
+   "zh": "引脚 a 变成 1",
+   "en": "Pin a goes to 1",
+   "at": 45
+  },
+  {
+   "zh": "等 7 拍（0.14 微秒）",
+   "en": "Wait 7 clocks (0.14 us)",
+   "at": 52
+  },
+  {
+   "zh": "主控读 COUNT，得到 0",
+   "en": "Host reads COUNT: 0",
+   "at": 364
+  },
+  {
+   "zh": "引脚 a 变成 0",
+   "en": "Pin a goes to 0",
+   "at": 365
+  },
+  {
+   "zh": "等 7 拍（0.14 微秒）",
+   "en": "Wait 7 clocks (0.14 us)",
+   "at": 372
+  },
+  {
+   "zh": "引脚 b 变成 0",
+   "en": "Pin b goes to 0",
+   "at": 373
+  },
+  {
+   "zh": "等 7 拍（0.14 微秒）",
+   "en": "Wait 7 clocks (0.14 us)",
+   "at": 380
+  },
+  {
+   "zh": "引脚 a 变成 1",
+   "en": "Pin a goes to 1",
+   "at": 381
+  },
+  {
+   "zh": "等 7 拍（0.14 微秒）",
+   "en": "Wait 7 clocks (0.14 us)",
+   "at": 388
+  },
+  {
+   "zh": "引脚 b 变成 1",
+   "en": "Pin b goes to 1",
+   "at": 389
+  },
+  {
+   "zh": "等 7 拍（0.14 微秒）",
+   "en": "Wait 7 clocks (0.14 us)",
+   "at": 396
+  },
+  {
+   "zh": "主控读 COUNT，得到 2",
+   "en": "Host reads COUNT: 2",
+   "at": 708
+  },
+  {
+   "zh": "引脚 a 变成 0、b 变成 0",
+   "en": "Pin a goes to 0, b goes to 0",
+   "at": 709
+  },
+  {
+   "zh": "等 10 拍（0.2 微秒）",
+   "en": "Wait 10 clocks (0.2 us)",
+   "at": 719
+  },
+  {
+   "zh": "这时 irq_n 是 0",
+   "en": "Now irq_n is 0",
+   "at": 719
+  },
+  {
+   "zh": "主控把 IRQ 写成 256",
+   "en": "Host writes 256 to IRQ",
+   "at": 1031
+  },
+  {
+   "zh": "主控读 IRQ，得到 0",
+   "en": "Host reads IRQ: 0",
+   "at": 1343
+  },
+  {
+   "zh": "这时 irq_n 是 1",
+   "en": "Now irq_n is 1",
+   "at": 1343
+  }
+ ],
+ "estimate": {
+  "cells": 335,
+  "synth_area_um2": 3353.2,
+  "area_um2": 4996.3,
+  "delay_ns": 2.517,
+  "max_mhz": 139.4
+ },
+ "proofs": 51,
+ "review": [
+  {
+   "quote": "Quadrature counter chip",
+   "met": "yes",
+   "where": "引脚 a/b + 功能块 flt/quad/cnt/spi/regs",
+   "why": "A、B 正交输入经 flt 同步滤波后由 quad 解码，cnt 计数，SPI 读 COUNT，整体是一颗正交计数芯片。"
+  },
+  {
+   "quote": "x2 decoding",
+   "met": "yes",
+   "where": "功能块 quad（times=2）",
+   "why": "quad 参数 times=2，即 x2 解码；实际跑一整圈 4 个边沿 COUNT 增加 2，符合 x2。"
+  },
+  {
+   "quote": "16-bit count that stops at the ends",
+   "met": "yes",
+   "where": "功能块 cnt（bits=16, at_end=stop），寄存器 COUNT",
+   "why": "cnt 为 16 位且 at_end=stop，到 0 或 65535 停住；实际从 0 反向走一步仍读 COUNT=0，符合到底停住。"
+  },
+  {
+   "quote": "SPI mode 0",
+   "met": "yes",
+   "where": "功能块 spi（mode=0, data_bits=16），引脚 sclk/cs_n/mosi/miso",
+   "why": "spi 配置为模式 0、16 位数据，寄存器 COUNT 可读、IRQ 可写清除，读写通路完整。"
+  },
+  {
+   "quote": "interrupt on a lost step",
+   "met": "yes",
+   "where": "quad.lost -> irq.evt；引脚 irq_n=!irq.irq；寄存器 IRQ bit0/bit8",
+   "why": "quad 报 lost 后 irq 记录并拉低 irq_n；写 IRQ bit8 清除后 irq_n 恢复，实际演示丢步时 irq_n=0、清除后=1。"
+  }
+ ],
+ "demands": [
+  {
+   "quote": "Quadrature counter chip",
+   "where": "a b quad cnt COUNT"
+  },
+  {
+   "quote": "x2 decoding",
+   "where": "quad.times=2"
+  },
+  {
+   "quote": "16-bit count",
+   "where": "cnt.bits=16 COUNT"
+  },
+  {
+   "quote": "stops at the ends",
+   "where": "cnt.at_end=stop"
+  },
+  {
+   "quote": "SPI mode 0",
+   "where": "spi.mode=0"
+  },
+  {
+   "quote": "interrupt on a lost step",
+   "where": "quad.lost irq irq_n IRQ"
+  }
+ ],
+ "outside": [],
+ "demo": [
+  {
+   "op": "set",
+   "pins": {
+    "a": 0,
+    "b": 0
+   }
+  },
+  {
+   "op": "wait",
+   "clocks": 20
+  },
+  {
+   "op": "set",
+   "pins": {
+    "b": 1
+   }
+  },
+  {
+   "op": "wait",
+   "clocks": 7
+  },
+  {
+   "op": "set",
+   "pins": {
+    "a": 1
+   }
+  },
+  {
+   "op": "wait",
+   "clocks": 7
+  },
+  {
+   "op": "read",
+   "reg": "COUNT",
+   "expect": 0
+  },
+  {
+   "op": "set",
+   "pins": {
+    "a": 0
+   }
+  },
+  {
+   "op": "wait",
+   "clocks": 7
+  },
+  {
+   "op": "set",
+   "pins": {
+    "b": 0
+   }
+  },
+  {
+   "op": "wait",
+   "clocks": 7
+  },
+  {
+   "op": "set",
+   "pins": {
+    "a": 1
+   }
+  },
+  {
+   "op": "wait",
+   "clocks": 7
+  },
+  {
+   "op": "set",
+   "pins": {
+    "b": 1
+   }
+  },
+  {
+   "op": "wait",
+   "clocks": 7
+  },
+  {
+   "op": "read",
+   "reg": "COUNT",
+   "expect": 2
+  },
+  {
+   "op": "set",
+   "pins": {
+    "a": 0,
+    "b": 0
+   }
+  },
+  {
+   "op": "wait",
+   "clocks": 10
+  },
+  {
+   "op": "expect_pins",
+   "pins": {
+    "irq_n": 0
+   }
+  },
+  {
+   "op": "write",
+   "reg": "IRQ",
+   "value": 256
+  },
+  {
+   "op": "read",
+   "reg": "IRQ",
+   "expect": 0
+  },
+  {
+   "op": "expect_pins",
+   "pins": {
+    "irq_n": 1
+   }
+  }
+ ]
+}

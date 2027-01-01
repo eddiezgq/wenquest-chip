@@ -1,0 +1,574 @@
+{
+ "requirement": "单相半桥 PWM，SPI 模式 3，8 位分辨率，死区可设，一路故障输入，故障后要主控清除",
+ "status": "ready",
+ "asks": [],
+ "cannot": [],
+ "problems": [],
+ "rounds": [
+  {
+   "answer": {
+    "name": "half_bridge_pwm",
+    "title": {
+     "zh": "单相半桥 PWM 芯片",
+     "en": "Single-phase half-bridge PWM"
+    },
+    "purpose": {
+     "zh": "输出一路半桥互补 PWM（上管、下管），8 位分辨率；主控经 SPI 模式 3 设置占空比与死区时间；一路高有效故障输入封锁输出，主控写寄存器清除后恢复。",
+     "en": "Drives one half-bridge complementary PWM pair at 8-bit resolution; the host sets duty cycle and dead time over SPI mode 3; an active-high fault input latches the outputs off until the host clears it."
+    },
+    "clock_mhz": 50,
+    "pins": [
+     {
+      "name": "sclk",
+      "dir": "in",
+      "zh": "SPI 时钟",
+      "en": "SPI clock"
+     },
+     {
+      "name": "cs_n",
+      "dir": "in",
+      "zh": "SPI 片选，低有效",
+      "en": "SPI chip select, active low"
+     },
+     {
+      "name": "mosi",
+      "dir": "in",
+      "zh": "SPI 主机发、芯片收",
+      "en": "SPI data in"
+     },
+     {
+      "name": "miso",
+      "dir": "out",
+      "from": "spi.miso",
+      "zh": "SPI 芯片发、主机收",
+      "en": "SPI data out"
+     },
+     {
+      "name": "fault_in",
+      "dir": "in",
+      "zh": "故障输入，高有效",
+      "en": "Fault input, active high"
+     },
+     {
+      "name": "pwm_hi",
+      "dir": "out",
+      "from": "flt.q[0]",
+      "zh": "上管输出",
+      "en": "High-side gate"
+     },
+     {
+      "name": "pwm_lo",
+      "dir": "out",
+      "from": "flt.q[1]",
+      "zh": "下管输出",
+      "en": "Low-side gate"
+     }
+    ],
+    "registers": [
+     {
+      "addr": 0,
+      "name": "PWM",
+      "access": "rw",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "7:0",
+        "name": "duty",
+        "zh": "占空比，8 位",
+        "en": "Duty cycle, 8-bit"
+       },
+       {
+        "bits": "15:8",
+        "name": "dead",
+        "zh": "死区时间，几拍",
+        "en": "Dead time in clocks"
+       }
+      ]
+     },
+     {
+      "addr": 1,
+      "name": "FAULT",
+      "access": "ro",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "0",
+        "name": "clear",
+        "access": "pulse",
+        "zh": "写 1 清除故障封锁",
+        "en": "Write 1 to clear the fault latch"
+       },
+       {
+        "bits": "1",
+        "name": "tripped",
+        "zh": "故障已封锁",
+        "en": "Fault latched"
+       }
+      ]
+     }
+    ],
+    "blocks": [
+     {
+      "id": "rst",
+      "type": "clk_reset",
+      "params": {
+       "div": 1
+      }
+     },
+     {
+      "id": "spi",
+      "type": "spi_slave",
+      "params": {
+       "mode": 3,
+       "data_bits": 16
+      },
+      "ports": {
+       "sclk": "sclk",
+       "cs_n": "cs_n",
+       "mosi": "mosi",
+       "rdata": "regs.rdata"
+      }
+     },
+     {
+      "id": "pwm",
+      "type": "pwm_center",
+      "params": {
+       "pairs": 1,
+       "bits": 8
+      },
+      "ports": {
+       "en": 1,
+       "kill": "flt.tripped",
+       "top": 255,
+       "dead": "regs.pwm_dead",
+       "duty": "regs.pwm_duty"
+      }
+     },
+     {
+      "id": "flt",
+      "type": "fault_lock",
+      "params": {
+       "ways": 1,
+       "outs": 2
+      },
+      "ports": {
+       "fault": "fault_in",
+       "len": 5,
+       "clear": "regs.fault_clear",
+       "d": [
+        "pwm.hi",
+        "pwm.lo"
+       ]
+      }
+     },
+     {
+      "id": "regs",
+      "type": "regfile",
+      "params": {
+       "data_bits": 16
+      },
+      "ports": {
+       "raddr": "spi.raddr",
+       "we": "spi.we",
+       "waddr": "spi.waddr",
+       "wdata": "spi.wdata",
+       "fault_tripped": "flt.tripped"
+      }
+     }
+    ],
+    "sources": [
+     {
+      "at": "spi.mode",
+      "quote": "SPI 模式 3"
+     },
+     {
+      "at": "pwm.bits",
+      "quote": "8 位分辨率"
+     }
+    ],
+    "demands": [
+     {
+      "quote": "单相半桥 PWM",
+      "where": "pwm pwm_hi pwm_lo"
+     },
+     {
+      "quote": "SPI 模式 3",
+      "where": "spi"
+     },
+     {
+      "quote": "8 位分辨率",
+      "where": "pwm"
+     },
+     {
+      "quote": "死区可设",
+      "where": "PWM.dead 字段"
+     },
+     {
+      "quote": "一路故障输入",
+      "where": "fault_in flt"
+     },
+     {
+      "quote": "故障后要主控清除",
+      "where": "FAULT.clear 字段"
+     }
+    ],
+    "demo": [
+     {
+      "op": "write",
+      "reg": "PWM",
+      "value": 1408
+     },
+     {
+      "op": "read",
+      "reg": "PWM",
+      "expect": 1408
+     },
+     {
+      "op": "wait",
+      "clocks": 10
+     },
+     {
+      "op": "set",
+      "pins": {
+       "fault_in": 1
+      }
+     },
+     {
+      "op": "wait",
+      "clocks": 20
+     },
+     {
+      "op": "expect_pins",
+      "pins": {
+       "pwm_hi": 0,
+       "pwm_lo": 0
+      }
+     },
+     {
+      "op": "read",
+      "reg": "FAULT",
+      "expect": 2
+     },
+     {
+      "op": "set",
+      "pins": {
+       "fault_in": 0
+      }
+     },
+     {
+      "op": "wait",
+      "clocks": 10
+     },
+     {
+      "op": "write",
+      "reg": "FAULT",
+      "value": 1
+     },
+     {
+      "op": "wait",
+      "clocks": 2
+     },
+     {
+      "op": "read",
+      "reg": "FAULT",
+      "expect": 0
+     }
+    ]
+   },
+   "status": "ok",
+   "problems": [],
+   "review": {
+    "rows": [
+     {
+      "quote": "单相半桥 PWM",
+      "met": "yes",
+      "where": "pwm 块(pairs:1)、flt 块、pwm_hi/pwm_lo 引脚",
+      "why": "pwm 输出一对互补 hi/lo，经故障封锁后接上管 pwm_hi、下管 pwm_lo，构成一路半桥互补输出。"
+     },
+     {
+      "quote": "SPI 模式 3",
+      "met": "yes",
+      "where": "spi 块参数 mode:3",
+      "why": "SPI 从机按模式 3(CPOL=1, CPHA=1)配置，与需求一致。"
+     },
+     {
+      "quote": "8 位分辨率",
+      "met": "yes",
+      "where": "pwm 块参数 bits:8，PWM 寄存器 duty 字段 7:0",
+      "why": "占空比为 8 位字段，PWM 计数也按 8 位分辨率生成。"
+     },
+     {
+      "quote": "死区可设",
+      "met": "yes",
+      "where": "PWM 寄存器 dead 字段 15:8，接入 pwm.dead",
+      "why": "死区时间由主控写寄存器设置，PWM 块在互补切换时按该值插入死区。"
+     },
+     {
+      "quote": "一路故障输入",
+      "met": "yes",
+      "where": "fault_in 引脚、flt 块(ways:1)",
+      "why": "一路高有效故障输入经同步、滤波后封锁输出，符合一路故障输入要求。"
+     },
+     {
+      "quote": "故障后要主控清除",
+      "met": "yes",
+      "where": "flt 块、FAULT 寄存器 clear/tripped 字段",
+      "why": "故障后输出一直关断并锁存，直到主控写 1 清除且故障消失；实测写 FAULT=1 后 tripped 清零。"
+     }
+    ],
+    "purpose_ok": "yes",
+    "purpose_wrong": ""
+   }
+  }
+ ],
+ "by": "deepseek-v4-pro",
+ "sources": [
+  {
+   "at": "clock",
+   "value": 50,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "时钟，MHz",
+    "en": "Clock, MHz"
+   }
+  },
+  {
+   "at": "spi.mode",
+   "value": 3,
+   "from": "said",
+   "detail": "SPI 模式 3",
+   "what": {
+    "zh": "SPI 从机：SPI 模式 0–3",
+    "en": "SPI slave: SPI mode 0-3"
+   }
+  },
+  {
+   "at": "pwm.bits",
+   "value": 8,
+   "from": "said",
+   "detail": "8 位分辨率",
+   "what": {
+    "zh": "中心对齐 PWM：分辨率位数",
+    "en": "Centre-aligned PWM: Resolution in bits"
+   }
+  },
+  {
+   "at": "pwm.top",
+   "value": 255,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "中心对齐 PWM：计数最大值",
+    "en": "Centre-aligned PWM: Top of the count"
+   }
+  },
+  {
+   "at": "flt.len",
+   "value": 5,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "故障封锁：滤波长度",
+    "en": "Fault lockout: Filter length"
+   }
+  }
+ ],
+ "told": [
+  {
+   "zh": "主控把 PWM 写成 1408",
+   "en": "Host writes 1408 to PWM",
+   "at": 327
+  },
+  {
+   "zh": "主控读 PWM，得到 1408",
+   "en": "Host reads PWM: 1408",
+   "at": 639
+  },
+  {
+   "zh": "等 10 拍（0.2 微秒）",
+   "en": "Wait 10 clocks (0.2 us)",
+   "at": 649
+  },
+  {
+   "zh": "引脚 fault_in 变成 1",
+   "en": "Pin fault_in goes to 1",
+   "at": 650
+  },
+  {
+   "zh": "等 20 拍（0.4 微秒）",
+   "en": "Wait 20 clocks (0.4 us)",
+   "at": 670
+  },
+  {
+   "zh": "这时 pwm_hi 是 0、pwm_lo 是 0",
+   "en": "Now pwm_hi is 0, pwm_lo is 0",
+   "at": 670
+  },
+  {
+   "zh": "主控读 FAULT，得到 2",
+   "en": "Host reads FAULT: 2",
+   "at": 982
+  },
+  {
+   "zh": "引脚 fault_in 变成 0",
+   "en": "Pin fault_in goes to 0",
+   "at": 983
+  },
+  {
+   "zh": "等 10 拍（0.2 微秒）",
+   "en": "Wait 10 clocks (0.2 us)",
+   "at": 993
+  },
+  {
+   "zh": "主控把 FAULT 写成 1",
+   "en": "Host writes 1 to FAULT",
+   "at": 1305
+  },
+  {
+   "zh": "等 2 拍（0.04 微秒）",
+   "en": "Wait 2 clocks (0.04 us)",
+   "at": 1307
+  },
+  {
+   "zh": "主控读 FAULT，得到 0",
+   "en": "Host reads FAULT: 0",
+   "at": 1619
+  }
+ ],
+ "estimate": {
+  "cells": 388,
+  "synth_area_um2": 4192.8,
+  "area_um2": 6247.2,
+  "delay_ns": 1.722,
+  "max_mhz": 203.7
+ },
+ "proofs": 41,
+ "review": [
+  {
+   "quote": "单相半桥 PWM",
+   "met": "yes",
+   "where": "pwm 块(pairs:1)、flt 块、pwm_hi/pwm_lo 引脚",
+   "why": "pwm 输出一对互补 hi/lo，经故障封锁后接上管 pwm_hi、下管 pwm_lo，构成一路半桥互补输出。"
+  },
+  {
+   "quote": "SPI 模式 3",
+   "met": "yes",
+   "where": "spi 块参数 mode:3",
+   "why": "SPI 从机按模式 3(CPOL=1, CPHA=1)配置，与需求一致。"
+  },
+  {
+   "quote": "8 位分辨率",
+   "met": "yes",
+   "where": "pwm 块参数 bits:8，PWM 寄存器 duty 字段 7:0",
+   "why": "占空比为 8 位字段，PWM 计数也按 8 位分辨率生成。"
+  },
+  {
+   "quote": "死区可设",
+   "met": "yes",
+   "where": "PWM 寄存器 dead 字段 15:8，接入 pwm.dead",
+   "why": "死区时间由主控写寄存器设置，PWM 块在互补切换时按该值插入死区。"
+  },
+  {
+   "quote": "一路故障输入",
+   "met": "yes",
+   "where": "fault_in 引脚、flt 块(ways:1)",
+   "why": "一路高有效故障输入经同步、滤波后封锁输出，符合一路故障输入要求。"
+  },
+  {
+   "quote": "故障后要主控清除",
+   "met": "yes",
+   "where": "flt 块、FAULT 寄存器 clear/tripped 字段",
+   "why": "故障后输出一直关断并锁存，直到主控写 1 清除且故障消失；实测写 FAULT=1 后 tripped 清零。"
+  }
+ ],
+ "demands": [
+  {
+   "quote": "单相半桥 PWM",
+   "where": "pwm pwm_hi pwm_lo"
+  },
+  {
+   "quote": "SPI 模式 3",
+   "where": "spi"
+  },
+  {
+   "quote": "8 位分辨率",
+   "where": "pwm"
+  },
+  {
+   "quote": "死区可设",
+   "where": "PWM.dead 字段"
+  },
+  {
+   "quote": "一路故障输入",
+   "where": "fault_in flt"
+  },
+  {
+   "quote": "故障后要主控清除",
+   "where": "FAULT.clear 字段"
+  }
+ ],
+ "outside": [],
+ "demo": [
+  {
+   "op": "write",
+   "reg": "PWM",
+   "value": 1408
+  },
+  {
+   "op": "read",
+   "reg": "PWM",
+   "expect": 1408
+  },
+  {
+   "op": "wait",
+   "clocks": 10
+  },
+  {
+   "op": "set",
+   "pins": {
+    "fault_in": 1
+   }
+  },
+  {
+   "op": "wait",
+   "clocks": 20
+  },
+  {
+   "op": "expect_pins",
+   "pins": {
+    "pwm_hi": 0,
+    "pwm_lo": 0
+   }
+  },
+  {
+   "op": "read",
+   "reg": "FAULT",
+   "expect": 2
+  },
+  {
+   "op": "set",
+   "pins": {
+    "fault_in": 0
+   }
+  },
+  {
+   "op": "wait",
+   "clocks": 10
+  },
+  {
+   "op": "write",
+   "reg": "FAULT",
+   "value": 1
+  },
+  {
+   "op": "wait",
+   "clocks": 2
+  },
+  {
+   "op": "read",
+   "reg": "FAULT",
+   "expect": 0
+  }
+ ]
+}
