@@ -92,7 +92,6 @@ TABLE = [
     (r"没写从哪来，加一条 from", "nothing drives it"),
     (r"没有接到任何一块", "not connected to any block"),
     (r"信号绕成了圈：(.*)", r"Signals form a loop: \1"),
-    (r"名字撞车：(.*)，给块或引脚换个名字", r"Names clash: \1. Rename the block or the pin"),
     (r"(.*) 是 Verilog 的保留字，不能当名字，换一个", r"\1 is a reserved word in Verilog and cannot be a name. Choose another"),
     (r"参考模型停不下来", "The reference model does not settle"),
     # 参数、寄存器

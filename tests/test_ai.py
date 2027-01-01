@@ -528,3 +528,23 @@ def test_stop_when_the_position_is_reached():
     live, _, bad = demo.run(chip, [A.wr("WHERE", 7), A.wr("COUNT", 100), A.wr("HIGH", 40), A.wr("LOW", 40), A.wr("CTRL", 1), A.wr("CTRL", 3),
                                    A.wait(12000), {"op": "expect_pulses", "pin": "step", "count": 7}])  # fmt: skip
     assert not bad and loop.simulate(chip, live, 30_000) == []
+
+
+@pytest.mark.parametrize("n, old, new", [("P6", "inter", "irq"), ("P5", "mx", "step_x"), ("B", '"ha"', '"pwm_hi"'), ("P6", '"sw0"', '"rst_in"')])
+def test_names_that_meet_are_sorted_out_by_the_program(n, old, new):
+    """引脚和块同名、引脚和内部的线同名：先前一种直接崩、一种退回去改（DeepSeek 录例子时两种都碰上）。引脚名照用户的来"""
+    q, a = A.good(n)
+    a = _swap(a, old, new)
+    a["sources"] = [dict(s, at=s["at"].replace(old, new)) for s in a["sources"]]
+    chip = Chip(D.loads(answer.to_yaml(answer.compose(a))))
+    live, _, bad = demo.run(chip, a["demo"])
+    assert not bad and loop.simulate(chip, live, 30_000) == []
+    assert all(p["name"] in chip.verilog().split(");")[0] for p in a["pins"])
+
+
+def test_an_answer_wrapped_once_more_is_unwrapped():
+    """DeepSeek 有时交 {"json": {…}}，里面是好的"""
+    s = models.SCHEMAS["design"]
+    assert models.unwrap({"json": {"blocks": [1], "name": "x"}}, s) == {"blocks": [1], "name": "x"}
+    assert models.unwrap({"title": {"zh": "x"}}, s) == {"title": {"zh": "x"}}  # 单子里本来就有的不拆
+    assert models.unwrap({"json": "x"}, s) == {"json": "x"} and models.unwrap({}, s) == {}

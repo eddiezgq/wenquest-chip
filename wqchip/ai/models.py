@@ -18,7 +18,8 @@ except ImportError:  # 国内版没有这个文件
 HERE = os.path.dirname(os.path.abspath(__file__))
 # 每百万词元的美元价：(输入, 输出)。DeepSeek 按高峰价算，宁可多算
 MODELS = {
-    "deepseek": {"model": "deepseek-v4-pro", "url": "https://api.deepseek.com/chat/completions", "price": (1.32, 3.96), "key": "DEEPSEEK_API_KEY"},
+    "deepseek": {"model": "deepseek-v4-pro", "url": "https://api.deepseek.com/chat/completions", "price": (1.32, 3.96), "key": "DEEPSEEK_API_KEY",
+                 "most": 32000},  # 想得久，24000 有时写不完,
 }
 MAX_TOKENS = 24000
 TIMEOUT_S = 600
@@ -189,6 +190,13 @@ def loosen(v):
     return v
 
 
+def unwrap(ans, schema):
+    """有的模型在外面多包一层，如 {"json": {…}}：拆掉。只在这一层的名字单子里没有时才拆"""
+    while len(ans) == 1 and not set(ans) & set(schema["properties"]) and isinstance(inner := next(iter(ans.values())), dict):
+        ans = inner
+    return ans
+
+
 class Model:
     """loop.run 要的模型：design(需求, 目录, 反馈)、review(需求, 芯片说明) → 单子，没答好给 None"""
 
@@ -202,12 +210,13 @@ class Model:
         if not self.key:
             raise AiError("没有密钥：环境变量 {} 是空的".format(m["key"]))
         system, schema = SYSTEMS[kind], SCHEMAS[kind]
+        most = m.get("most", MAX_TOKENS)
         # 往多里估：一个词元至少一个字节；输出按写满算
-        worst = len((system + text + _short(schema)).encode()) * m["price"][0] / 1e6 + MAX_TOKENS * m["price"][1] / 1e6
+        worst = len((system + text + _short(schema)).encode()) * m["price"][0] / 1e6 + most * m["price"][1] / 1e6
         if self.spent + worst > self.budget:
             raise OverBudget("花到 {:.2f} 美元，再调一次可能超过上限 {:g} 美元，停下".format(self.spent, self.budget))
         try:
-            calls, n_in, n_out, cut = CALL[self.who](m, self.key, text, self.post, system, schema, MAX_TOKENS)
+            calls, n_in, n_out, cut = CALL[self.who](m, self.key, text, self.post, system, schema, most)
         except urllib.error.HTTPError as e:
             raise AiError("{} 返回 {}{}".format(self.who, e.code, HTTP_WHY.get(e.code, ""))) from None
         except (OSError, ValueError, KeyError, IndexError, TypeError) as e:
@@ -217,7 +226,7 @@ class Model:
         self.spent += usd
         self.calls.append({"kind": kind, "model": m["model"], "in": n_in, "out": n_out, "usd": round(usd, 5), "cut": cut})
         ans = calls[0] if len(calls) == 1 and not cut else None  # 没交、交了几张、写到一半：都算没答好
-        return loosen(ans) if isinstance(ans, dict) else None
+        return unwrap(loosen(ans), schema) if isinstance(ans, dict) else None
 
     def design(self, requirement, catalog, feedback):
         return self._ask("design", design_text(requirement, catalog, feedback))
