@@ -1,0 +1,450 @@
+{
+ "requirement": "Read a 13-bit Gray-code SSI encoder at 250 kHz; the host reads the latest value over SPI mode 2",
+ "status": "ready",
+ "asks": [],
+ "cannot": [],
+ "problems": [],
+ "rounds": [
+  {
+   "answer": {
+    "name": "ssi_spi_reader",
+    "title": {
+     "zh": "SSI 编码器读取芯片",
+     "en": "SSI encoder reader"
+    },
+    "purpose": {
+     "zh": "以 250 kHz 时钟连续读取 13 位格雷码 SSI 编码器，换成二进制；主控用 SPI 模式 2 读最近一次读数",
+     "en": "Continuously reads a 13-bit Gray-code SSI encoder with a 250 kHz clock and converts it to binary; the host reads the latest value over SPI mode 2"
+    },
+    "clock_mhz": 50,
+    "pins": [
+     {
+      "name": "sclk",
+      "dir": "in",
+      "zh": "SPI 时钟，要慢于芯片时钟的八分之一",
+      "en": "SPI clock, slower than one eighth of the chip clock"
+     },
+     {
+      "name": "cs_n",
+      "dir": "in",
+      "zh": "SPI 片选，低有效",
+      "en": "SPI chip select, active low"
+     },
+     {
+      "name": "mosi",
+      "dir": "in",
+      "zh": "SPI 主机发、芯片收",
+      "en": "SPI data in"
+     },
+     {
+      "name": "miso",
+      "dir": "out",
+      "from": "spi.miso",
+      "zh": "SPI 芯片发、主机收",
+      "en": "SPI data out"
+     },
+     {
+      "name": "enc_data",
+      "dir": "in",
+      "zh": "编码器来的 SSI 数据",
+      "en": "SSI data from the encoder"
+     },
+     {
+      "name": "enc_clk",
+      "dir": "out",
+      "from": "ssi.sck",
+      "zh": "给编码器的 SSI 时钟",
+      "en": "SSI clock to the encoder"
+     }
+    ],
+    "registers": [
+     {
+      "addr": 0,
+      "name": "VALUE",
+      "access": "ro",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "12:0",
+        "name": "position",
+        "zh": "编码器最近一次读数（二进制）",
+        "en": "Latest encoder reading, in binary"
+       }
+      ]
+     }
+    ],
+    "blocks": [
+     {
+      "id": "rst",
+      "type": "clk_reset",
+      "params": {
+       "div": 1
+      }
+     },
+     {
+      "id": "spi",
+      "type": "spi_slave",
+      "params": {
+       "mode": 2,
+       "data_bits": 16
+      },
+      "ports": {
+       "sclk": "sclk",
+       "cs_n": "cs_n",
+       "mosi": "mosi",
+       "rdata": "regs.rdata"
+      }
+     },
+     {
+      "id": "ssi",
+      "type": "ssi_master",
+      "params": {
+       "bits": 13,
+       "code": "gray",
+       "time_bits": 12
+      },
+      "ports": {
+       "start": 1,
+       "sdi": "enc_data",
+       "half": 100,
+       "gap": 1250
+      }
+     },
+     {
+      "id": "regs",
+      "type": "regfile",
+      "params": {
+       "data_bits": 16
+      },
+      "ports": {
+       "raddr": "spi.raddr",
+       "we": "spi.we",
+       "waddr": "spi.waddr",
+       "wdata": "spi.wdata",
+       "value_position": "ssi.q"
+      }
+     }
+    ],
+    "sources": [
+     {
+      "at": "spi.mode",
+      "quote": "SPI mode 2"
+     },
+     {
+      "at": "ssi.bits",
+      "quote": "13-bit"
+     },
+     {
+      "at": "ssi.code",
+      "quote": "Gray-code"
+     },
+     {
+      "at": "ssi.half",
+      "quote": "at 250 kHz",
+      "how": "clk/2/250e3"
+     }
+    ],
+    "demands": [
+     {
+      "quote": "Read a 13-bit Gray-code SSI encoder",
+      "where": "ssi enc_clk enc_data"
+     },
+     {
+      "quote": "at 250 kHz",
+      "where": "ssi enc_clk"
+     },
+     {
+      "quote": "the host reads the latest value",
+      "where": "VALUE regs"
+     },
+     {
+      "quote": "over SPI mode 2",
+      "where": "spi sclk cs_n mosi miso"
+     }
+    ],
+    "demo": [
+     {
+      "op": "encoder",
+      "block": "ssi",
+      "value": 1234
+     },
+     {
+      "op": "wait",
+      "clocks": 12000
+     },
+     {
+      "op": "read",
+      "reg": "VALUE",
+      "expect": 1234
+     },
+     {
+      "op": "encoder",
+      "block": "ssi",
+      "value": 8191
+     },
+     {
+      "op": "wait",
+      "clocks": 12000
+     },
+     {
+      "op": "read",
+      "reg": "VALUE",
+      "expect": 8191
+     },
+     {
+      "op": "encoder",
+      "block": "ssi",
+      "value": 4096
+     },
+     {
+      "op": "wait",
+      "clocks": 12000
+     },
+     {
+      "op": "read",
+      "reg": "VALUE",
+      "expect": 4096
+     }
+    ]
+   },
+   "status": "ok",
+   "problems": [],
+   "review": {
+    "rows": [
+     {
+      "quote": "Read a 13-bit Gray-code SSI encoder",
+      "met": "yes",
+      "where": "ssi, enc_clk, enc_data, regs",
+      "why": "SSI 主机 bits=13、code=gray，start 恒为 1 连续读取，结果换成二进制后接到 VALUE[12:0]。"
+     },
+     {
+      "quote": "at 250 kHz",
+      "met": "yes",
+      "where": "ssi.half=100, clk",
+      "why": "50 MHz 下高低各 100 拍，周期 200 拍即 4 µs，正好 250 kHz。"
+     },
+     {
+      "quote": "the host reads the latest value",
+      "met": "yes",
+      "where": "regs VALUE (addr 0), ssi.q",
+      "why": "每次读完更新 ssi.q，主控读地址 0 得到最近一次读数，演示结果与编码器位置一致。"
+     },
+     {
+      "quote": "over SPI mode 2",
+      "met": "yes",
+      "where": "spi, sclk, cs_n, mosi, miso",
+      "why": "SPI 从机参数 mode=2，引脚和寄存器总线连接正确。"
+     }
+    ],
+    "purpose_ok": "yes"
+   }
+  }
+ ],
+ "by": "claude-sonnet-5-6",
+ "sources": [
+  {
+   "at": "clock",
+   "value": 50,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "时钟，MHz",
+    "en": "Clock, MHz"
+   }
+  },
+  {
+   "at": "spi.mode",
+   "value": 2,
+   "from": "said",
+   "detail": "SPI mode 2",
+   "what": {
+    "zh": "SPI 从机：SPI 模式 0–3",
+    "en": "SPI slave: SPI mode 0-3"
+   }
+  },
+  {
+   "at": "ssi.bits",
+   "value": 13,
+   "from": "said",
+   "detail": "13-bit",
+   "what": {
+    "zh": "SSI 主机：编码器位数",
+    "en": "SSI master: Encoder bits"
+   }
+  },
+  {
+   "at": "ssi.code",
+   "value": "gray",
+   "from": "said",
+   "detail": "Gray-code",
+   "what": {
+    "zh": "SSI 主机：编码器输出：gray 格雷码，binary 二进制",
+    "en": "SSI master: Encoder code: gray or binary"
+   }
+  },
+  {
+   "at": "ssi.half",
+   "value": 100,
+   "from": "worked",
+   "detail": "clk/2/250e3（at 250 kHz）",
+   "what": {
+    "zh": "SSI 主机：半周期几拍",
+    "en": "SSI master: Half period"
+   }
+  },
+  {
+   "at": "ssi.gap",
+   "value": 1250,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "SSI 主机：收完等几拍",
+    "en": "SSI master: Rest after a reading"
+   }
+  }
+ ],
+ "told": [
+  {
+   "zh": "绝对值编码器转到 1234",
+   "en": "Absolute encoder moves to 1234",
+   "at": 15
+  },
+  {
+   "zh": "等 12000 拍（240 微秒）",
+   "en": "Wait 12000 clocks (240 us)",
+   "at": 12015
+  },
+  {
+   "zh": "主控读 VALUE，得到 1234",
+   "en": "Host reads VALUE: 1234",
+   "at": 12327
+  },
+  {
+   "zh": "绝对值编码器转到 8191",
+   "en": "Absolute encoder moves to 8191",
+   "at": 12327
+  },
+  {
+   "zh": "等 12000 拍（240 微秒）",
+   "en": "Wait 12000 clocks (240 us)",
+   "at": 24327
+  },
+  {
+   "zh": "主控读 VALUE，得到 8191",
+   "en": "Host reads VALUE: 8191",
+   "at": 24639
+  },
+  {
+   "zh": "绝对值编码器转到 4096",
+   "en": "Absolute encoder moves to 4096",
+   "at": 24639
+  },
+  {
+   "zh": "等 12000 拍（240 微秒）",
+   "en": "Wait 12000 clocks (240 us)",
+   "at": 36639
+  },
+  {
+   "zh": "主控读 VALUE，得到 4096",
+   "en": "Host reads VALUE: 4096",
+   "at": 36951
+  }
+ ],
+ "estimate": {
+  "cells": 361,
+  "synth_area_um2": 3862.5,
+  "area_um2": 5755.1,
+  "delay_ns": 1.795,
+  "max_mhz": 195.5
+ },
+ "proofs": 25,
+ "review": [
+  {
+   "quote": "Read a 13-bit Gray-code SSI encoder",
+   "met": "yes",
+   "where": "ssi, enc_clk, enc_data, regs",
+   "why": "SSI 主机 bits=13、code=gray，start 恒为 1 连续读取，结果换成二进制后接到 VALUE[12:0]。"
+  },
+  {
+   "quote": "at 250 kHz",
+   "met": "yes",
+   "where": "ssi.half=100, clk",
+   "why": "50 MHz 下高低各 100 拍，周期 200 拍即 4 µs，正好 250 kHz。"
+  },
+  {
+   "quote": "the host reads the latest value",
+   "met": "yes",
+   "where": "regs VALUE (addr 0), ssi.q",
+   "why": "每次读完更新 ssi.q，主控读地址 0 得到最近一次读数，演示结果与编码器位置一致。"
+  },
+  {
+   "quote": "over SPI mode 2",
+   "met": "yes",
+   "where": "spi, sclk, cs_n, mosi, miso",
+   "why": "SPI 从机参数 mode=2，引脚和寄存器总线连接正确。"
+  }
+ ],
+ "demands": [
+  {
+   "quote": "Read a 13-bit Gray-code SSI encoder",
+   "where": "ssi enc_clk enc_data"
+  },
+  {
+   "quote": "at 250 kHz",
+   "where": "ssi enc_clk"
+  },
+  {
+   "quote": "the host reads the latest value",
+   "where": "VALUE regs"
+  },
+  {
+   "quote": "over SPI mode 2",
+   "where": "spi sclk cs_n mosi miso"
+  }
+ ],
+ "outside": [],
+ "demo": [
+  {
+   "op": "encoder",
+   "block": "ssi",
+   "value": 1234
+  },
+  {
+   "op": "wait",
+   "clocks": 12000
+  },
+  {
+   "op": "read",
+   "reg": "VALUE",
+   "expect": 1234
+  },
+  {
+   "op": "encoder",
+   "block": "ssi",
+   "value": 8191
+  },
+  {
+   "op": "wait",
+   "clocks": 12000
+  },
+  {
+   "op": "read",
+   "reg": "VALUE",
+   "expect": 8191
+  },
+  {
+   "op": "encoder",
+   "block": "ssi",
+   "value": 4096
+  },
+  {
+   "op": "wait",
+   "clocks": 12000
+  },
+  {
+   "op": "read",
+   "reg": "VALUE",
+   "expect": 4096
+  }
+ ]
+}

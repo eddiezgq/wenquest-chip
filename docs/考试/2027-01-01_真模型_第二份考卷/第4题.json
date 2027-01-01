@@ -1,0 +1,777 @@
+{
+ "requirement": "正交编码器计数，1 倍频，16 位，每 5 毫秒从串口发一次，9600，奇校验",
+ "status": "ready",
+ "asks": [],
+ "cannot": [],
+ "problems": [],
+ "rounds": [
+  {
+   "answer": {
+    "name": "quad_uart_counter",
+    "title": {
+     "zh": "编码器计数串口上报芯片",
+     "en": "Encoder counter with UART report"
+    },
+    "purpose": {
+     "zh": "对正交编码器做 1 倍频 16 位加减计数，每 5 毫秒从串口发一帧：帧头 0xA5、计数高字节、低字节、校验和；9600 波特，奇校验，1 个停止位",
+     "en": "Counts a quadrature encoder (1x, 16-bit up/down) and sends a UART frame every 5 ms: header 0xA5, count high byte, low byte, checksum; 9600 baud, odd parity, 1 stop bit"
+    },
+    "clock_mhz": 50,
+    "pins": [
+     {
+      "name": "enc_a",
+      "dir": "in",
+      "zh": "编码器 A 相",
+      "en": "Encoder phase A"
+     },
+     {
+      "name": "enc_b",
+      "dir": "in",
+      "zh": "编码器 B 相",
+      "en": "Encoder phase B"
+     },
+     {
+      "name": "tx",
+      "dir": "out",
+      "from": "uart.tx",
+      "zh": "串口发送",
+      "en": "UART transmit"
+     }
+    ],
+    "blocks": [
+     {
+      "id": "rst",
+      "type": "clk_reset",
+      "params": {
+       "div": 250000
+      }
+     },
+     {
+      "id": "flt",
+      "type": "sync_filter",
+      "params": {
+       "ways": 2,
+       "len_bits": 4
+      },
+      "ports": {
+       "d": [
+        "enc_a",
+        "enc_b"
+       ],
+       "len": 5
+      }
+     },
+     {
+      "id": "quad",
+      "type": "quad_decode",
+      "params": {
+       "times": 1
+      },
+      "ports": {
+       "a": "flt.q[0]",
+       "b": "flt.q[1]",
+       "z": 0,
+       "settled": "flt.settled",
+       "en": 1,
+       "inv": 0,
+       "clear_on_index": 0
+      }
+     },
+     {
+      "id": "cnt",
+      "type": "counter",
+      "params": {
+       "bits": 16
+      },
+      "ports": {
+       "step": "quad.step",
+       "up": "quad.up",
+       "clear": "quad.clear",
+       "load": 0,
+       "din": 0,
+       "mark": 0
+      }
+     },
+     {
+      "id": "send",
+      "type": "byte_send",
+      "params": {
+       "bytes": 2
+      },
+      "ports": {
+       "load": "rst.tick",
+       "word": "cnt.q",
+       "full": "uart.tx_full"
+      }
+     },
+     {
+      "id": "uart",
+      "type": "uart",
+      "params": {
+       "parity": "odd"
+      },
+      "ports": {
+       "div": 5208,
+       "rx": 1,
+       "tx_data": "send.data",
+       "tx_we": "send.we",
+       "rx_re": 0
+      }
+     }
+    ],
+    "sources": [
+     {
+      "at": "clock",
+      "quote": "每 5 毫秒",
+      "how": "默认 50 MHz"
+     },
+     {
+      "at": "quad.times",
+      "quote": "1 倍频"
+     },
+     {
+      "at": "cnt.bits",
+      "quote": "16 位"
+     },
+     {
+      "at": "rst.div",
+      "quote": "每 5 毫秒",
+      "how": "clk*5e-3"
+     },
+     {
+      "at": "uart.div",
+      "quote": "9600",
+      "how": "clk/9600"
+     },
+     {
+      "at": "uart.parity",
+      "quote": "奇校验"
+     }
+    ],
+    "demands": [
+     {
+      "quote": "正交编码器计数",
+      "where": "enc_a enc_b flt quad cnt"
+     },
+     {
+      "quote": "1 倍频",
+      "where": "quad"
+     },
+     {
+      "quote": "16 位",
+      "where": "cnt send"
+     },
+     {
+      "quote": "每 5 毫秒从串口发一次",
+      "where": "rst send uart tx"
+     },
+     {
+      "quote": "9600",
+      "where": "uart"
+     },
+     {
+      "quote": "奇校验",
+      "where": "uart"
+     }
+    ],
+    "demo": [
+     {
+      "op": "set",
+      "pins": {
+       "enc_a": 0,
+       "enc_b": 0
+      }
+     },
+     {
+      "op": "wait",
+      "clocks": 100
+     },
+     {
+      "op": "turn",
+      "a": "enc_a",
+      "b": "enc_b",
+      "edges": 40,
+      "clocks": 50
+     },
+     {
+      "op": "wait",
+      "clocks": 490000
+     },
+     {
+      "op": "expect_bytes",
+      "block": "uart",
+      "bytes": [
+       165,
+       0,
+       10,
+       10
+      ]
+     },
+     {
+      "op": "turn",
+      "a": "enc_a",
+      "b": "enc_b",
+      "edges": -20,
+      "clocks": 50
+     },
+     {
+      "op": "wait",
+      "clocks": 250000
+     },
+     {
+      "op": "expect_bytes",
+      "block": "uart",
+      "bytes": [
+       165,
+       0,
+       5,
+       5
+      ]
+     }
+    ]
+   },
+   "status": "fix",
+   "problems": [
+    "clock = 50：按“默认 50 MHz”算出来是 算式写得不对"
+   ],
+   "review": null
+  },
+  {
+   "answer": {
+    "name": "quad_uart_counter",
+    "title": {
+     "zh": "编码器计数串口上报芯片",
+     "en": "Encoder counter with UART report"
+    },
+    "purpose": {
+     "zh": "对正交编码器做 1 倍频 16 位加减计数，每 5 毫秒从串口发一帧：帧头 0xA5、计数高字节、低字节、校验和；9600 波特，奇校验，1 个停止位",
+     "en": "Counts a quadrature encoder (1x, 16-bit up/down) and sends a UART frame every 5 ms: header 0xA5, count high byte, low byte, checksum; 9600 baud, odd parity, 1 stop bit"
+    },
+    "clock_mhz": 50,
+    "pins": [
+     {
+      "name": "enc_a",
+      "dir": "in",
+      "zh": "编码器 A 相",
+      "en": "Encoder phase A"
+     },
+     {
+      "name": "enc_b",
+      "dir": "in",
+      "zh": "编码器 B 相",
+      "en": "Encoder phase B"
+     },
+     {
+      "name": "tx",
+      "dir": "out",
+      "from": "uart.tx",
+      "zh": "串口发送",
+      "en": "UART transmit"
+     }
+    ],
+    "blocks": [
+     {
+      "id": "rst",
+      "type": "clk_reset",
+      "params": {
+       "div": 250000
+      }
+     },
+     {
+      "id": "flt",
+      "type": "sync_filter",
+      "params": {
+       "ways": 2,
+       "len_bits": 4
+      },
+      "ports": {
+       "d": [
+        "enc_a",
+        "enc_b"
+       ],
+       "len": 5
+      }
+     },
+     {
+      "id": "quad",
+      "type": "quad_decode",
+      "params": {
+       "times": 1
+      },
+      "ports": {
+       "a": "flt.q[0]",
+       "b": "flt.q[1]",
+       "z": 0,
+       "settled": "flt.settled",
+       "en": 1,
+       "inv": 0,
+       "clear_on_index": 0
+      }
+     },
+     {
+      "id": "cnt",
+      "type": "counter",
+      "params": {
+       "bits": 16
+      },
+      "ports": {
+       "step": "quad.step",
+       "up": "quad.up",
+       "clear": "quad.clear",
+       "load": 0,
+       "din": 0,
+       "mark": 0
+      }
+     },
+     {
+      "id": "send",
+      "type": "byte_send",
+      "params": {
+       "bytes": 2
+      },
+      "ports": {
+       "load": "rst.tick",
+       "word": "cnt.q",
+       "full": "uart.tx_full"
+      }
+     },
+     {
+      "id": "uart",
+      "type": "uart",
+      "params": {
+       "parity": "odd"
+      },
+      "ports": {
+       "div": 5208,
+       "rx": 1,
+       "tx_data": "send.data",
+       "tx_we": "send.we",
+       "rx_re": 0
+      }
+     }
+    ],
+    "sources": [
+     {
+      "at": "quad.times",
+      "quote": "1 倍频"
+     },
+     {
+      "at": "cnt.bits",
+      "quote": "16 位"
+     },
+     {
+      "at": "rst.div",
+      "quote": "每 5 毫秒",
+      "how": "clk*5e-3"
+     },
+     {
+      "at": "uart.div",
+      "quote": "9600",
+      "how": "clk/9600"
+     },
+     {
+      "at": "uart.parity",
+      "quote": "奇校验"
+     }
+    ],
+    "demands": [
+     {
+      "quote": "正交编码器计数",
+      "where": "enc_a enc_b flt quad cnt"
+     },
+     {
+      "quote": "1 倍频",
+      "where": "quad"
+     },
+     {
+      "quote": "16 位",
+      "where": "cnt send"
+     },
+     {
+      "quote": "每 5 毫秒从串口发一次",
+      "where": "rst send uart tx"
+     },
+     {
+      "quote": "9600",
+      "where": "uart"
+     },
+     {
+      "quote": "奇校验",
+      "where": "uart"
+     }
+    ],
+    "demo": [
+     {
+      "op": "set",
+      "pins": {
+       "enc_a": 0,
+       "enc_b": 0
+      }
+     },
+     {
+      "op": "wait",
+      "clocks": 100
+     },
+     {
+      "op": "turn",
+      "a": "enc_a",
+      "b": "enc_b",
+      "edges": 40,
+      "clocks": 50
+     },
+     {
+      "op": "wait",
+      "clocks": 490000
+     },
+     {
+      "op": "expect_bytes",
+      "block": "uart",
+      "bytes": [
+       165,
+       0,
+       10,
+       10
+      ]
+     },
+     {
+      "op": "turn",
+      "a": "enc_a",
+      "b": "enc_b",
+      "edges": -20,
+      "clocks": 50
+     },
+     {
+      "op": "wait",
+      "clocks": 250000
+     },
+     {
+      "op": "expect_bytes",
+      "block": "uart",
+      "bytes": [
+       165,
+       0,
+       5,
+       5
+      ]
+     }
+    ]
+   },
+   "status": "ok",
+   "problems": [],
+   "review": {
+    "rows": [
+     {
+      "quote": "正交编码器计数",
+      "met": "yes",
+      "where": "enc_a, enc_b, flt, quad, cnt",
+      "why": "A、B 相经同步滤波后做正交解码，按方向加减计数，演示中正转增加、反转减少。"
+     },
+     {
+      "quote": "1 倍频",
+      "met": "yes",
+      "where": "quad (times=1)",
+      "why": "解码设为 1 倍频，演示中 40 个边沿计 10，反转 20 个边沿减 5。"
+     },
+     {
+      "quote": "16 位",
+      "met": "yes",
+      "where": "cnt (bits=16), send (bytes=2)",
+      "why": "计数器为 16 位，分高、低两个字节完整发出。"
+     },
+     {
+      "quote": "每 5 毫秒从串口发一次",
+      "met": "yes",
+      "where": "rst (div=250000), send, uart, tx",
+      "why": "50 MHz 下每 250000 拍触发一次发送即 5 ms；一帧 4 字节共 44 位，约 4.58 ms，能在下次触发前发完。"
+     },
+     {
+      "quote": "9600",
+      "met": "yes",
+      "where": "uart (div=5208)",
+      "why": "50 MHz ÷ 5208 ≈ 9600.6 波特，误差可忽略。"
+     },
+     {
+      "quote": "奇校验",
+      "met": "yes",
+      "where": "uart (parity=odd)",
+      "why": "串口设为奇校验。"
+     }
+    ],
+    "purpose_ok": "yes"
+   }
+  }
+ ],
+ "by": "claude-sonnet-5-6",
+ "sources": [
+  {
+   "at": "clock",
+   "value": 50,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "时钟，MHz",
+    "en": "Clock, MHz"
+   }
+  },
+  {
+   "at": "rst.div",
+   "value": 250000,
+   "from": "worked",
+   "detail": "clk*5e-3（每 5 毫秒）",
+   "what": {
+    "zh": "复位与时钟节拍：几拍出一个节拍",
+    "en": "Reset and clock tick: Clocks per tick"
+   }
+  },
+  {
+   "at": "flt.len",
+   "value": 5,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "同步与滤波：滤波长度",
+    "en": "Synchroniser and glitch filter: Filter length"
+   }
+  },
+  {
+   "at": "quad.times",
+   "value": 1,
+   "from": "said",
+   "detail": "1 倍频",
+   "what": {
+    "zh": "正交解码：几倍频",
+    "en": "Quadrature decoder: Edges counted per cycle"
+   }
+  },
+  {
+   "at": "cnt.bits",
+   "value": 16,
+   "from": "said",
+   "detail": "16 位",
+   "what": {
+    "zh": "加减计数器：位数",
+    "en": "Up/down counter: Width"
+   }
+  },
+  {
+   "at": "cnt.at_end",
+   "value": "wrap",
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "加减计数器：到头以后：wrap 回绕，stop 停住",
+    "en": "Up/down counter: At the end: wrap around or stop"
+   }
+  },
+  {
+   "at": "send.head",
+   "value": 165,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "拆字节发送：帧头",
+    "en": "Byte sender: Header byte"
+   }
+  },
+  {
+   "at": "uart.parity",
+   "value": "odd",
+   "from": "said",
+   "detail": "奇校验",
+   "what": {
+    "zh": "串口：校验：none 无，even 偶，odd 奇",
+    "en": "UART: Parity"
+   }
+  },
+  {
+   "at": "uart.stops",
+   "value": 1,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "串口：停止位几个",
+    "en": "UART: Stop bits"
+   }
+  },
+  {
+   "at": "uart.div",
+   "value": 5208,
+   "from": "worked",
+   "detail": "clk/9600（9600）",
+   "what": {
+    "zh": "串口：一位占几拍",
+    "en": "UART: Clocks per bit"
+   }
+  }
+ ],
+ "told": [
+  {
+   "zh": "引脚 enc_a 变成 0、enc_b 变成 0",
+   "en": "Pin enc_a goes to 0, enc_b goes to 0",
+   "at": 16
+  },
+  {
+   "zh": "等 100 拍（2 微秒）",
+   "en": "Wait 100 clocks (2 us)",
+   "at": 116
+  },
+  {
+   "zh": "编码器正转 40 个边沿",
+   "en": "Encoder turns forward 40 edges",
+   "at": 2116
+  },
+  {
+   "zh": "等 490000 拍（9800 微秒）",
+   "en": "Wait 490000 clocks (9800 us)",
+   "at": 492116
+  },
+  {
+   "zh": "串口发出 A5 00 0A 0A",
+   "en": "Serial port sends A5 00 0A 0A",
+   "at": 492116
+  },
+  {
+   "zh": "编码器反转 20 个边沿",
+   "en": "Encoder turns back 20 edges",
+   "at": 493116
+  },
+  {
+   "zh": "等 250000 拍（5000 微秒）",
+   "en": "Wait 250000 clocks (5000 us)",
+   "at": 743116
+  },
+  {
+   "zh": "串口发出 A5 00 05 05",
+   "en": "Serial port sends A5 00 05 05",
+   "at": 743116
+  }
+ ],
+ "estimate": {
+  "cells": 722,
+  "synth_area_um2": 6955.4,
+  "area_um2": 10363.6,
+  "delay_ns": 2.404,
+  "max_mhz": 146.0
+ },
+ "proofs": 51,
+ "review": [
+  {
+   "quote": "正交编码器计数",
+   "met": "yes",
+   "where": "enc_a, enc_b, flt, quad, cnt",
+   "why": "A、B 相经同步滤波后做正交解码，按方向加减计数，演示中正转增加、反转减少。"
+  },
+  {
+   "quote": "1 倍频",
+   "met": "yes",
+   "where": "quad (times=1)",
+   "why": "解码设为 1 倍频，演示中 40 个边沿计 10，反转 20 个边沿减 5。"
+  },
+  {
+   "quote": "16 位",
+   "met": "yes",
+   "where": "cnt (bits=16), send (bytes=2)",
+   "why": "计数器为 16 位，分高、低两个字节完整发出。"
+  },
+  {
+   "quote": "每 5 毫秒从串口发一次",
+   "met": "yes",
+   "where": "rst (div=250000), send, uart, tx",
+   "why": "50 MHz 下每 250000 拍触发一次发送即 5 ms；一帧 4 字节共 44 位，约 4.58 ms，能在下次触发前发完。"
+  },
+  {
+   "quote": "9600",
+   "met": "yes",
+   "where": "uart (div=5208)",
+   "why": "50 MHz ÷ 5208 ≈ 9600.6 波特，误差可忽略。"
+  },
+  {
+   "quote": "奇校验",
+   "met": "yes",
+   "where": "uart (parity=odd)",
+   "why": "串口设为奇校验。"
+  }
+ ],
+ "demands": [
+  {
+   "quote": "正交编码器计数",
+   "where": "enc_a enc_b flt quad cnt"
+  },
+  {
+   "quote": "1 倍频",
+   "where": "quad"
+  },
+  {
+   "quote": "16 位",
+   "where": "cnt send"
+  },
+  {
+   "quote": "每 5 毫秒从串口发一次",
+   "where": "rst send uart tx"
+  },
+  {
+   "quote": "9600",
+   "where": "uart"
+  },
+  {
+   "quote": "奇校验",
+   "where": "uart"
+  }
+ ],
+ "outside": [],
+ "demo": [
+  {
+   "op": "set",
+   "pins": {
+    "enc_a": 0,
+    "enc_b": 0
+   }
+  },
+  {
+   "op": "wait",
+   "clocks": 100
+  },
+  {
+   "op": "turn",
+   "a": "enc_a",
+   "b": "enc_b",
+   "edges": 40,
+   "clocks": 50
+  },
+  {
+   "op": "wait",
+   "clocks": 490000
+  },
+  {
+   "op": "expect_bytes",
+   "block": "uart",
+   "bytes": [
+    165,
+    0,
+    10,
+    10
+   ]
+  },
+  {
+   "op": "turn",
+   "a": "enc_a",
+   "b": "enc_b",
+   "edges": -20,
+   "clocks": 50
+  },
+  {
+   "op": "wait",
+   "clocks": 250000
+  },
+  {
+   "op": "expect_bytes",
+   "block": "uart",
+   "bytes": [
+    165,
+    0,
+    5,
+    5
+   ]
+  }
+ ]
+}

@@ -1,0 +1,593 @@
+{
+ "requirement": "四路脉冲测周期，20 位，主控用 SPI 模式 1 读",
+ "status": "ready",
+ "asks": [],
+ "cannot": [],
+ "problems": [],
+ "rounds": [
+  {
+   "answer": {
+    "name": "quad_period_meter",
+    "title": {
+     "zh": "四路脉冲周期测量芯片",
+     "en": "Four-channel pulse period meter"
+    },
+    "purpose": {
+     "zh": "分别测 4 路脉冲相邻两个上升沿之间的时钟拍数（20 位，50 MHz 时钟下最长约 21 毫秒），主控用 SPI 模式 1 读。超过量程的那次不给数，寄存器保持旧值；脉冲停了，读到的仍是最后一次的周期。",
+     "en": "Measures the clock cycles between rising edges on each of four pulse inputs (20 bits, up to about 21 ms at 50 MHz); the host reads them over SPI mode 1. An over-range interval gives no result and the old value is kept; if pulses stop, the last period is still read."
+    },
+    "clock_mhz": 50,
+    "pins": [
+     {
+      "name": "sclk",
+      "dir": "in",
+      "zh": "SPI 时钟，要慢于 6.25 MHz",
+      "en": "SPI clock, below 6.25 MHz"
+     },
+     {
+      "name": "cs_n",
+      "dir": "in",
+      "zh": "SPI 片选，低有效",
+      "en": "SPI chip select, active low"
+     },
+     {
+      "name": "mosi",
+      "dir": "in",
+      "zh": "SPI 主机发、芯片收",
+      "en": "SPI data in"
+     },
+     {
+      "name": "miso",
+      "dir": "out",
+      "from": "spi.miso",
+      "zh": "SPI 芯片发、主机收",
+      "en": "SPI data out"
+     },
+     {
+      "name": "pulse0",
+      "dir": "in",
+      "zh": "第 0 路脉冲",
+      "en": "Pulse input 0"
+     },
+     {
+      "name": "pulse1",
+      "dir": "in",
+      "zh": "第 1 路脉冲",
+      "en": "Pulse input 1"
+     },
+     {
+      "name": "pulse2",
+      "dir": "in",
+      "zh": "第 2 路脉冲",
+      "en": "Pulse input 2"
+     },
+     {
+      "name": "pulse3",
+      "dir": "in",
+      "zh": "第 3 路脉冲",
+      "en": "Pulse input 3"
+     }
+    ],
+    "registers": [
+     {
+      "addr": 0,
+      "name": "PERIOD0",
+      "access": "ro",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "19:0",
+        "name": "value",
+        "zh": "第 0 路周期，时钟拍数",
+        "en": "Channel 0 period in clocks"
+       }
+      ]
+     },
+     {
+      "addr": 1,
+      "name": "PERIOD1",
+      "access": "ro",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "19:0",
+        "name": "value",
+        "zh": "第 1 路周期，时钟拍数",
+        "en": "Channel 1 period in clocks"
+       }
+      ]
+     },
+     {
+      "addr": 2,
+      "name": "PERIOD2",
+      "access": "ro",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "19:0",
+        "name": "value",
+        "zh": "第 2 路周期，时钟拍数",
+        "en": "Channel 2 period in clocks"
+       }
+      ]
+     },
+     {
+      "addr": 3,
+      "name": "PERIOD3",
+      "access": "ro",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "19:0",
+        "name": "value",
+        "zh": "第 3 路周期，时钟拍数",
+        "en": "Channel 3 period in clocks"
+       }
+      ]
+     }
+    ],
+    "blocks": [
+     {
+      "id": "rst",
+      "type": "clk_reset",
+      "params": {
+       "div": 1
+      }
+     },
+     {
+      "id": "spi",
+      "type": "spi_slave",
+      "params": {
+       "mode": 1,
+       "data_bits": 32
+      },
+      "ports": {
+       "sclk": "sclk",
+       "cs_n": "cs_n",
+       "mosi": "mosi",
+       "rdata": "regs.rdata"
+      }
+     },
+     {
+      "id": "flt",
+      "type": "sync_filter",
+      "params": {
+       "ways": 4,
+       "len_bits": 4
+      },
+      "ports": {
+       "d": [
+        "pulse0",
+        "pulse1",
+        "pulse2",
+        "pulse3"
+       ],
+       "len": 5
+      }
+     },
+     {
+      "id": "cap0",
+      "type": "capture",
+      "params": {
+       "bits": 20
+      },
+      "ports": {
+       "sig": "flt.q[0]",
+       "en": 1
+      }
+     },
+     {
+      "id": "cap1",
+      "type": "capture",
+      "params": {
+       "bits": 20
+      },
+      "ports": {
+       "sig": "flt.q[1]",
+       "en": 1
+      }
+     },
+     {
+      "id": "cap2",
+      "type": "capture",
+      "params": {
+       "bits": 20
+      },
+      "ports": {
+       "sig": "flt.q[2]",
+       "en": 1
+      }
+     },
+     {
+      "id": "cap3",
+      "type": "capture",
+      "params": {
+       "bits": 20
+      },
+      "ports": {
+       "sig": "flt.q[3]",
+       "en": 1
+      }
+     },
+     {
+      "id": "regs",
+      "type": "regfile",
+      "params": {
+       "data_bits": 32
+      },
+      "ports": {
+       "raddr": "spi.raddr",
+       "we": "spi.we",
+       "waddr": "spi.waddr",
+       "wdata": "spi.wdata",
+       "period0_value": "cap0.period",
+       "period1_value": "cap1.period",
+       "period2_value": "cap2.period",
+       "period3_value": "cap3.period"
+      }
+     }
+    ],
+    "sources": [
+     {
+      "at": "spi.mode",
+      "quote": "SPI 模式 1"
+     },
+     {
+      "at": "cap0.bits",
+      "quote": "20 位"
+     },
+     {
+      "at": "cap1.bits",
+      "quote": "20 位"
+     },
+     {
+      "at": "cap2.bits",
+      "quote": "20 位"
+     },
+     {
+      "at": "cap3.bits",
+      "quote": "20 位"
+     }
+    ],
+    "demands": [
+     {
+      "quote": "四路脉冲测周期",
+      "where": "pulse0 pulse1 pulse2 pulse3 flt cap0 cap1 cap2 cap3"
+     },
+     {
+      "quote": "20 位",
+      "where": "cap0 cap1 cap2 cap3 PERIOD0 PERIOD1 PERIOD2 PERIOD3"
+     },
+     {
+      "quote": "主控用 SPI 模式 1 读",
+      "where": "spi regs sclk cs_n mosi miso"
+     }
+    ],
+    "demo": [
+     {
+      "op": "wait",
+      "clocks": 20
+     },
+     {
+      "op": "read",
+      "reg": "PERIOD0",
+      "expect": 0
+     },
+     {
+      "op": "pulses",
+      "pin": "pulse0",
+      "count": 3,
+      "high": 50,
+      "low": 50
+     },
+     {
+      "op": "pulses",
+      "pin": "pulse1",
+      "count": 3,
+      "high": 100,
+      "low": 100
+     },
+     {
+      "op": "pulses",
+      "pin": "pulse2",
+      "count": 3,
+      "high": 150,
+      "low": 150
+     },
+     {
+      "op": "pulses",
+      "pin": "pulse3",
+      "count": 3,
+      "high": 200,
+      "low": 200
+     },
+     {
+      "op": "wait",
+      "clocks": 50
+     },
+     {
+      "op": "read",
+      "reg": "PERIOD0",
+      "expect": 100
+     },
+     {
+      "op": "read",
+      "reg": "PERIOD1",
+      "expect": 200
+     },
+     {
+      "op": "read",
+      "reg": "PERIOD2",
+      "expect": 300
+     },
+     {
+      "op": "read",
+      "reg": "PERIOD3",
+      "expect": 400
+     }
+    ]
+   },
+   "status": "ok",
+   "problems": [],
+   "review": {
+    "rows": [
+     {
+      "quote": "四路脉冲测周期",
+      "met": "yes",
+      "where": "pulse0~pulse3、flt、cap0~cap3、PERIOD0~PERIOD3",
+      "why": "四路脉冲经同步滤波后分别接到四个捕获块，量相邻上升沿间隔并送到各自寄存器；演示读回 100、200、300、400，与输入周期一致。"
+     },
+     {
+      "quote": "20 位",
+      "met": "yes",
+      "where": "cap0~cap3（bits=20）、PERIOD0~PERIOD3 的 19:0",
+      "why": "捕获计时器和周期字段都是 20 位。"
+     },
+     {
+      "quote": "主控用 SPI 模式 1 读",
+      "met": "yes",
+      "where": "spi（mode=1）、sclk/cs_n/mosi/miso、regs",
+      "why": "SPI 从机设为模式 1，读地址和读数据与寄存器表相连，主控可读四个周期值。"
+     }
+    ],
+    "purpose_ok": "yes"
+   }
+  }
+ ],
+ "by": "claude-sonnet-5-6",
+ "sources": [
+  {
+   "at": "clock",
+   "value": 50,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "时钟，MHz",
+    "en": "Clock, MHz"
+   }
+  },
+  {
+   "at": "spi.mode",
+   "value": 1,
+   "from": "said",
+   "detail": "SPI 模式 1",
+   "what": {
+    "zh": "SPI 从机：SPI 模式 0–3",
+    "en": "SPI slave: SPI mode 0-3"
+   }
+  },
+  {
+   "at": "flt.len",
+   "value": 5,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "同步与滤波：滤波长度",
+    "en": "Synchroniser and glitch filter: Filter length"
+   }
+  },
+  {
+   "at": "cap0.bits",
+   "value": 20,
+   "from": "said",
+   "detail": "20 位",
+   "what": {
+    "zh": "捕获与测频：计时器位数",
+    "en": "Period capture: Timer width"
+   }
+  },
+  {
+   "at": "cap1.bits",
+   "value": 20,
+   "from": "said",
+   "detail": "20 位",
+   "what": {
+    "zh": "捕获与测频：计时器位数",
+    "en": "Period capture: Timer width"
+   }
+  },
+  {
+   "at": "cap2.bits",
+   "value": 20,
+   "from": "said",
+   "detail": "20 位",
+   "what": {
+    "zh": "捕获与测频：计时器位数",
+    "en": "Period capture: Timer width"
+   }
+  },
+  {
+   "at": "cap3.bits",
+   "value": 20,
+   "from": "said",
+   "detail": "20 位",
+   "what": {
+    "zh": "捕获与测频：计时器位数",
+    "en": "Period capture: Timer width"
+   }
+  }
+ ],
+ "told": [
+  {
+   "zh": "等 20 拍（0.4 微秒）",
+   "en": "Wait 20 clocks (0.4 us)",
+   "at": 35
+  },
+  {
+   "zh": "主控读 PERIOD0，得到 0",
+   "en": "Host reads PERIOD0: 0",
+   "at": 539
+  },
+  {
+   "zh": "pulse0 来 3 个脉冲，周期 100 拍",
+   "en": "pulse0 gets 3 pulses, 100 clocks apart",
+   "at": 839
+  },
+  {
+   "zh": "pulse1 来 3 个脉冲，周期 200 拍",
+   "en": "pulse1 gets 3 pulses, 200 clocks apart",
+   "at": 1439
+  },
+  {
+   "zh": "pulse2 来 3 个脉冲，周期 300 拍",
+   "en": "pulse2 gets 3 pulses, 300 clocks apart",
+   "at": 2339
+  },
+  {
+   "zh": "pulse3 来 3 个脉冲，周期 400 拍",
+   "en": "pulse3 gets 3 pulses, 400 clocks apart",
+   "at": 3539
+  },
+  {
+   "zh": "等 50 拍（1 微秒）",
+   "en": "Wait 50 clocks (1 us)",
+   "at": 3589
+  },
+  {
+   "zh": "主控读 PERIOD0，得到 100",
+   "en": "Host reads PERIOD0: 100",
+   "at": 4093
+  },
+  {
+   "zh": "主控读 PERIOD1，得到 200",
+   "en": "Host reads PERIOD1: 200",
+   "at": 4597
+  },
+  {
+   "zh": "主控读 PERIOD2，得到 300",
+   "en": "Host reads PERIOD2: 300",
+   "at": 5101
+  },
+  {
+   "zh": "主控读 PERIOD3，得到 400",
+   "en": "Host reads PERIOD3: 400",
+   "at": 5605
+  }
+ ],
+ "estimate": {
+  "cells": 959,
+  "synth_area_um2": 10762.8,
+  "area_um2": 16036.6,
+  "delay_ns": 2.549,
+  "max_mhz": 137.6
+ },
+ "proofs": 48,
+ "review": [
+  {
+   "quote": "四路脉冲测周期",
+   "met": "yes",
+   "where": "pulse0~pulse3、flt、cap0~cap3、PERIOD0~PERIOD3",
+   "why": "四路脉冲经同步滤波后分别接到四个捕获块，量相邻上升沿间隔并送到各自寄存器；演示读回 100、200、300、400，与输入周期一致。"
+  },
+  {
+   "quote": "20 位",
+   "met": "yes",
+   "where": "cap0~cap3（bits=20）、PERIOD0~PERIOD3 的 19:0",
+   "why": "捕获计时器和周期字段都是 20 位。"
+  },
+  {
+   "quote": "主控用 SPI 模式 1 读",
+   "met": "yes",
+   "where": "spi（mode=1）、sclk/cs_n/mosi/miso、regs",
+   "why": "SPI 从机设为模式 1，读地址和读数据与寄存器表相连，主控可读四个周期值。"
+  }
+ ],
+ "demands": [
+  {
+   "quote": "四路脉冲测周期",
+   "where": "pulse0 pulse1 pulse2 pulse3 flt cap0 cap1 cap2 cap3"
+  },
+  {
+   "quote": "20 位",
+   "where": "cap0 cap1 cap2 cap3 PERIOD0 PERIOD1 PERIOD2 PERIOD3"
+  },
+  {
+   "quote": "主控用 SPI 模式 1 读",
+   "where": "spi regs sclk cs_n mosi miso"
+  }
+ ],
+ "outside": [],
+ "demo": [
+  {
+   "op": "wait",
+   "clocks": 20
+  },
+  {
+   "op": "read",
+   "reg": "PERIOD0",
+   "expect": 0
+  },
+  {
+   "op": "pulses",
+   "pin": "pulse0",
+   "count": 3,
+   "high": 50,
+   "low": 50
+  },
+  {
+   "op": "pulses",
+   "pin": "pulse1",
+   "count": 3,
+   "high": 100,
+   "low": 100
+  },
+  {
+   "op": "pulses",
+   "pin": "pulse2",
+   "count": 3,
+   "high": 150,
+   "low": 150
+  },
+  {
+   "op": "pulses",
+   "pin": "pulse3",
+   "count": 3,
+   "high": 200,
+   "low": 200
+  },
+  {
+   "op": "wait",
+   "clocks": 50
+  },
+  {
+   "op": "read",
+   "reg": "PERIOD0",
+   "expect": 100
+  },
+  {
+   "op": "read",
+   "reg": "PERIOD1",
+   "expect": 200
+  },
+  {
+   "op": "read",
+   "reg": "PERIOD2",
+   "expect": 300
+  },
+  {
+   "op": "read",
+   "reg": "PERIOD3",
+   "expect": 400
+  }
+ ]
+}

@@ -1,0 +1,842 @@
+{
+ "requirement": "双路互补 PWM，9 位分辨率，死区可设，两个故障输入哪个来都封锁，主控用 I²C 清除，地址 0x31",
+ "status": "ready",
+ "asks": [],
+ "cannot": [],
+ "problems": [],
+ "rounds": [
+  {
+   "answer": {
+    "name": "dual_pwm_fault_i2c",
+    "title": {
+     "zh": "双路互补 PWM 芯片",
+     "en": "Dual complementary PWM"
+    },
+    "purpose": {
+     "zh": "两对中心对齐的互补 PWM，9 位分辨率，占空比、周期、死区由主控经 I²C（地址 0x31）设定；两个故障输入任一有效就关断全部输出，并一直关着，直到故障消失且主控写清除",
+     "en": "Two pairs of center-aligned complementary PWM with 9-bit resolution; duty, period and dead time are set over I²C (address 0x31). Either fault input shuts off all outputs, which stay off until the fault is gone and the host clears it"
+    },
+    "clock_mhz": 50,
+    "pins": [
+     {
+      "name": "scl",
+      "dir": "in",
+      "zh": "I²C 时钟线",
+      "en": "I²C clock"
+     },
+     {
+      "name": "sda",
+      "dir": "in",
+      "zh": "I²C 数据线输入",
+      "en": "I²C data in"
+     },
+     {
+      "name": "sda_low",
+      "dir": "out",
+      "from": "i2c.sda_low",
+      "zh": "1：经外接开漏管把数据线拉低",
+      "en": "1: pull SDA low through an external open-drain transistor"
+     },
+     {
+      "name": "fault0",
+      "dir": "in",
+      "zh": "故障输入 0，高有效",
+      "en": "Fault input 0, active high"
+     },
+     {
+      "name": "fault1",
+      "dir": "in",
+      "zh": "故障输入 1，高有效",
+      "en": "Fault input 1, active high"
+     },
+     {
+      "name": "pwm_h0",
+      "dir": "out",
+      "from": "lock.q[0]",
+      "zh": "第 0 对上管",
+      "en": "Pair 0 high side"
+     },
+     {
+      "name": "pwm_h1",
+      "dir": "out",
+      "from": "lock.q[1]",
+      "zh": "第 1 对上管",
+      "en": "Pair 1 high side"
+     },
+     {
+      "name": "pwm_l0",
+      "dir": "out",
+      "from": "lock.q[2]",
+      "zh": "第 0 对下管",
+      "en": "Pair 0 low side"
+     },
+     {
+      "name": "pwm_l1",
+      "dir": "out",
+      "from": "lock.q[3]",
+      "zh": "第 1 对下管",
+      "en": "Pair 1 low side"
+     }
+    ],
+    "registers": [
+     {
+      "addr": 0,
+      "name": "CTRL",
+      "access": "rw",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "0",
+        "name": "en",
+        "zh": "PWM 使能",
+        "en": "PWM enable"
+       }
+      ]
+     },
+     {
+      "addr": 1,
+      "name": "TOP",
+      "access": "rw",
+      "reset": 511,
+      "fields": [
+       {
+        "bits": "8:0",
+        "name": "value",
+        "zh": "计数最大值，周期是它的 2 倍拍",
+        "en": "Counter top; period is twice this in clocks"
+       }
+      ]
+     },
+     {
+      "addr": 2,
+      "name": "DEAD",
+      "access": "rw",
+      "reset": 50,
+      "fields": [
+       {
+        "bits": "7:0",
+        "name": "value",
+        "zh": "死区，几拍",
+        "en": "Dead time in clocks"
+       }
+      ]
+     },
+     {
+      "addr": 3,
+      "name": "DUTY0",
+      "access": "rw",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "8:0",
+        "name": "value",
+        "zh": "第 0 对占空比",
+        "en": "Pair 0 duty"
+       }
+      ]
+     },
+     {
+      "addr": 4,
+      "name": "DUTY1",
+      "access": "rw",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "8:0",
+        "name": "value",
+        "zh": "第 1 对占空比",
+        "en": "Pair 1 duty"
+       }
+      ]
+     },
+     {
+      "addr": 5,
+      "name": "FAULT",
+      "access": "ro",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "0",
+        "name": "tripped",
+        "zh": "已封锁",
+        "en": "Outputs locked off"
+       },
+       {
+        "bits": "2:1",
+        "name": "which",
+        "zh": "是哪一路故障",
+        "en": "Which fault input"
+       },
+       {
+        "bits": "8",
+        "name": "clear",
+        "access": "pulse",
+        "zh": "写 1 清除封锁",
+        "en": "Write 1 to clear the lock"
+       }
+      ]
+     }
+    ],
+    "blocks": [
+     {
+      "id": "rst",
+      "type": "clk_reset",
+      "params": {
+       "div": 1
+      }
+     },
+     {
+      "id": "i2c",
+      "type": "i2c_slave",
+      "params": {
+       "address": 49,
+       "data_bits": 16
+      },
+      "ports": {
+       "scl": "scl",
+       "sda": "sda",
+       "rdata": "regs.rdata"
+      }
+     },
+     {
+      "id": "pwm",
+      "type": "pwm_center",
+      "params": {
+       "pairs": 2,
+       "bits": 9
+      },
+      "ports": {
+       "en": "regs.ctrl_en",
+       "kill": "lock.tripped",
+       "top": "regs.top_value",
+       "dead": "regs.dead_value",
+       "duty": [
+        "regs.duty0_value",
+        "regs.duty1_value"
+       ]
+      }
+     },
+     {
+      "id": "lock",
+      "type": "fault_lock",
+      "params": {
+       "ways": 2,
+       "len_bits": 4,
+       "outs": 4
+      },
+      "ports": {
+       "fault": [
+        "fault0",
+        "fault1"
+       ],
+       "len": 5,
+       "clear": "regs.fault_clear",
+       "d": [
+        "pwm.hi",
+        "pwm.lo"
+       ]
+      }
+     },
+     {
+      "id": "regs",
+      "type": "regfile",
+      "params": {
+       "data_bits": 16
+      },
+      "ports": {
+       "raddr": "i2c.raddr",
+       "we": "i2c.we",
+       "waddr": "i2c.waddr",
+       "wdata": "i2c.wdata",
+       "fault_tripped": "lock.tripped",
+       "fault_which": "lock.which"
+      }
+     }
+    ],
+    "sources": [
+     {
+      "at": "pwm.bits",
+      "quote": "9 位分辨率"
+     },
+     {
+      "at": "pwm.pairs",
+      "quote": "双路互补 PWM"
+     },
+     {
+      "at": "i2c.address",
+      "quote": "地址 0x31"
+     }
+    ],
+    "demands": [
+     {
+      "quote": "双路互补 PWM",
+      "where": "pwm pwm_h0 pwm_l0 pwm_h1 pwm_l1 DUTY0 DUTY1"
+     },
+     {
+      "quote": "9 位分辨率",
+      "where": "pwm TOP DUTY0 DUTY1"
+     },
+     {
+      "quote": "死区可设",
+      "where": "DEAD pwm"
+     },
+     {
+      "quote": "两个故障输入哪个来都封锁",
+      "where": "fault0 fault1 lock FAULT"
+     },
+     {
+      "quote": "主控用 I²C 清除",
+      "where": "i2c FAULT"
+     },
+     {
+      "quote": "地址 0x31",
+      "where": "i2c"
+     }
+    ],
+    "demo": [
+     {
+      "op": "write",
+      "reg": "TOP",
+      "value": 100
+     },
+     {
+      "op": "write",
+      "reg": "DEAD",
+      "value": 5
+     },
+     {
+      "op": "write",
+      "reg": "DUTY0",
+      "value": 0
+     },
+     {
+      "op": "write",
+      "reg": "DUTY1",
+      "value": 511
+     },
+     {
+      "op": "write",
+      "reg": "CTRL",
+      "value": 1
+     },
+     {
+      "op": "wait",
+      "clocks": 3000
+     },
+     {
+      "op": "expect_pins",
+      "pins": {
+       "pwm_h0": 0,
+       "pwm_l0": 1,
+       "pwm_h1": 1,
+       "pwm_l1": 0
+      }
+     },
+     {
+      "op": "set",
+      "pins": {
+       "fault0": 1
+      }
+     },
+     {
+      "op": "wait",
+      "clocks": 30
+     },
+     {
+      "op": "expect_pins",
+      "pins": {
+       "pwm_h0": 0,
+       "pwm_l0": 0,
+       "pwm_h1": 0,
+       "pwm_l1": 0
+      }
+     },
+     {
+      "op": "read",
+      "reg": "FAULT",
+      "expect": 3
+     },
+     {
+      "op": "set",
+      "pins": {
+       "fault0": 0
+      }
+     },
+     {
+      "op": "wait",
+      "clocks": 30
+     },
+     {
+      "op": "expect_pins",
+      "pins": {
+       "pwm_l0": 0,
+       "pwm_h1": 0
+      }
+     },
+     {
+      "op": "write",
+      "reg": "FAULT",
+      "value": 256
+     },
+     {
+      "op": "wait",
+      "clocks": 600
+     },
+     {
+      "op": "read",
+      "reg": "FAULT",
+      "expect": 0
+     },
+     {
+      "op": "expect_pins",
+      "pins": {
+       "pwm_l0": 1,
+       "pwm_h1": 1
+      }
+     },
+     {
+      "op": "set",
+      "pins": {
+       "fault1": 1
+      }
+     },
+     {
+      "op": "wait",
+      "clocks": 30
+     },
+     {
+      "op": "expect_pins",
+      "pins": {
+       "pwm_h0": 0,
+       "pwm_l0": 0,
+       "pwm_h1": 0,
+       "pwm_l1": 0
+      }
+     },
+     {
+      "op": "read",
+      "reg": "FAULT",
+      "expect": 5
+     }
+    ]
+   },
+   "status": "ok",
+   "problems": [],
+   "review": {
+    "rows": [
+     {
+      "quote": "双路互补 PWM",
+      "met": "yes",
+      "where": "pwm、lock、pwm_h0/pwm_l0、pwm_h1/pwm_l1",
+      "why": "pwm 配置为 2 对互补输出，经 lock 后按 hi0、hi1、lo0、lo1 的顺序接到对应引脚，接线正确。"
+     },
+     {
+      "quote": "9 位分辨率",
+      "met": "yes",
+      "where": "pwm(bits=9)、TOP、DUTY0、DUTY1",
+      "why": "计数器和占空比都是 9 位，TOP 复位值为 511。"
+     },
+     {
+      "quote": "死区可设",
+      "met": "yes",
+      "where": "DEAD(0x02)、pwm.dead",
+      "why": "主控可写 8 位死区拍数，并接到 pwm.dead。"
+     },
+     {
+      "quote": "两个故障输入哪个来都封锁",
+      "met": "yes",
+      "where": "fault0、fault1、lock",
+      "why": "两路故障任一通过同步和 6 拍滤波后，四路输出全部关断并保持；演示中两路都验证过。"
+     },
+     {
+      "quote": "主控用 I²C 清除",
+      "met": "yes",
+      "where": "FAULT(0x05) bit8、regs.fault_clear、lock.clear",
+      "why": "主控向 FAULT 写 256 产生清除脉冲，故障消失后即解除封锁。"
+     },
+     {
+      "quote": "地址 0x31",
+      "met": "yes",
+      "where": "i2c(address=49)",
+      "why": "十进制 49 即 0x31。"
+     }
+    ],
+    "purpose_ok": "yes"
+   }
+  }
+ ],
+ "by": "claude-sonnet-5-6",
+ "sources": [
+  {
+   "at": "clock",
+   "value": 50,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "时钟，MHz",
+    "en": "Clock, MHz"
+   }
+  },
+  {
+   "at": "i2c.address",
+   "value": 49,
+   "from": "said",
+   "detail": "地址 0x31",
+   "what": {
+    "zh": "I²C 从机：7 位从机地址",
+    "en": "I2C slave: 7-bit slave address"
+   }
+  },
+  {
+   "at": "pwm.bits",
+   "value": 9,
+   "from": "said",
+   "detail": "9 位分辨率",
+   "what": {
+    "zh": "中心对齐 PWM：分辨率位数",
+    "en": "Centre-aligned PWM: Resolution in bits"
+   }
+  },
+  {
+   "at": "lock.len",
+   "value": 5,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "故障封锁：滤波长度",
+    "en": "Fault lockout: Filter length"
+   }
+  },
+  {
+   "at": "top_value",
+   "value": 511,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "TOP 计数最大值，周期是它的 2 倍拍，复位以后的值",
+    "en": "TOP Counter top; period is twice this in clocks, value after reset"
+   }
+  },
+  {
+   "at": "dead_value",
+   "value": 50,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "DEAD 死区，几拍，复位以后的值",
+    "en": "DEAD Dead time in clocks, value after reset"
+   }
+  }
+ ],
+ "told": [
+  {
+   "zh": "主控把 TOP 写成 100",
+   "en": "Host writes 100 to TOP",
+   "at": 489
+  },
+  {
+   "zh": "主控把 DEAD 写成 5",
+   "en": "Host writes 5 to DEAD",
+   "at": 963
+  },
+  {
+   "zh": "主控把 DUTY0 写成 0",
+   "en": "Host writes 0 to DUTY0",
+   "at": 1437
+  },
+  {
+   "zh": "主控把 DUTY1 写成 511",
+   "en": "Host writes 511 to DUTY1",
+   "at": 1911
+  },
+  {
+   "zh": "主控把 CTRL 写成 1",
+   "en": "Host writes 1 to CTRL",
+   "at": 2385
+  },
+  {
+   "zh": "等 3000 拍（60 微秒）",
+   "en": "Wait 3000 clocks (60 us)",
+   "at": 5385
+  },
+  {
+   "zh": "这时 pwm_h0 是 0、pwm_l0 是 1、pwm_h1 是 1、pwm_l1 是 0",
+   "en": "Now pwm_h0 is 0, pwm_l0 is 1, pwm_h1 is 1, pwm_l1 is 0",
+   "at": 5385
+  },
+  {
+   "zh": "引脚 fault0 变成 1",
+   "en": "Pin fault0 goes to 1",
+   "at": 5386
+  },
+  {
+   "zh": "等 30 拍（0.6 微秒）",
+   "en": "Wait 30 clocks (0.6 us)",
+   "at": 5416
+  },
+  {
+   "zh": "这时 pwm_h0 是 0、pwm_l0 是 0、pwm_h1 是 0、pwm_l1 是 0",
+   "en": "Now pwm_h0 is 0, pwm_l0 is 0, pwm_h1 is 0, pwm_l1 is 0",
+   "at": 5416
+  },
+  {
+   "zh": "主控读 FAULT，得到 3",
+   "en": "Host reads FAULT: 3",
+   "at": 6016
+  },
+  {
+   "zh": "引脚 fault0 变成 0",
+   "en": "Pin fault0 goes to 0",
+   "at": 6017
+  },
+  {
+   "zh": "等 30 拍（0.6 微秒）",
+   "en": "Wait 30 clocks (0.6 us)",
+   "at": 6047
+  },
+  {
+   "zh": "这时 pwm_l0 是 0、pwm_h1 是 0",
+   "en": "Now pwm_l0 is 0, pwm_h1 is 0",
+   "at": 6047
+  },
+  {
+   "zh": "主控把 FAULT 写成 256",
+   "en": "Host writes 256 to FAULT",
+   "at": 6521
+  },
+  {
+   "zh": "等 600 拍（12 微秒）",
+   "en": "Wait 600 clocks (12 us)",
+   "at": 7121
+  },
+  {
+   "zh": "主控读 FAULT，得到 0",
+   "en": "Host reads FAULT: 0",
+   "at": 7721
+  },
+  {
+   "zh": "这时 pwm_l0 是 1、pwm_h1 是 1",
+   "en": "Now pwm_l0 is 1, pwm_h1 is 1",
+   "at": 7721
+  },
+  {
+   "zh": "引脚 fault1 变成 1",
+   "en": "Pin fault1 goes to 1",
+   "at": 7722
+  },
+  {
+   "zh": "等 30 拍（0.6 微秒）",
+   "en": "Wait 30 clocks (0.6 us)",
+   "at": 7752
+  },
+  {
+   "zh": "这时 pwm_h0 是 0、pwm_l0 是 0、pwm_h1 是 0、pwm_l1 是 0",
+   "en": "Now pwm_h0 is 0, pwm_l0 is 0, pwm_h1 is 0, pwm_l1 is 0",
+   "at": 7752
+  },
+  {
+   "zh": "主控读 FAULT，得到 5",
+   "en": "Host reads FAULT: 5",
+   "at": 8352
+  }
+ ],
+ "estimate": {
+  "cells": 836,
+  "synth_area_um2": 7912.6,
+  "area_um2": 11789.8,
+  "delay_ns": 2.985,
+  "max_mhz": 117.5
+ },
+ "proofs": 47,
+ "review": [
+  {
+   "quote": "双路互补 PWM",
+   "met": "yes",
+   "where": "pwm、lock、pwm_h0/pwm_l0、pwm_h1/pwm_l1",
+   "why": "pwm 配置为 2 对互补输出，经 lock 后按 hi0、hi1、lo0、lo1 的顺序接到对应引脚，接线正确。"
+  },
+  {
+   "quote": "9 位分辨率",
+   "met": "yes",
+   "where": "pwm(bits=9)、TOP、DUTY0、DUTY1",
+   "why": "计数器和占空比都是 9 位，TOP 复位值为 511。"
+  },
+  {
+   "quote": "死区可设",
+   "met": "yes",
+   "where": "DEAD(0x02)、pwm.dead",
+   "why": "主控可写 8 位死区拍数，并接到 pwm.dead。"
+  },
+  {
+   "quote": "两个故障输入哪个来都封锁",
+   "met": "yes",
+   "where": "fault0、fault1、lock",
+   "why": "两路故障任一通过同步和 6 拍滤波后，四路输出全部关断并保持；演示中两路都验证过。"
+  },
+  {
+   "quote": "主控用 I²C 清除",
+   "met": "yes",
+   "where": "FAULT(0x05) bit8、regs.fault_clear、lock.clear",
+   "why": "主控向 FAULT 写 256 产生清除脉冲，故障消失后即解除封锁。"
+  },
+  {
+   "quote": "地址 0x31",
+   "met": "yes",
+   "where": "i2c(address=49)",
+   "why": "十进制 49 即 0x31。"
+  }
+ ],
+ "demands": [
+  {
+   "quote": "双路互补 PWM",
+   "where": "pwm pwm_h0 pwm_l0 pwm_h1 pwm_l1 DUTY0 DUTY1"
+  },
+  {
+   "quote": "9 位分辨率",
+   "where": "pwm TOP DUTY0 DUTY1"
+  },
+  {
+   "quote": "死区可设",
+   "where": "DEAD pwm"
+  },
+  {
+   "quote": "两个故障输入哪个来都封锁",
+   "where": "fault0 fault1 lock FAULT"
+  },
+  {
+   "quote": "主控用 I²C 清除",
+   "where": "i2c FAULT"
+  },
+  {
+   "quote": "地址 0x31",
+   "where": "i2c"
+  }
+ ],
+ "outside": [],
+ "demo": [
+  {
+   "op": "write",
+   "reg": "TOP",
+   "value": 100
+  },
+  {
+   "op": "write",
+   "reg": "DEAD",
+   "value": 5
+  },
+  {
+   "op": "write",
+   "reg": "DUTY0",
+   "value": 0
+  },
+  {
+   "op": "write",
+   "reg": "DUTY1",
+   "value": 511
+  },
+  {
+   "op": "write",
+   "reg": "CTRL",
+   "value": 1
+  },
+  {
+   "op": "wait",
+   "clocks": 3000
+  },
+  {
+   "op": "expect_pins",
+   "pins": {
+    "pwm_h0": 0,
+    "pwm_l0": 1,
+    "pwm_h1": 1,
+    "pwm_l1": 0
+   }
+  },
+  {
+   "op": "set",
+   "pins": {
+    "fault0": 1
+   }
+  },
+  {
+   "op": "wait",
+   "clocks": 30
+  },
+  {
+   "op": "expect_pins",
+   "pins": {
+    "pwm_h0": 0,
+    "pwm_l0": 0,
+    "pwm_h1": 0,
+    "pwm_l1": 0
+   }
+  },
+  {
+   "op": "read",
+   "reg": "FAULT",
+   "expect": 3
+  },
+  {
+   "op": "set",
+   "pins": {
+    "fault0": 0
+   }
+  },
+  {
+   "op": "wait",
+   "clocks": 30
+  },
+  {
+   "op": "expect_pins",
+   "pins": {
+    "pwm_l0": 0,
+    "pwm_h1": 0
+   }
+  },
+  {
+   "op": "write",
+   "reg": "FAULT",
+   "value": 256
+  },
+  {
+   "op": "wait",
+   "clocks": 600
+  },
+  {
+   "op": "read",
+   "reg": "FAULT",
+   "expect": 0
+  },
+  {
+   "op": "expect_pins",
+   "pins": {
+    "pwm_l0": 1,
+    "pwm_h1": 1
+   }
+  },
+  {
+   "op": "set",
+   "pins": {
+    "fault1": 1
+   }
+  },
+  {
+   "op": "wait",
+   "clocks": 30
+  },
+  {
+   "op": "expect_pins",
+   "pins": {
+    "pwm_h0": 0,
+    "pwm_l0": 0,
+    "pwm_h1": 0,
+    "pwm_l1": 0
+   }
+  },
+  {
+   "op": "read",
+   "reg": "FAULT",
+   "expect": 5
+  }
+ ]
+}
