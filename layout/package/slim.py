@@ -17,7 +17,7 @@ for w in whole:
     for d, _, fs in os.walk(os.path.realpath(w)):
         seen += [os.path.join(d, f) for f in fs]
     seen.append(w)
-names = [p for p in seen if p.startswith("/usr/")]
+names = [p for p in seen if p.startswith("/usr/") and os.path.isfile(p)]
 packages = set()
 for i in range(0, len(names), 500):
     r = subprocess.run(["dpkg", "-S", *names[i : i + 500]], capture_output=True, text=True)
