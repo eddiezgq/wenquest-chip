@@ -1,0 +1,186 @@
+# AI 起草、程序核对过的设计描述，人已确认，见 ai/confirmed.json。每个数从哪来见确认页。示例设计，未流片，未经硅验证。
+format: wqchip.design/0.2
+name: count_to
+rev: A
+title:
+  zh: count_to
+  en: count_to
+notice:
+  zh: 示例设计，未流片，未经硅验证；AI 起草，由人确认
+  en: 'Example design: not taped out, not proven in silicon; drafted by AI, confirmed by a person'
+spec:
+  purpose:
+    zh: count_to
+    en: count_to
+  example_values: true
+  clock:
+    port: clk
+    period_ns: 20.0
+  reset:
+    port: rst_n
+    active: low
+  supply_v: 1.8
+  pins:
+  - name: clk
+    dir: in
+    zh: 时钟 50 MHz
+    en: Clock
+  - name: rst_n
+    dir: in
+    zh: 复位，低有效
+    en: Reset, active low
+  - name: sclk
+    dir: in
+    zh: SPI 时钟
+    en: sclk
+  - name: cs_n
+    dir: in
+    zh: 片选，低有效
+    en: cs_n
+  - name: mosi
+    dir: in
+    zh: 数据进
+    en: mosi
+  - name: miso
+    dir: out
+    zh: 数据出
+    en: miso
+    from: bus.miso
+  - name: a
+    dir: in
+    zh: A 相
+    en: a
+  - name: b
+    dir: in
+    zh: B 相
+    en: b
+  - name: irq
+    dir: out
+    zh: 到数中断
+    en: irq
+    from: regs.irq_at_q
+  registers:
+  - addr: 0
+    name: COUNT
+    access: load
+    reset: 0
+    fields:
+    - bits: '15:0'
+      name: v
+      zh: v
+      en: v
+  - addr: 1
+    name: IRQ
+    access: w1c
+    reset: 0
+    fields:
+    - bits: '0'
+      name: at
+      zh: at
+      en: at
+blocks:
+- id: rst
+  type: clk_reset
+  params:
+    div: 1
+  ports: {}
+- id: bus
+  type: spi_slave
+  params:
+    mode: 0
+    data_bits: 32
+  ports:
+    sclk: sclk
+    cs_n: cs_n
+    mosi: mosi
+    rdata: regs.rdata
+- id: flt
+  type: sync_filter
+  params:
+    ways: 2
+    len_bits: 4
+  ports:
+    d:
+    - a
+    - b
+    len: 5
+- id: dec
+  type: quad_decode
+  params:
+    times: 4
+  ports:
+    a: flt.q[0]
+    b: flt.q[1]
+    z: 0
+    settled: flt.settled
+    en: 1
+    inv: 0
+    clear_on_index: 0
+- id: cnt
+  type: counter
+  params:
+    bits: 16
+  ports:
+    step: dec.step
+    up: dec.up
+    clear: 0
+    load: regs.count_v_we
+    din: regs.count_v_wd
+    mark: 0
+- id: cmp
+  type: compare
+  params:
+    bits: 16
+  ports:
+    en: 1
+    value: cnt.q
+    at: 50000
+- id: regs
+  type: regfile
+  params:
+    data_bits: 32
+  ports:
+    raddr: bus.raddr
+    we: bus.we
+    waddr: bus.waddr
+    wdata: bus.wdata
+    count_v: cnt.q
+    irq_at: cmp.hit
+code:
+  source: blocks
+  top: count_to
+  files:
+  - rtl/count_to.v
+  sim: out/sim/summary.json
+  gate_sim: out/gate/summary.json
+  formal: out/formal/summary.json
+implementation:
+  process: sky130A
+  library: sky130_fd_sc_hd
+  corners:
+  - nom_tt_025C_1v80
+  - nom_ss_100C_1v60
+  - nom_ff_n40C_1v95
+  - min_tt_025C_1v80
+  - min_ss_100C_1v60
+  - min_ff_n40C_1v95
+  - max_tt_025C_1v80
+  - max_ss_100C_1v60
+  - max_ff_n40C_1v95
+  core_util_pct: 40
+  density_pct: 55
+  max_layer: met4
+  limits:
+    max_transition_ns:
+      value: 0.75
+      source: SKY130 工艺库给 LibreLane 的默认值
+    max_capacitance_pf:
+      value: 0.2
+      source: SKY130 工艺库给 LibreLane 的默认值
+    max_fanout:
+      value: 10
+      source: SKY130 工艺库给 LibreLane 的默认值
+    supply_drop_pct:
+      value: 5
+      source: 示例值
+  reports: out/layout

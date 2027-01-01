@@ -1,0 +1,468 @@
+{
+ "requirement": "编码器计数芯片，4 倍频，16 位计数，SPI 模式 0，数到 50000 给中断",
+ "status": "ready",
+ "asks": [],
+ "cannot": [],
+ "problems": [],
+ "rounds": [
+  {
+   "answer": {
+    "name": "count_to",
+    "title": {
+     "zh": "count_to",
+     "en": "count_to"
+    },
+    "purpose": {
+     "zh": "count_to",
+     "en": "count_to"
+    },
+    "pins": [
+     {
+      "name": "sclk",
+      "dir": "in",
+      "zh": "SPI 时钟",
+      "en": "sclk"
+     },
+     {
+      "name": "cs_n",
+      "dir": "in",
+      "zh": "片选，低有效",
+      "en": "cs_n"
+     },
+     {
+      "name": "mosi",
+      "dir": "in",
+      "zh": "数据进",
+      "en": "mosi"
+     },
+     {
+      "name": "miso",
+      "dir": "out",
+      "zh": "数据出",
+      "en": "miso",
+      "from": "bus.miso"
+     },
+     {
+      "name": "a",
+      "dir": "in",
+      "zh": "A 相",
+      "en": "a"
+     },
+     {
+      "name": "b",
+      "dir": "in",
+      "zh": "B 相",
+      "en": "b"
+     },
+     {
+      "name": "irq",
+      "dir": "out",
+      "zh": "到数中断",
+      "en": "irq",
+      "from": "regs.irq_at_q"
+     }
+    ],
+    "registers": [
+     {
+      "addr": 0,
+      "name": "COUNT",
+      "access": "load",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "15:0",
+        "name": "v",
+        "zh": "v",
+        "en": "v"
+       }
+      ]
+     },
+     {
+      "addr": 1,
+      "name": "IRQ",
+      "access": "w1c",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "0",
+        "name": "at",
+        "zh": "at",
+        "en": "at"
+       }
+      ]
+     }
+    ],
+    "blocks": [
+     {
+      "id": "rst",
+      "type": "clk_reset",
+      "params": {
+       "div": 1
+      },
+      "ports": {}
+     },
+     {
+      "id": "bus",
+      "type": "spi_slave",
+      "params": {
+       "mode": 0,
+       "data_bits": 32
+      },
+      "ports": {
+       "sclk": "sclk",
+       "cs_n": "cs_n",
+       "mosi": "mosi",
+       "rdata": "regs.rdata"
+      }
+     },
+     {
+      "id": "flt",
+      "type": "sync_filter",
+      "params": {
+       "ways": 2,
+       "len_bits": 4
+      },
+      "ports": {
+       "d": [
+        "a",
+        "b"
+       ],
+       "len": 5
+      }
+     },
+     {
+      "id": "dec",
+      "type": "quad_decode",
+      "params": {
+       "times": 4
+      },
+      "ports": {
+       "a": "flt.q[0]",
+       "b": "flt.q[1]",
+       "z": 0,
+       "settled": "flt.settled",
+       "en": 1,
+       "inv": 0,
+       "clear_on_index": 0
+      }
+     },
+     {
+      "id": "cnt",
+      "type": "counter",
+      "params": {
+       "bits": 16
+      },
+      "ports": {
+       "step": "dec.step",
+       "up": "dec.up",
+       "clear": 0,
+       "load": "regs.count_v_we",
+       "din": "regs.count_v_wd",
+       "mark": 0
+      }
+     },
+     {
+      "id": "cmp",
+      "type": "compare",
+      "params": {
+       "bits": 16
+      },
+      "ports": {
+       "en": 1,
+       "value": "cnt.q",
+       "at": 50000
+      }
+     },
+     {
+      "id": "regs",
+      "type": "regfile",
+      "params": {
+       "data_bits": 32
+      },
+      "ports": {
+       "raddr": "bus.raddr",
+       "we": "bus.we",
+       "waddr": "bus.waddr",
+       "wdata": "bus.wdata",
+       "count_v": "cnt.q",
+       "irq_at": "cmp.hit"
+      }
+     }
+    ],
+    "sources": [
+     {
+      "at": "bus.mode",
+      "quote": "SPI 模式 0"
+     },
+     {
+      "at": "dec.times",
+      "quote": "4 倍频"
+     },
+     {
+      "at": "cnt.bits",
+      "quote": "16 位计数"
+     },
+     {
+      "at": "cmp.at",
+      "quote": "数到 50000"
+     }
+    ],
+    "demands": [
+     {
+      "quote": "编码器计数芯片",
+      "where": "a b cnt"
+     },
+     {
+      "quote": "4 倍频",
+      "where": "dec"
+     },
+     {
+      "quote": "16 位计数",
+      "where": "COUNT"
+     },
+     {
+      "quote": "SPI 模式 0",
+      "where": "bus"
+     },
+     {
+      "quote": "数到 50000 给中断",
+      "where": "cmp irq"
+     }
+    ],
+    "demo": [
+     {
+      "op": "write",
+      "reg": "COUNT",
+      "value": 49995
+     },
+     {
+      "op": "turn",
+      "a": "a",
+      "b": "b",
+      "edges": 4,
+      "clocks": 40
+     },
+     {
+      "op": "expect_pins",
+      "pins": {
+       "irq": 0
+      }
+     },
+     {
+      "op": "turn",
+      "a": "a",
+      "b": "b",
+      "edges": 1,
+      "clocks": 40
+     },
+     {
+      "op": "expect_pins",
+      "pins": {
+       "irq": 1
+      }
+     },
+     {
+      "op": "read",
+      "reg": "COUNT",
+      "expect": 50000
+     }
+    ]
+   },
+   "status": "ok",
+   "problems": [],
+   "review": {
+    "rows": [
+     {
+      "quote": "编码器计数芯片，4 倍频，16 位计数，SPI 模式 0，数到 50000 给中断",
+      "met": "yes",
+      "where": "",
+      "why": "做到了"
+     }
+    ],
+    "purpose_ok": "yes"
+   }
+  }
+ ],
+ "by": "替身",
+ "sources": [
+  {
+   "at": "clock",
+   "value": 50,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "时钟，MHz",
+    "en": "Clock, MHz"
+   }
+  },
+  {
+   "at": "bus.mode",
+   "value": 0,
+   "from": "said",
+   "detail": "SPI 模式 0",
+   "what": {
+    "zh": "SPI 从机：SPI 模式 0–3",
+    "en": "SPI slave: SPI mode 0-3"
+   }
+  },
+  {
+   "at": "flt.len",
+   "value": 5,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "同步与滤波：滤波长度",
+    "en": "Synchroniser and glitch filter: Filter length"
+   }
+  },
+  {
+   "at": "dec.times",
+   "value": 4,
+   "from": "said",
+   "detail": "4 倍频",
+   "what": {
+    "zh": "正交解码：几倍频",
+    "en": "Quadrature decoder: Edges counted per cycle"
+   }
+  },
+  {
+   "at": "cnt.bits",
+   "value": 16,
+   "from": "said",
+   "detail": "16 位计数",
+   "what": {
+    "zh": "加减计数器：位数",
+    "en": "Up/down counter: Width"
+   }
+  },
+  {
+   "at": "cnt.at_end",
+   "value": "wrap",
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "加减计数器：到头以后：wrap 回绕，stop 停住",
+    "en": "Up/down counter: At the end: wrap around or stop"
+   }
+  },
+  {
+   "at": "cmp.at",
+   "value": 50000,
+   "from": "said",
+   "detail": "数到 50000",
+   "what": {
+    "zh": "到值比较：设定值",
+    "en": "Compare with a set value: Set value"
+   }
+  }
+ ],
+ "told": [
+  {
+   "zh": "主控把 COUNT 写成 49995",
+   "en": "Host writes 49995 to COUNT",
+   "at": 519
+  },
+  {
+   "zh": "编码器正转 4 个边沿",
+   "en": "Encoder turns forward 4 edges",
+   "at": 679
+  },
+  {
+   "zh": "这时 irq 是 0",
+   "en": "Now irq is 0",
+   "at": 679
+  },
+  {
+   "zh": "编码器正转 1 个边沿",
+   "en": "Encoder turns forward 1 edges",
+   "at": 719
+  },
+  {
+   "zh": "这时 irq 是 1",
+   "en": "Now irq is 1",
+   "at": 719
+  },
+  {
+   "zh": "主控读 COUNT，得到 50000",
+   "en": "Host reads COUNT: 50000",
+   "at": 1223
+  }
+ ],
+ "estimate": {
+  "cells": 440,
+  "synth_area_um2": 4220.3,
+  "area_um2": 6288.2,
+  "delay_ns": 3.583,
+  "max_mhz": 97.9
+ },
+ "proofs": 56,
+ "review": [
+  {
+   "quote": "编码器计数芯片，4 倍频，16 位计数，SPI 模式 0，数到 50000 给中断",
+   "met": "yes",
+   "where": "",
+   "why": "做到了"
+  }
+ ],
+ "demands": [
+  {
+   "quote": "编码器计数芯片",
+   "where": "a b cnt"
+  },
+  {
+   "quote": "4 倍频",
+   "where": "dec"
+  },
+  {
+   "quote": "16 位计数",
+   "where": "COUNT"
+  },
+  {
+   "quote": "SPI 模式 0",
+   "where": "bus"
+  },
+  {
+   "quote": "数到 50000 给中断",
+   "where": "cmp irq"
+  }
+ ],
+ "outside": [],
+ "demo": [
+  {
+   "op": "write",
+   "reg": "COUNT",
+   "value": 49995
+  },
+  {
+   "op": "turn",
+   "a": "a",
+   "b": "b",
+   "edges": 4,
+   "clocks": 40
+  },
+  {
+   "op": "expect_pins",
+   "pins": {
+    "irq": 0
+   }
+  },
+  {
+   "op": "turn",
+   "a": "a",
+   "b": "b",
+   "edges": 1,
+   "clocks": 40
+  },
+  {
+   "op": "expect_pins",
+   "pins": {
+    "irq": 1
+   }
+  },
+  {
+   "op": "read",
+   "reg": "COUNT",
+   "expect": 50000
+  }
+ ]
+}
