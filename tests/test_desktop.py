@@ -2,11 +2,13 @@
 """桌面版：本机服务和它做的事。不联网、不调真模型；版图层用假的 wsl.exe。"""
 
 import ast
+import errno
 import hashlib
 import http.client
 import json
 import os
 import re
+import shutil
 import sys
 import threading
 import time
@@ -255,3 +257,26 @@ def test_layout_can_start_the_moment_the_layer_is_in(app):
         g.wait_for_selector("#bar", state="hidden")
         assert g.locator("#right summary b.pass").count() == 19
         b.close()
+
+
+def test_copy_is_all_or_nothing(app, monkeypatch):
+    """复制到一半磁盘满了：不留半颗芯片"""
+    real, n = shutil.copy2, [0]
+
+    def some(*a, **k):
+        n[0] += 1
+        if n[0] > 3:
+            raise OSError(errno.ENOSPC, "No space left on device")
+        return real(*a, **k)
+
+    with monkeypatch.context() as m:
+        m.setattr(shutil, "copytree", lambda a, b, **k: _tree(a, b, some))
+        assert "disk" in json.dumps(app.call("chip/copy", 400, name="sample:wq-pwm3"))
+    assert os.listdir(app.core.chips) == []
+    assert app.call("chip/copy", name="sample:wq-pwm3")["name"] == "wq-pwm3"
+
+
+def _tree(a, b, copy):
+    os.makedirs(b)
+    for f in sorted(os.listdir(os.path.join(a, "rtl"))) + ["design.yaml"] * 4:
+        copy(os.path.join(a, f if f == "design.yaml" else "rtl/" + f), b)

@@ -19,6 +19,8 @@ TABLE = [
     (r"版图层旧了，先更新", "The layout layer is out of date. Update it first"),
     (r"这颗芯片的文件不全", "Files are missing from this chip"),
     (r"文件送不进版图层：(.*)", r"The files could not be sent to the layout layer: \1"),
+    (r"磁盘满了，没有存下。腾出空间再来一次", "The disk is full, nothing was saved. Free some space and try again"),
+    (r"没复制成，可能是磁盘满了。腾出空间再来一次", "Could not copy; the disk may be full. Free some space and try again"),
     (r"停下了，这次不算", "Stopped. This run does not count"),
     (r"超过 (\d+) 分钟还没跑完，停下了", r"Not finished after \1 minutes, stopped"),
     (r"流程中途停了，没有结果。看日志：(.*)", r"The flow stopped partway and gave no result. Log:\1"),

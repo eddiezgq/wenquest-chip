@@ -118,7 +118,10 @@ def make_server(core, port=0, token=None):
             except KeyError as e:
                 self._no(400, "缺这一项：{}".format(e.args[0]))
             except Exception as e:  # noqa: BLE001 —— 出错写给界面，服务不退出
-                self._no(500, "出错了：{}".format(str(e)[:800]))
+                if layer.full(e):
+                    self._no(400, layer.FULL)
+                else:
+                    self._no(500, "出错了：{}".format(str(e)[:800]))
 
     srv = ThreadingHTTPServer(("127.0.0.1", port), H)
     return srv, token, "http://127.0.0.1:{}/#{}".format(srv.server_address[1], token)
