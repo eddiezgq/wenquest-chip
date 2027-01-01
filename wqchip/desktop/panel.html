@@ -98,7 +98,7 @@ if(d.status==='ready'){const w=el('input',{id:'person','aria-label':t('who'),pla
 bar.append(w,el('button',{class:'go','data-job':true,on:run(async()=>{const job=await call('confirm',{id,person:w.value});try{localStorage.setItem('who',w.value)}catch{}follow(job)}),text:t('yes')}))}
 if(d.status==='ask'){const f=el('div',{style:'padding:16px 20px;max-width:680px'},el('p',{text:t('askHow')}));const ins=d.asks.map((a,i)=>{const n=el('input',{id:'a'+i});f.append(el('label',{for:'a'+i,text:two(a)}),n);return n});
 f.append(el('div',{class:'row'},el('button',{class:'go','data-job':true,on:run(async()=>{const add=ins.map(i=>i.value.trim()).filter(Boolean);if(!add.length)return ins[0].focus();$('req').value=d.requirement+(L==='zh'?'。'+add.join('；'):'. '+add.join('; '));follow(await call('design',{requirement:$('req').value}))}),text:t('answer')})));body.push(f)}
-else if(d.page)body.push(frame(d.page));else body.push(el('p',{style:'padding:16px 20px',text:d.problems.join('\n')}));show(...body)}
+else if(d.page)body.push(frame(d.page));else body.push(el('p',{style:'padding:16px 20px',text:d.problems.map(two).join('\n')}));show(...body)}
 function stage(c){const box=el('div',{id:'stage',tabindex:'0',title:t('drag')}),img=el('img',{alt:t('pic'),draggable:'false'});box.append(img);let z=1,x=0,y=0;const put=()=>{img.style.transform=`translate(${x}px,${y}px) scale(${z})`;img.style.imageRendering=z>1.5?'pixelated':'auto'};
 const fit=()=>{z=Math.min(box.clientWidth/img.naturalWidth,box.clientHeight/img.naturalHeight)*.96;x=(box.clientWidth-img.naturalWidth*z)/2;y=(box.clientHeight-img.naturalHeight*z)/2;put()};
 const zoom=(k,cx=box.clientWidth/2,cy=box.clientHeight/2)=>{const n=Math.min(12,Math.max(.1,z*k));x=cx-(cx-x)*n/z;y=cy-(cy-y)*n/z;z=n;put()};

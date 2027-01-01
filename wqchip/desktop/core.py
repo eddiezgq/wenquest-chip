@@ -20,7 +20,7 @@ from .. import handbook, report
 from ..ai import confirm, loop, models, page
 from ..blocks import LIBRARY
 from ..schema import design as D
-from . import layer, wq_license
+from . import layer, words, wq_license
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -278,7 +278,7 @@ class Core:
         if os.path.exists(os.path.join(root, "page.html")):
             with open(os.path.join(root, "page.html"), encoding="utf-8") as f:
                 html = f.read()
-        return {**info, "page": html, "asks": rec.get("asks", []), "problems": rec.get("problems", [])}
+        return {**info, "page": html, "asks": rec.get("asks", []), "problems": [words.both(x) for x in rec.get("problems", [])]}
 
     # ---------------------------------------------------------------- 芯片
     def confirm(self, n, person):
