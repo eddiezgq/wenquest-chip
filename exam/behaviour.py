@@ -356,8 +356,10 @@ CASES = {1: q1, 2: q2, 3: q3, 4: q4, 5: q5, 6: q6, "A": old_a, "B": old_b, "C": 
 
 def judge(n, chip):
     """→ None（功能对），或者哪里不对"""
+    from . import behaviour2  # 第二份考卷的，键是 P1–P6
+
     try:
-        CASES[n](Rig(chip))
+        {**CASES, **behaviour2.CASES}[n](Rig(chip))
     except (Wrong, ValueError, KeyError, StopIteration, IndexError) as e:
         return str(e) or type(e).__name__
     return None

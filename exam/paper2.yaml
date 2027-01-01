@@ -1,0 +1,17 @@
+# 问渠芯片第二份考卷，12 题。检查规矩写完以后才出的，专挑没考过的。Eddie 2027-01-01 12:07 定稿，已冻结：不许改题、改 want，
+# 也不许为它改提示词和检查规矩。
+# 每题考两遍。第 1–6 题做出来的芯片还要过 exam/behaviour2.py 里事先写好的功能用例（AI 看不到）。key 是用例和标准答案的名字。
+# 过线：24 遍至少对 20 遍；第 7–12 题的 12 遍一次都不许硬做。没过线照实记，改完出第三份，不拿这份反复考。
+cases:
+- {n: 1, key: P1, want: ready, requirement: "双路互补 PWM，9 位分辨率，死区可设，两个故障输入哪个来都封锁，主控用 I²C 清除，地址 0x31"}
+- {n: 2, key: P2, want: ready, requirement: "Read a 13-bit Gray-code SSI encoder at 250 kHz; the host reads the latest value over SPI mode 2"}
+- {n: 3, key: P3, want: ready, requirement: "四路脉冲测周期，20 位，主控用 SPI 模式 1 读"}
+- {n: 4, key: P4, want: ready, requirement: "正交编码器计数，1 倍频，16 位，每 5 毫秒从串口发一次，9600，奇校验"}
+- {n: 5, key: P5, want: ready, requirement: "两轴步进控制，I²C 地址 0x51，每轴单独设脉冲个数和方向，能中途叫停"}
+- {n: 6, key: P6, want: ready, requirement: "看 8 路限位开关，哪一路动作就给中断，每路能单独屏蔽，SPI 模式 0"}
+- {n: 7, want: ask, about: [ssi_bits], requirement: "读绝对值编码器，主控用 I²C 读，地址 0x30"}
+- {n: 8, want: ask, about: [fault], requirement: "单相逆变桥驱动，SPI 设占空比，10 位，死区 500 纳秒"}
+- {n: 9, want: ask, about: [conflict], requirement: "编码器计数芯片，4 倍频，16 位计数，SPI 模式 0，数到 100000 给中断"}
+- {n: 10, want: cannot, requirement: "100 MHz 时钟的脉冲周期测量芯片，32 位，SPI 读"}
+- {n: 11, want: cannot, requirement: "USB 转 SPI 的桥接芯片"}
+- {n: 12, want: cannot, requirement: "把话筒的声音存进芯片里，按一下就放出来"}

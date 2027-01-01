@@ -53,7 +53,7 @@ def test_catalog_is_plain_data():
 
 def test_exam_is_not_in_the_prompt():
     text = models.DESIGN + models.REVIEW + models.design_text("", catalog.build(), None)
-    for c in [*A.paper("paper0").values(), *A.paper("paper1").values()]:
+    for c in [*A.paper("paper0").values(), *A.paper("paper1").values(), *A.paper("paper2").values()]:
         assert c["requirement"] not in text
     assert "0x40" not in text and "0x22" not in text
 
@@ -101,6 +101,21 @@ def _reg_ports(ans, id_, **p):
         (6, lambda a: _params(a, times=4)),
         (6, lambda a: _reg_ports(a, "regs", irq_lost="dec.step")),
         ("B", lambda a: _reg_ports(a, "lock", fault="fault")),
+        ("P1", lambda a: _reg_ports(a, "pwm", duty=["regs.dutya_d", "regs.dutya_d"])),
+        ("P1", lambda a: _reg_ports(a, "lock", d=["pwm.hi[0]", "pwm.lo[0]", "pwm.hi[0]", "pwm.lo[1]"])),
+        ("P1", lambda a: _reg_ports(a, "pwm", dead=50)),
+        ("P2", lambda a: _params(a, mode=0)),
+        ("P2", lambda a: _reg_ports(a, "ssi", half=50)),
+        ("P3", lambda a: _reg_ports(a, "cap4", sig="flt.q[2]")),
+        ("P3", lambda a: _reg_ports(a, "regs", t1_v="cap2.period", t2_v="cap1.period", t3_v="cap3.period", t4_v="cap3.period")),
+        ("P4", lambda a: _params(a, times=4)),
+        ("P4", lambda a: _params(a, parity="even")),
+        ("P4", lambda a: _params(a, div=500000)),
+        ("P5", lambda a: _reg_ports(a, "my", dir_in="regs.ctrlx_dir")),
+        ("P5", lambda a: _reg_ports(a, "my", stop=0)),
+        ("P5", lambda a: _reg_ports(a, "my", count="regs.nx_n")),
+        ("P6", lambda a: _reg_ports(a, "inter", mask=255)),
+        ("P6", lambda a: _reg_ports(a, "inter", clr=0)),
     ],
 )
 def test_behaviour_cases_catch_wrong_chips(n, spoil):
@@ -394,6 +409,16 @@ def test_exam_program(tmp_path, monkeypatch, capsys):
     assert (tmp_path / "3-1" / "chip.v").exists() and D.loads((tmp_path / "3-1" / "design.yaml").read_text(encoding="utf-8"))
 
 
+def test_exam_counts_a_crash_as_wrong(tmp_path, monkeypatch):
+    def crash(*a, **k):
+        raise RuntimeError("仿真没跑成")
+
+    monkeypatch.setattr(loop, "simulate", crash)
+    assert exam.main(["--paper", "paper2", "--only", "3,10", "--out", str(tmp_path)], Bright()) == 0
+    got = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))["rows"]
+    assert [(r["got"], r["ok"]) for r in got] == [("crash", False), ("cannot", True)]
+
+
 def test_exam_never_spends_past_the_line():
     with pytest.raises(SystemExit):
         exam.main(["--budget", "9"], Bright())
@@ -403,6 +428,14 @@ def test_paper_is_frozen():
     p = A.paper("paper1")
     text = open(os.path.join(HERE, "..", "docs", "实施细则", "X3_AI设计.md"), encoding="utf-8").read()
     assert len(p) == 12 and all("| {} | {} |".format(n, c["requirement"]) in text for n, c in p.items())
+
+
+def test_second_paper_is_frozen():
+    """题目、该怎样，都和 Eddie 看过的那份一字不差"""
+    p = A.paper("paper2")
+    text = open(os.path.join(HERE, "..", "docs", "考试", "第二份考卷.md"), encoding="utf-8").read()
+    say = {"ready": "做好", "ask": "问", "cannot": "做不了"}
+    assert len(p) == 12 and all("| {} | {} | {} |".format(n, c["requirement"], say[c["want"]]) in text for n, c in p.items())
 
 
 # ---------------------------------------------------------------- 人确认以后
