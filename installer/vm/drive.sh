@@ -1,0 +1,21 @@
+#!/bin/bash
+# 在 Linux 机器上开一台全新的 Windows 11 虚拟机，走一遍“打开 WSL2 → 管理员同意 → 重启 → 装版图层 → 出版图”。
+# 用法：drive.sh 共享文件夹（里面有 setup.exe、wqlayer.tar.gz、accept_wsl.py）截图文件夹
+S=$1; P=$2; mkdir -p "$P"; N=0
+shot() { docker exec win sh -c "echo 'screendump /shared/s.ppm' | nc -q1 localhost 7100 >/dev/null"; sleep 1; convert "$S/s.ppm" -resize 1280x "$P/$(printf %02d $((++K)))-$1.png"; }
+key() { docker exec win sh -c "echo 'sendkey $1' | nc -q1 localhost 7100 >/dev/null"; }
+post() { N=$((N + 1)); B="$S/$1-$(printf %02d $N)"; printf '\xef\xbb\xbf%s\n' "$2" > "$B.tmp"; mv "$B.tmp" "$B.ps1"; }
+await() { for _ in $(seq 1 "$1"); do [ -e "$B.done" ] && break; sleep 2; done; [ -e "$B.done" ] || echo "（等了 $(($1 * 2)) 秒没做完）"; sed 's/^\xef\xbb\xbf//' "$B.out" 2>/dev/null; }
+run() { echo "== $1: ${3:-$2}"; post "$1" "$2"; await "${4:-300}"; }
+up() { for _ in $(seq 1 "$1"); do [ -e "$S/up-user.txt" ] && [ -e "$S/up-admin.txt" ] && break; sleep 5; done; [ -e "$S/up-admin.txt" ] || { echo "没起来"; shot 没起来; docker logs win | tail -30; exit 1; }; }
+T='& "C:\Program Files\WenQuestChip\python\python.exe" \\host.lan\Data\accept_wsl.py "C:\Program Files\WenQuestChip" "$env:LOCALAPPDATA\WQ" '
+up 900; sleep 40; shot 新系统
+run admin '[Environment]::OSVersion.VersionString; (Get-CimInstance Win32_OperatingSystem).Caption; (Get-CimInstance Win32_ComputerSystem).HypervisorPresent; (Get-CimInstance Win32_Processor | Select-Object Name, VirtualizationFirmwareEnabled, SecondLevelAddressTranslationExtensions, VMMonitorModeExtensions | Format-List | Out-String); (Get-WindowsOptionalFeature -Online | Where-Object FeatureName -match "Linux|VirtualMachinePlatform" | Out-String)' 系统
+run admin 'Copy-Item \\host.lan\Data\setup.exe C:\OEM\; Copy-Item \\host.lan\Data\wqlayer.tar.gz C:\OEM\; Start-Process C:\OEM\setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/ALLUSERS" -Wait; Remove-Item "C:\Program Files\WenQuestChip\RELEASE"; Test-Path "C:\Program Files\WenQuestChip\python\python.exe"' 装软件
+run user 'whoami /groups | Select-String "Mandatory Level"; $t=Get-Date; wsl.exe --version 2>&1 | Out-String; "退出码 $LASTEXITCODE，$([int]((Get-Date)-$t).TotalSeconds) 秒"' 普通用户叫wsl
+run user "$T look" 开之前
+echo "== 点“打开 WSL2”，管理员确认里选“是”"; post user "$T enable look install look --layer C:\\OEM\\wqlayer.tar.gz"
+sleep 45; shot 管理员确认; key alt-y; sleep 20; shot 点了是; await 900; shot 打开以后
+run admin 'rm \\host.lan\Data\up-*.txt; shutdown /r /t 3' 重启; sleep 30; up 200; sleep 30; shot 重启以后
+run user "$T look install look layout --layer C:\\OEM\\wqlayer.tar.gz" 重启以后 1800; shot 最后
+run user 'wsl.exe --version; wsl.exe -l -v; wsl.exe --status' wsl
