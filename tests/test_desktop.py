@@ -227,3 +227,31 @@ def test_panel_has_both_languages():
     assert keys(zh) == keys(en)
     assert set(re.findall(r'data-[tp]="(\w+)"', s)) <= keys(zh)
     assert "http://" not in s and "https://" not in s  # 界面不从网上取东西
+
+
+def test_layout_can_start_the_moment_the_layer_is_in(app):
+    """装完版图层，进度条一收就点“出版图”：要真的开始跑，不能又弹设置（12-31 安装包验收时碰上）"""
+    sync = pytest.importorskip("playwright.sync_api") if not os.environ.get("CI") else __import__("playwright.sync_api").sync_api
+    app.call("chip/copy", name="sample:wq-pwm3")
+    with sync.sync_playwright() as p:
+        try:
+            b = p.chromium.launch()
+        except sync.Error:
+            assert not os.environ.get("CI"), "CI 里要有浏览器"
+            pytest.skip("没有浏览器")
+        g = b.new_page(viewport={"width": 1380, "height": 880}, locale="zh-CN")
+        g.set_default_timeout(20000)
+        g.route("**/api/state", lambda r: (time.sleep(0.4), r.continue_()))  # 状态来得慢一点，空档才看得见
+        g.goto(app.url)
+        g.click("#chips button >> nth=0")
+        g.click("#b-set")
+        g.fill("#lfile", str(app.pkg))
+        g.click("#lay .go")
+        g.wait_for_selector("#bar:not([hidden])")
+        g.wait_for_selector("#bar", state="hidden")
+        g.click(".tools button >> text=重新出版图")
+        g.wait_for_selector("#bar:not([hidden])")
+        assert not g.locator("#dset[open]").count()
+        g.wait_for_selector("#bar", state="hidden")
+        assert g.locator("#right summary b.pass").count() == 19
+        b.close()
