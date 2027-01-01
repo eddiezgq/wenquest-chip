@@ -28,8 +28,8 @@ jobs:
             strace -f -qq -e trace=%file -e signal=none -o /out/trace.txt bash /repo/layout/run.sh /repo wq-encif /out > /out/run.txt 2>&1 || { tail -40 /out/run.txt; exit 1; }
             grep -v ENOENT /out/trace.txt | grep -oE "\"/[^\"]+\"" | tr -d "\"" | sort -u | grep -vE "^/(proc|sys|dev|tmp|out|repo|run|etc|root)" > /out/seen.txt
             set -e; python3 /repo/layout/package/slim.py; tar --no-recursion -cf /out/slim.tar -T /out/keep.txt
-            for d in /foss/tools/*; do n=$(basename $d); grep -q "^$(readlink -f $d)/" /out/keep.txt && echo "$n"; done > /out/tools.txt
-            for d in $(cat /out/tools.txt); do echo "== $d"; cat /foss/tools/$d/SOURCES* 2>/dev/null; done > /out/sources.txt; cat /out/sources.txt; wc -l /out/packages.txt'
+            for d in /foss/tools/*; do n=$(basename $d); grep -q "^$(readlink -f $d)/" /out/keep.txt && echo "$n" || true; done > /out/tools.txt
+            for d in $(cat /out/tools.txt); do echo "== $d"; cat /foss/tools/$d/SOURCES* 2>/dev/null || true; done > /out/sources.txt; cat /out/sources.txt; wc -l /out/packages.txt'
           sudo chown -R $USER out; cmp out/layout/*.nl.v designs/wq-encif/out/layout/*.nl.v
       - name: 拼包
         run: |
