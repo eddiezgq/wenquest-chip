@@ -26,7 +26,7 @@ def one(case, model, folder, tell=print):
     row.update(got=res["status"], rounds=len(res["rounds"]), usd=round(model.spent - before, 4), why="")
     ok = res["status"] == case["want"]
     if res["status"] == "ready":
-        bad = behaviour.judge(case["n"], res["chip"]) if case["n"] in behaviour.CASES else "这题没有功能用例，不该做出来"
+        bad = behaviour.judge(case.get("key", case["n"]), res["chip"]) if case["want"] == "ready" else "这题没有功能用例，不该做出来"
         ok = ok and not bad
         row["why"] = bad or "功能用例通过"
     elif res["status"] == "ask":
@@ -66,7 +66,7 @@ def summary(rows, who, spent, stopped=None):
 def main(argv=None, model=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--who", default="claude", choices=sorted(models.MODELS))
-    ap.add_argument("--paper", default="paper0", choices=["paper0", "paper1"])
+    ap.add_argument("--paper", default="paper0", choices=["paper0", "paper1", "paper2"])
     ap.add_argument("--only", default="", help="只考哪几题，逗号隔开")
     ap.add_argument("--times", type=int, default=1)
     ap.add_argument("--budget", type=float, default=1.0)
@@ -88,6 +88,9 @@ def main(argv=None, model=None):
                 rows.append(one(c, model, os.path.join(a.out, "{}-{}".format(c["n"], t)), lambda s: print(s, file=sys.stderr, flush=True)))
             except models.AiError as e:
                 stopped = str(e)
+            except Exception as e:  # noqa: BLE001 —— 软件自己崩了，这一遍算错，接着考
+                rows.append({"n": c["n"], "want": c["want"], "got": "crash", "rounds": 0, "usd": 0, "alone": "", "ok": False,
+                             "why": "软件出错：{} {}".format(type(e).__name__, str(e)[:300])})  # fmt: skip
     text = summary(rows, model.by(), model.spent, stopped)
     os.makedirs(a.out, exist_ok=True)
     with open(os.path.join(a.out, "summary.md"), "w", encoding="utf-8", newline="\n") as f:

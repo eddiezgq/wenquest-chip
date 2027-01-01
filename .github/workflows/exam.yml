@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       who: { description: "哪一家", type: choice, options: [claude, deepseek], default: claude }
-      paper: { description: "哪份考卷：paper0 热身，paper1 正式", type: choice, options: [paper0, paper1], default: paper0 }
+      paper: { description: "哪份考卷：paper0 热身，paper1 第一份，paper2 第二份", type: choice, options: [paper0, paper1, paper2], default: paper0 }
       only: { description: "只考哪几题，逗号隔开；空着是全考", default: "" }
       times: { description: "每题几遍", default: "1" }
       budget: { description: "这一次最多花几美元", default: "1" }

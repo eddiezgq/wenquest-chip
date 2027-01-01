@@ -189,12 +189,98 @@ def c0():
                  {"op": "expect_bytes", "block": "ser", "bytes": [0x12, 0x34, 0, 1, 0x90]}])  # fmt: skip
 
 
+def p1():
+    pins, bus, r = host("i2c", 16, address=0x31)
+    out = [pin(n, n, "lock.q[%d]" % i) for i, n in enumerate(("ha", "la", "hb", "lb"))]
+    regs = [reg(0, "CTRL", "rw", 0, ("0", "en"), ("1", "clear", "pulse")), reg(1, "DEAD", "rw", 50, ("7:0", "t")),
+            reg(2, "STATE", "ro", 0, ("0", "locked"), ("3:2", "which")), reg(3, "DUTYA", "rw", 0, ("8:0", "d")), reg(4, "DUTYB", "rw", 0, ("8:0", "d"))]  # fmt: skip
+    return make("dual_pwm", [*pins, pin("f1", "故障 1"), pin("f2", "故障 2"), *out], regs,
+                [RST, bus, block("pwm", "pwm_center", {"pairs": 2, "bits": 9}, en="regs.ctrl_en", kill="lock.tripped", top=511, dead="regs.dead_t",
+                                 duty=["regs.dutya_d", "regs.dutyb_d"]),
+                 block("lock", "fault_lock", {"ways": 2, "len_bits": 4, "outs": 4}, fault=["f1", "f2"], len=5, clear="regs.ctrl_clear",
+                       d=["pwm.hi[0]", "pwm.lo[0]", "pwm.hi[1]", "pwm.lo[1]"]),
+                 block("regs", "regfile", {"data_bits": 16}, **r, state_locked="lock.tripped", state_which="lock.which")],
+                [("bus.address", "地址 0x31"), ("pwm.bits", "9 位分辨率")],
+                [("双路互补 PWM", "pwm ha la hb lb"), ("9 位分辨率", "DUTYA DUTYB"), ("死区可设", "DEAD"), ("两个故障输入哪个来都封锁", "f1 f2 lock"),
+                 ("主控用 I²C 清除", "CTRL bus"), ("地址 0x31", "bus")],
+                [wr("DUTYA", 60), wr("CTRL", 1), {"op": "set", "pins": {"f2": 1}}, wait(50), rd("STATE", 9), {"op": "expect_pins", "pins": {"ha": 0, "la": 0}},
+                 {"op": "set", "pins": {"f2": 0}}, wait(50), wr("CTRL", 3), rd("STATE", 0)])  # fmt: skip
+
+
+def p2():
+    pins, bus, r = host("spi", 16, mode=2)
+    return make("ssi13", [*pins, pin("data", "编码器数据"), pin("sck", "编码器时钟", "ssi.sck")], [reg(0, "ANGLE", "ro", 0, ("12:0", "v"))],
+                [RST, bus, block("ssi", "ssi_master", {"bits": 13, "code": "gray", "time_bits": 12}, start=1, sdi="data", half=100, gap=1250),
+                 block("regs", "regfile", {"data_bits": 16}, **r, angle_v="ssi.q")],
+                [("bus.mode", "SPI mode 2"), ("ssi.bits", "13-bit"), ("ssi.code", "Gray-code"), ("ssi.half", "250 kHz", "clk/2/250e3")],
+                [("Read a 13-bit Gray-code SSI encoder at 250 kHz", "ssi sck data"), ("the host reads the latest value over SPI mode 2", "bus ANGLE")],
+                [{"op": "encoder", "block": "ssi", "value": 5000}, wait(9000), rd("ANGLE", 5000)])  # fmt: skip
+
+
+def p3():
+    pins, bus, r = host("spi", 32, mode=1)
+    four = range(1, 5)
+    return make("four_periods", [*pins, *[pin("p%d" % i, "脉冲 %d" % i) for i in four]], [reg(i - 1, "T%d" % i, "ro", 0, ("19:0", "v")) for i in four],
+                [RST, bus, block("flt", "sync_filter", {"ways": 4, "len_bits": 4}, d=["p%d" % i for i in four], len=5),
+                 *[block("cap%d" % i, "capture", {"bits": 20}, sig="flt.q[%d]" % (i - 1), en=1) for i in four],
+                 block("regs", "regfile", {"data_bits": 32}, **r, **{"t%d_v" % i: "cap%d.period" % i for i in four})],
+                [("bus.mode", "SPI 模式 1"), *[("cap%d.bits" % i, "20 位") for i in four]],
+                [("四路脉冲测周期", "p1 p2 p3 p4"), ("20 位", "cap1 cap2 cap3 cap4"), ("主控用 SPI 模式 1 读", "bus T1")],
+                [{"op": "pulses", "pin": "p3", "count": 4, "high": 200, "low": 200}, rd("T3", 400), rd("T1", 0)])  # fmt: skip
+
+
+def p4():
+    return make("quad_serial", [pin("a", "A 相"), pin("b", "B 相"), pin("tx", "串口", "ser.tx")], [],
+                [block("rst", "clk_reset", {"div": 250000}), block("flt", "sync_filter", {"ways": 2, "len_bits": 4}, d=["a", "b"], len=5),
+                 block("dec", "quad_decode", {"times": 1}, a="flt.q[0]", b="flt.q[1]", z=0, settled="flt.settled", en=1, inv=0, clear_on_index=0),
+                 block("cnt", "counter", {"bits": 16}, step="dec.step", up="dec.up", clear=0, load=0, din=0, mark=0),
+                 block("pack", "byte_send", {"bytes": 2}, load="rst.tick", word="cnt.q", full="ser.tx_full"),
+                 block("ser", "uart", {"parity": "odd", "depth": 4, "div_bits": 13}, div=5208, rx=1, tx_data="pack.data", tx_we="pack.we", rx_re=0)],
+                [("rst.div", "每 5 毫秒", "clk*5e-3"), ("dec.times", "1 倍频"), ("cnt.bits", "16 位"), ("ser.div", "9600", "clk/9600"), ("ser.parity", "奇校验")],
+                [("正交编码器计数", "a b dec cnt"), ("1 倍频", "dec"), ("16 位", "cnt"), ("每 5 毫秒从串口发一次", "rst pack tx"), ("9600", "ser"), ("奇校验", "ser")],
+                [{"op": "turn", "a": "a", "b": "b", "edges": 40, "clocks": 40}, wait(490000), {"op": "expect_bytes", "block": "ser", "bytes": [0xA5, 0, 10]}])  # fmt: skip
+
+
+def p5():
+    pins, bus, r = host("i2c", 16, address=0x51)
+    regs, blocks, more = [], [RST, bus], {}
+    for i, x in enumerate("xy"):
+        pins += [pin("step_" + x, x + " 轴脉冲", "m%s.step" % x), pin("dir_" + x, x + " 轴方向", "m%s.dir" % x)]
+        regs += [reg(4 * i, "N" + x.upper(), "rw", 0, ("15:0", "n")), reg(4 * i + 1, "CTRL" + x.upper(), "rw", 0, ("0", "dir"), ("1", "start", "pulse"), ("2", "stop", "pulse")),
+                 reg(4 * i + 2, "LEFT" + x.upper(), "ro", 0, ("15:0", "n"))]  # fmt: skip
+        c = "regs.ctrl" + x
+        blocks.append(block("m" + x, "step_pulse", {"count_bits": 16, "time_bits": 16}, start=c + "_start", stop=c + "_stop", dir_in=c + "_dir",
+                            count="regs.n%s_n" % x, setup=250, high=250, low=250))  # fmt: skip
+        more["left%s_n" % x] = "m%s.left" % x
+    return make("two_axis", pins, regs, [*blocks, block("regs", "regfile", {"data_bits": 16}, **r, **more)], [("bus.address", "I²C 地址 0x51")],
+                [("两轴步进控制", "mx my"), ("I²C 地址 0x51", "bus"), ("每轴单独设脉冲个数和方向", "NX NY CTRLX CTRLY"), ("能中途叫停", "CTRLX CTRLY")],
+                [wr("NX", 3), wr("CTRLX", 1), wr("CTRLX", 3), wait(3000), {"op": "expect_pulses", "pin": "step_x", "count": 3},
+                 {"op": "expect_pins", "pins": {"dir_x": 1, "dir_y": 0}}, wr("NY", 50), wr("CTRLY", 2), wait(1000), wr("CTRLY", 4), wait(2000),
+                 {"op": "expect_pins", "pins": {"step_y": 0}}])  # fmt: skip
+
+
+def p6():
+    pins, bus, r = host("spi", 16, mode=0)
+    sw = ["sw%d" % i for i in range(8)]
+    return make("limits", [*pins, *[pin(n, n) for n in sw], pin("irq", "中断", "inter.irq")],
+                [reg(0, "EVENT", "ro", 0, ("7:0", "v")), reg(1, "MASK", "rw", 0, ("7:0", "on")), reg(2, "CLEAR", "pulse", 0, ("7:0", "c"))],
+                [RST, bus, block("flt", "sync_filter", {"ways": 8, "len_bits": 4}, d=sw, len=5),
+                 block("inter", "irq", {"ways": 8}, evt="flt.q", mask="regs.mask_on", clr="regs.clear_c"),
+                 block("regs", "regfile", {"data_bits": 16}, **r, event_v="inter.pend")],
+                [("bus.mode", "SPI 模式 0")],
+                [("看 8 路限位开关", "sw0 sw7 flt"), ("哪一路动作就给中断", "irq EVENT"), ("每路能单独屏蔽", "MASK"), ("SPI 模式 0", "bus")],
+                [wr("MASK", 4), {"op": "set", "pins": {"sw1": 1}}, wait(50), {"op": "expect_pins", "pins": {"irq": 0}}, {"op": "set", "pins": {"sw2": 1}},
+                 wait(50), {"op": "expect_pins", "pins": {"irq": 1}}, rd("EVENT", 6)])  # fmt: skip
+
+
 GOOD = {"A": a0, "B": b0, "C": c0, 1: a1, 2: a2, 3: a3, 4: a4, 5: a5, 6: a6}
+GOOD |= {"P1": p1, "P2": p2, "P3": p3, "P4": p4, "P5": p5, "P6": p6}
 
 
 def good(n):
     """→ (需求, 单子)"""
-    return {**paper("paper0"), **paper("paper1")}[n]["requirement"], copy.deepcopy(GOOD[n]())
+    second = {c["key"]: c for c in paper("paper2").values() if "key" in c}
+    return {**paper("paper0"), **paper("paper1"), **second}[n]["requirement"], copy.deepcopy(GOOD[n]())
 
 
 class Stub:
