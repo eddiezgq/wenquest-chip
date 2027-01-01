@@ -485,3 +485,46 @@ def test_reserved_words_go_back_to_the_model(old, new):
     q, a = A.good("P6")
     rep = loop.check(_swap(a, old, new), q, G)
     assert rep["status"] == "fix" and "保留字" in rep["problems"][0]
+
+
+# ---------------------------------------------------------------- 数到设定值（ADR-0010）
+Q_AT = "编码器计数芯片，4 倍频，16 位计数，SPI 模式 0，数到 50000 给中断"
+
+
+def _count_to(at=50000):
+    pins, bus, r = A.host("spi", 32, mode=0)
+    return A.make("count_to", [*pins, A.pin("a", "A 相"), A.pin("b", "B 相"), A.pin("irq", "到数中断", "regs.irq_at_q")],
+                  [A.reg(0, "COUNT", "load", 0, ("15:0", "v")), A.reg(1, "IRQ", "w1c", 0, ("0", "at"))],
+                  [A.RST, bus, A.block("flt", "sync_filter", {"ways": 2, "len_bits": 4}, d=["a", "b"], len=5),
+                   A.block("dec", "quad_decode", {"times": 4}, a="flt.q[0]", b="flt.q[1]", z=0, settled="flt.settled", en=1, inv=0, clear_on_index=0),
+                   A.block("cnt", "counter", {"bits": 16}, step="dec.step", up="dec.up", clear=0, load="regs.count_v_we", din="regs.count_v_wd", mark=0),
+                   A.block("cmp", "compare", {"bits": 16}, en=1, value="cnt.q", at=at),
+                   A.block("regs", "regfile", {"data_bits": 32}, **r, count_v="cnt.q", irq_at="cmp.hit")],
+                  [("bus.mode", "SPI 模式 0"), ("dec.times", "4 倍频"), ("cnt.bits", "16 位计数"), ("cmp.at", "数到 50000")],
+                  [("编码器计数芯片", "a b cnt"), ("4 倍频", "dec"), ("16 位计数", "COUNT"), ("SPI 模式 0", "bus"), ("数到 50000 给中断", "cmp irq")],
+                  [A.wr("COUNT", 49995), {"op": "turn", "a": "a", "b": "b", "edges": 4, "clocks": 40}, {"op": "expect_pins", "pins": {"irq": 0}},
+                   {"op": "turn", "a": "a", "b": "b", "edges": 1, "clocks": 40}, {"op": "expect_pins", "pins": {"irq": 1}}, A.rd("COUNT", 50000)])  # fmt: skip
+
+
+def test_count_to_a_value_gives_an_interrupt():
+    """第二份考卷第 9 题看出来的缺口：数到多少给中断"""
+    rep = loop.check(_count_to(), Q_AT, G)
+    assert rep["status"] == "ok", rep["problems"]
+    rep = loop.check(_count_to(50001), Q_AT, G)
+    assert rep["status"] == "fix" and "cmp.at" in rep["problems"][0]  # 设定值也要有出处
+    rep = loop.check(_count_to(100000), Q_AT.replace("50000", "100000"), G)
+    assert rep["status"] == "fix" and "放不进 16 位" in rep["problems"][0]
+
+
+def test_stop_when_the_position_is_reached():
+    """走到位就停：hit 接步进块的 stop"""
+    q, a = A.good(1)
+    a["registers"] += [A.reg(5, "WHERE", "rw", 0, ("15:0", "at"))]
+    a["blocks"] += [A.block("pos", "counter", {"bits": 16}, step="was.hit", up="regs.ctrl_dir", clear=0, load=0, din=0, mark=0),
+                    A.block("was", "compare", {"bits": 4}, en=1, value=["mot.step", "mot.step", "mot.step", "mot.step"], at=15),
+                    A.block("there", "compare", {"bits": 16}, en=1, value="pos.q", at="regs.where_at")]  # fmt: skip
+    _reg_ports(a, "mot", stop="there.hit")
+    chip = Chip(D.loads(answer.to_yaml(answer.compose(a))))
+    live, _, bad = demo.run(chip, [A.wr("WHERE", 7), A.wr("COUNT", 100), A.wr("HIGH", 40), A.wr("LOW", 40), A.wr("CTRL", 1), A.wr("CTRL", 3),
+                                   A.wait(12000), {"op": "expect_pulses", "pin": "step", "count": 7}])  # fmt: skip
+    assert not bad and loop.simulate(chip, live, 30_000) == []

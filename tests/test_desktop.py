@@ -195,7 +195,7 @@ def test_language_and_blocks(app):
     assert app.call("lang", lang="en")["lang"] == "en" and app.call("state")["lang"] == "en"
     assert app.call("lang", 400, lang="fr")
     rows = app.call("blocks")["rows"]
-    assert len(rows) == 15 and all(r["title"]["en"] and r["ports"] for r in rows if r["type"] != "clk_reset")
+    assert len(rows) == 16 and all(r["title"]["en"] and r["ports"] for r in rows if r["type"] != "clk_reset")
 
 
 def test_half_written_leftovers_are_cleared(tmp_path, monkeypatch):

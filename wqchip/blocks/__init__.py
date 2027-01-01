@@ -5,6 +5,7 @@ from .base import Block, ParamError
 from .byte_send import ByteSend
 from .capture import Capture
 from .clk_reset import ClkReset
+from .compare import Compare
 from .counter import Counter
 from .fault_lock import FaultLock
 from .i2c_slave import I2cSlave
@@ -18,6 +19,6 @@ from .step_pulse import StepPulse
 from .sync_filter import SyncFilter
 from .uart import Uart
 
-_ALL = (SpiSlave, I2cSlave, Uart, ByteSend, SsiMaster, SyncFilter, QuadDecode, Counter, Capture, PwmCenter, FaultLock, StepPulse, Regfile, ClkReset, Irq)
+_ALL = (SpiSlave, I2cSlave, Uart, ByteSend, SsiMaster, SyncFilter, QuadDecode, Counter, Capture, Compare, PwmCenter, FaultLock, StepPulse, Regfile, ClkReset, Irq)
 LIBRARY = {b.TYPE: b for b in _ALL}
 __all__ = ["LIBRARY", "Block", "ParamError"]
