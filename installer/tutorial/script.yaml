@@ -10,7 +10,7 @@ shots:
   en: Play an example first. It needs no key and no internet. The AI answer was recorded earlier. The checks run now.
 - do: read
   zh: 这是确认页。先看它会怎么动，每一步都真跑过。再看每个数从哪来，底色不同的是你没说、用了默认值的，重点看这些。
-  en: This is the confirm page. First see what the chip does. Every step was really run. Then see where each number comes from. The shaded rows are defaults that you did not ask for, so look at these first.
+  en: This is the confirm page. First see what the chip does. Every step was really run. Then see where each number comes from. The shaded rows are default values that you did not ask for, so look at these first.
 - do: confirm
   keep: [7, 4]
   zh: 没问题，写上名字，点确认。右边出现十九项判定。版图还没出，有关的都写“未知”，不会写“通过”。
