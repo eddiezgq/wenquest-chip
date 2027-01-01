@@ -12,6 +12,7 @@ import urllib.error
 import urllib.request
 import zipfile
 
+import bundle
 from playwright.sync_api import sync_playwright
 
 APP = os.path.join(os.environ["ProgramFiles"], "WenQuestChip")
@@ -117,12 +118,25 @@ def offline():
     check("error" not in talk(url, "update"), "断网：查新版本不报错")
     j = finish(url, talk(url, "example", key=talk(url, "examples")["rows"][0]["key"]))
     check(j["state"] == "done", "断网：例子照样走到确认页 {}".format(j["error"] or ""))
-    talk(url, "key", who="claude", value="offline-not-a-real-key-0000")
+    talk(url, "key", who=talk(url, "state")["ai"]["models"][-1]["id"], value="offline-not-a-real-key-0000")
     j = finish(url, talk(url, "design", requirement="单相半桥 PWM，SPI 模式 0"))
     print(json.dumps(j["error"], ensure_ascii=False))
     check(j["state"] == "failed" and "网络" in j["error"]["zh"] and "network" in j["error"]["en"], "断网：叫 AI 说清是网络的事")
     subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)], stdout=subprocess.DEVNULL)
     subprocess.run(["netsh", "advfirewall", "firewall", "delete", "rule", rule], stdout=subprocess.DEVNULL)
+
+
+def edition():
+    """国内版：装好的每个文件里都没有别家模型的名字，设置里只有 DeepSeek"""
+    p, url = start(os.path.join(USER, "看版本"))
+    s = talk(url, "state")
+    names = [m["name"] for m in s["ai"]["models"]]
+    print(s["edition"], names)
+    if s["edition"] == "cn":
+        left = bundle.scan(APP)
+        check(not left, "国内版：装好的文件里没有别家模型的名字 {}".format(left[:5]))
+        check(names == ["DeepSeek"], "国内版：设置里只有 DeepSeek")
+    subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)], stdout=subprocess.DEVNULL)
 
 
 def distros():
@@ -212,6 +226,7 @@ def main(setup, layer, shots):
         check(not errs, "页面没有报错 {}".format(errs))
         b.close()
 
+    edition()
     only_me()
     offline()
     trouble()
