@@ -3,8 +3,10 @@
 为什么要这一步：慢工况（1.60 V、100 ℃）下，管子串联的门（或非、复合门）用最小号带两三个负载，信号翻转就超过 0.75 ns；
 版图工具只会加缓冲器、不会换大，加了也没用；整类禁用又会让它崩（X2 细则第九节）。
 
-用法：python3 upsize.py 门级网表.v 单元库.v（就地改）"""
+用法：python3 upsize.py 门级网表.v 单元库.v [流程设置.json]（就地改）。设置里禁用的单元也不换成它（ADR-0009）"""
 import collections
+import fnmatch
+import json
 import re
 import sys
 
@@ -33,9 +35,12 @@ def wanted(base, loads, have):
     return fit[0] if fit else max(have)
 
 
-def upsize(netlist, library):
-    """→ (新网表, {原来的单元 → 换成的: 个数})"""
+def upsize(netlist, library, banned=()):
+    """→ (新网表, {原来的单元 → 换成的: 个数})。banned：禁用的单元，能带 *"""
     have, loads = sizes(library), collections.Counter()
+    for base, ns in have.items():
+        left = {n for n in ns if not any(fnmatch.fnmatch("sky130_fd_sc_hd__{}_{}".format(base, n), b) for b in banned)}
+        have[base] = left or ns  # 全禁了就当没禁：总得有一个
     for m in CELL.finditer(netlist):
         for pin, net in PIN.findall(m.group(6)):
             if pin not in OUTPUTS:
@@ -57,11 +62,15 @@ def upsize(netlist, library):
 
 
 def main():
-    path, lib = sys.argv[1:]
+    path, lib, *more = sys.argv[1:]
+    banned = []
+    if more:
+        with open(more[0], encoding="utf-8") as f:
+            banned = json.load(f).get("EXTRA_EXCLUDED_CELLS") or []
     with open(path, encoding="utf-8") as f:
         text = f.read()
     with open(lib, encoding="utf-8", errors="replace") as f:
-        new, done = upsize(text, f.read())
+        new, done = upsize(text, f.read(), banned)
     with open(path, "w", encoding="utf-8") as f:
         f.write(new)
     print("换大 {} 个：{}".format(sum(done.values()), "，".join("{} {} 个".format(k, n) for k, n in done.most_common())))

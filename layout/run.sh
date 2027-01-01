@@ -18,15 +18,20 @@ MHZ=$(python3 -c 'import json; print(1000/json.load(open("config.json"))["CLOCK_
 export WQ_LIBRELANE=$(librelane --version 2>&1 | grep -Eo "[0-9]+\.[0-9]+\.[0-9]+[A-Za-z0-9.+-]*" | head -1)
 echo "$NAME  LibreLane: $WQ_LIBRELANE"
 t0=$(date +%s)
+R=$W/flow/runs/wq
 FLOW="librelane --manual-pdk --pdk-root $(dirname "$P") --pdk sky130A --run-tag wq"
-$FLOW --overwrite --to Yosys.Synthesis config.json > "$OUT/librelane.log" 2>&1; rc=$?
-if [ $rc = 0 ]; then  # 综合完停一下，把推不动的弱单元换大一号，再接着布局布线
-  python3 "$L/upsize.py" "$(ls runs/wq/*-yosys-synthesis/*.nl.v)" "$P/libs.ref/sky130_fd_sc_hd/verilog/sky130_fd_sc_hd.v" || exit 1
+for n in 1 2 3 4; do  # 没收干净就对症换设置再跑，最多四次（ADR-0009）
+  [ -f "$OUT/librelane.log" ] && mv "$OUT/librelane.log" "$OUT/librelane-$((n - 1)).log"
+  rm -rf runs/wq
+  $FLOW --overwrite --to Yosys.Synthesis config.json > "$OUT/librelane.log" 2>&1; rc=$?
+  [ $rc = 0 ] || break
+  # 综合完停一下，把推不动的弱单元换大一号，再接着布局布线
+  python3 "$L/upsize.py" "$(ls runs/wq/*-yosys-synthesis/*.nl.v)" "$P/libs.ref/sky130_fd_sc_hd/verilog/sky130_fd_sc_hd.v" config.json || exit 1
   $FLOW --from Checker.YosysUnmappedCells config.json >> "$OUT/librelane.log" 2>&1; rc=$?
-fi
+  python3 "$L/retry.py" $n config.json "$R" "$OUT/layout/attempts.json"; [ $? = 10 ] || break
+done
 echo "LibreLane 退出码 $rc，用时 $(( $(date +%s) - t0 )) 秒"
 tail -40 "$OUT/librelane.log"
-R=$W/flow/runs/wq
 [ -d "$R/final" ] || { echo "::error title=LibreLane 没有出最终结果::退出码 $rc"; exit 1; }
 CHECK=""
 [ -f "$D/out/layout/result.json" ] && [ "${WQ_CHECK:-1}" = 1 ] && CHECK="--check $D/out/layout/result.json"
