@@ -387,11 +387,10 @@ def test_help_is_up_to_date_and_in_both_languages(app):
         assert status == 200 and word in body.decode()
 
 
-def test_english_user_gets_english_examples(app):
-    """英文界面里的例子先前是中文需求。至少一个能直接做成，一个会反问"""
-    got = {}
+def test_examples_in_both_languages(app):
+    """英文界面里的例子先前是中文需求。两种话都要有能直接做成的、也有会反问的"""
+    got = {"zh": set(), "en": set()}
     for x in app.call("examples")["rows"]:
-        if x["lang"] == "en":
-            assert not re.search("[\u4e00-\u9fff]", x["requirement"])
-            got[app.call("draft", id=app.wait(app.call("example", key=x["key"]))["result"])["status"]] = x["key"]
-    assert got == {"ready": "quadrature", "ask": "speed"}
+        assert (x["lang"] == "zh") == bool(re.search("[\u4e00-\u9fff]", x["requirement"]))
+        got[x["lang"]].add(app.call("draft", id=app.wait(app.call("example", key=x["key"]))["result"])["status"])
+    assert got == {"zh": {"ready", "ask"}, "en": {"ready", "ask"}}

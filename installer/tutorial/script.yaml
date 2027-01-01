@@ -1,0 +1,42 @@
+# 桌面版教程（X4 第 6 步）：真界面录屏，一句配音一个镜头。do 是 record.py 里的动作名；keep 是等待的镜头只留头尾几秒。
+title: {zh: 问渠芯片：从一段话到版图, en: "WenQuest Chip: from a paragraph to a layout"}
+shots:
+- do: start
+  zh: 这是问渠芯片。写一段话，出一颗小的数字芯片。AI 只从验证过的功能块里挑，查完给你确认，再出版图。
+  en: This is WenQuest Chip. You write a paragraph and get a small digital chip. The AI only picks from proven blocks. You confirm the result, and then the layout is made.
+- do: example
+  keep: [6, 4]
+  zh: 先放一个例子，不用密钥，也不用联网。AI 的回答是事先录好的，检查是现在真跑的。
+  en: Play an example first. It needs no key and no internet. The AI answer was recorded earlier. The checks run now.
+- do: read
+  zh: 这是确认页。先看它会怎么动，每一步都真跑过。再看每个数从哪来，底色不同的是你没说、用了默认值的，重点看这些。
+  en: This is the confirm page. First see what the chip does. Every step was really run. Then see where each number comes from. The shaded rows are defaults that you did not ask for, so look at these first.
+- do: confirm
+  keep: [7, 4]
+  zh: 没问题，写上名字，点确认。右边出现十九项判定。版图还没出，有关的都写“未知”，不会写“通过”。
+  en: If it is right, enter your name and confirm. Nineteen checks appear on the right. There is no layout yet, so the layout checks say unknown. They never say pass.
+- do: layer
+  keep: [12, 4]
+  zh: 出版图的工具要另外装一次，装在 Windows 自带的 Linux 子系统里。到“设置”里点安装就行，不碰你自己的 Linux。
+  en: The layout tools are installed once, separately, in the Linux subsystem of Windows. Press install in Settings. Your own Linux systems are not touched.
+- do: layout
+  keep: [7, 5]
+  zh: 点“出版图”。几分钟到十几分钟，上面一直显示做到哪一步，随时可以停。
+  en: Press Run layout. It takes from a few minutes to over ten. The step is always shown at the top, and you can stop at any time.
+- do: verdict
+  zh: 十九项全过。点开一项，能看到算出来的数和限值。
+  en: All nineteen checks pass. Open one to see the number and its limit.
+- do: zoom
+  zh: 中间是版图。滚轮放大，按住拖动，左上角可以选看哪一层。
+  en: The layout is in the middle. Scroll to zoom, drag to move, and choose a layer at the top left.
+- do: export
+  zh: 点“导出资料包”，设计、代码、版图、判定和 AI 的记录，都在一个压缩文件里。
+  en: Press Export package. The design, the code, the layout, the verdict and the AI records go into one file.
+- do: ask
+  keep: [6, 7]
+  zh: 做自己的芯片，先在“设置”里填你的 AI 密钥。需求没说清的地方，它会先问你，不替你猜。
+  en: For your own chip, first enter your AI key in Settings. If your request leaves something out, it asks you first. It does not guess.
+- do: end
+  hold: 1
+  zh: 检查用的是开源工具，这些芯片没有流过片，没有经过硅验证。送去制造以前，请工程师核对。
+  en: The checks use open-source tools. These chips have not been made or tested in silicon. Have an engineer review a design before you send it for manufacture.

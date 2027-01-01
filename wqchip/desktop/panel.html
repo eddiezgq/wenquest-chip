@@ -90,7 +90,7 @@ const buttons=()=>document.querySelectorAll('[data-job]').forEach(b=>b.disabled=
 function show(...k){urls.forEach(URL.revokeObjectURL);urls=[];$('mid').replaceChildren(...k);buttons();lists()}
 const frame=h=>{const f=el('iframe',{sandbox:'allow-scripts',title:t('page')});f.srcdoc=L==='en'?h.replace('<body class=zh>','<body class=en>'):h;return f};
 function noverdict(){$('right').replaceChildren(el('h2',{text:t('judge')}),el('p',{class:'soft',text:t('judgeNo')}))}
-async function start(){view={k:'start'};const ex=(await call('examples')).rows.filter(x=>L==='zh'||x.lang==='en');const u=await call('update').catch(()=>({}));noverdict();
+async function start(){view={k:'start'};const ex=(await call('examples')).rows.filter(x=>x.lang===L);const u=await call('update').catch(()=>({}));noverdict();
 show(el('div',{id:'start'},el('h1',{text:t('hello')}),el('p',{text:t('helloHow')}),el('p',{class:'soft',text:t('limit')}),u.new?el('p',{},el('a',{href:u.page,target:'_blank',rel:'noopener',text:t('newer',{v:u.new})})):null,
 el('h2',{text:t('tryIt')}),el('p',{class:'soft',text:t('tryHow')}),...ex.map(x=>el('div',{class:'row',style:'flex-wrap:nowrap;border-top:1px solid var(--line);padding-top:8px'},el('span',{style:'flex:1',text:x.requirement}),el('button',{'data-job':true,on:run(async()=>follow(await call('example',{key:x.key}))),text:t('play')})))))}
 async function draft(id){const d=await call('draft',{id});view={k:'draft',n:id};noverdict();const bar=el('div',{class:'tools'},el('h1',{text:t(d.status==='ask'?'askS':d.status)}));$('req').value=d.requirement;const body=[bar];
