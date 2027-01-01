@@ -155,9 +155,26 @@ class Chip:
                 return
 
     # ---------------------------------------------------------------- 代码
-    @staticmethod
-    def _net(src):
-        return src.replace(".", "_", 1) if "." in src else src
+    def _names(self):
+        """代码里的线和块叫什么。引脚名照写的来；内部的撞上了自己让开，不撞的一字不变"""
+        pins = {self.clk, self.rst, *self.pins_in, *(p["name"] for p in self.pins_out)}
+        taken, self.nets, self.insts = pins | set(self.blocks), {}, {}
+
+        def free(name):
+            while name in taken:
+                name += "_n"
+            taken.add(name)
+            return name
+
+        self.rst_wire = free("rst_in")
+        for s in self.width:
+            if "." in s:
+                self.nets[s] = free(s.replace(".", "_", 1))
+        for k in self.blocks:
+            self.insts[k] = free("u_" + k) if k in pins else k
+
+    def _net(self, src):
+        return self.nets.get(src, src)
 
     def _expr(self, wires):
         parts = []
@@ -179,9 +196,7 @@ class Chip:
         names = {top, *self.blocks, *(p["name"] for p in d["spec"]["pins"])}
         if names & WORDS:
             raise D.DesignError(["{} 是 Verilog 的保留字，不能当名字，换一个".format("、".join(sorted(names & WORDS)))])
-        clash = {self._net(s) for s in self.width if "." in s} & (set(self.pins_in) | {p["name"] for p in self.pins_out} | set(self.blocks))
-        if clash:
-            raise D.DesignError(["名字撞车：{}，给块或引脚换个名字".format("、".join(sorted(clash)))])
+        self._names()
         t = ["// {} {}  {}".format(d["title"]["zh"], d["title"]["en"], d["rev"]),
              "// {} {}".format(d["notice"]["zh"], d["notice"]["en"]),
              "// 由 design.yaml 生成，不要手改：python -m wqchip.chip  generated from design.yaml, do not edit",
@@ -192,18 +207,18 @@ class Chip:
                                                          "," if n < len(pins) - 1 else "", p["zh"], p["en"]))  # fmt: skip
         t.append(");")
         rst = self.rst if self.rst_low else "~" + self.rst
-        t.append("    wire rst_in = {};  // 复位，低有效 reset, active low".format(rst))
+        t.append("    wire {} = {};  // 复位，低有效 reset, active low".format(self.rst_wire, rst))
         maker = [k for k, b in self.blocks.items() if b.TYPE == RESET_BLOCK]
         for k, b in self.blocks.items():
             for p in b.outputs():
                 t.append("    wire {}{};".format(rng(p.width), self._net(k + "." + p.name)))
         for k, b in self.blocks.items():
-            own = "rst_in" if not maker or k in maker else self._net(maker[0] + ".rst_out")
+            own = self.rst_wire if not maker or k in maker else self._net(maker[0] + ".rst_out")
             ports = [("clk", self.clk), ("rst_n", own)]
             ports += [(p.name, self._expr(self.conn[k, p.name])) for p in b.inputs()]
             ports += [(p.name, self._net(k + "." + p.name)) for p in b.outputs()]
             t.append("\n    // {} {}".format(*b.TITLE))
-            t.append("    {} {} (\n{}\n    );".format(self.module(k), k, ",\n".join("        .{}({})".format(*x) for x in ports)))
+            t.append("    {} {} (\n{}\n    );".format(self.module(k), self.insts[k], ",\n".join("        .{}({})".format(*x) for x in ports)))
         t.append("")
         for n, w in self.outs.items():
             t.append("    assign {} = {};".format(n, self._expr(w)))
