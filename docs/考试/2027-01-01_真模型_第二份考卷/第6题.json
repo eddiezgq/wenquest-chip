@@ -1,0 +1,752 @@
+{
+ "requirement": "看 8 路限位开关，哪一路动作就给中断，每路能单独屏蔽，SPI 模式 0",
+ "status": "ready",
+ "asks": [],
+ "cannot": [],
+ "problems": [],
+ "rounds": [
+  {
+   "answer": {
+    "name": "limit_switch_watch",
+    "title": {
+     "zh": "8 路限位开关中断芯片",
+     "en": "8-channel limit switch interrupt chip"
+    },
+    "purpose": {
+     "zh": "看 8 路限位开关（高电平算动作），动作会被记下，没屏蔽的就拉低中断脚；主控用 SPI 模式 0 读开关状态和记录、逐路屏蔽、逐路清除",
+     "en": "Watches eight limit switches (high means actuated), latches each actuation and pulls the interrupt pin low for unmasked ones; the host uses SPI mode 0 to read states and records, mask each channel and clear each record"
+    },
+    "clock_mhz": 50,
+    "pins": [
+     {
+      "name": "sclk",
+      "dir": "in",
+      "zh": "SPI 时钟",
+      "en": "SPI clock"
+     },
+     {
+      "name": "cs_n",
+      "dir": "in",
+      "zh": "SPI 片选，低有效",
+      "en": "SPI chip select, active low"
+     },
+     {
+      "name": "mosi",
+      "dir": "in",
+      "zh": "SPI 主机发、芯片收",
+      "en": "SPI data in"
+     },
+     {
+      "name": "miso",
+      "dir": "out",
+      "from": "spi.miso",
+      "zh": "SPI 芯片发、主机收",
+      "en": "SPI data out"
+     },
+     {
+      "name": "sw0",
+      "dir": "in",
+      "zh": "第 0 路限位开关，高电平算动作",
+      "en": "Limit switch 0, high = actuated"
+     },
+     {
+      "name": "sw1",
+      "dir": "in",
+      "zh": "第 1 路限位开关，高电平算动作",
+      "en": "Limit switch 1, high = actuated"
+     },
+     {
+      "name": "sw2",
+      "dir": "in",
+      "zh": "第 2 路限位开关，高电平算动作",
+      "en": "Limit switch 2, high = actuated"
+     },
+     {
+      "name": "sw3",
+      "dir": "in",
+      "zh": "第 3 路限位开关，高电平算动作",
+      "en": "Limit switch 3, high = actuated"
+     },
+     {
+      "name": "sw4",
+      "dir": "in",
+      "zh": "第 4 路限位开关，高电平算动作",
+      "en": "Limit switch 4, high = actuated"
+     },
+     {
+      "name": "sw5",
+      "dir": "in",
+      "zh": "第 5 路限位开关，高电平算动作",
+      "en": "Limit switch 5, high = actuated"
+     },
+     {
+      "name": "sw6",
+      "dir": "in",
+      "zh": "第 6 路限位开关，高电平算动作",
+      "en": "Limit switch 6, high = actuated"
+     },
+     {
+      "name": "sw7",
+      "dir": "in",
+      "zh": "第 7 路限位开关，高电平算动作",
+      "en": "Limit switch 7, high = actuated"
+     },
+     {
+      "name": "irq_n",
+      "dir": "out",
+      "from": "!irq.irq",
+      "zh": "中断，低有效",
+      "en": "Interrupt, active low"
+     }
+    ],
+    "registers": [
+     {
+      "addr": 0,
+      "name": "SWITCH",
+      "access": "ro",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "7:0",
+        "name": "now",
+        "zh": "8 路开关现在的状态（滤波后）",
+        "en": "Filtered switch states now"
+       }
+      ]
+     },
+     {
+      "addr": 1,
+      "name": "MASK",
+      "access": "rw",
+      "reset": 255,
+      "fields": [
+       {
+        "bits": "7:0",
+        "name": "en",
+        "zh": "每路中断开关：1 开，0 屏蔽",
+        "en": "Per-channel interrupt enable: 1 on, 0 masked"
+       }
+      ]
+     },
+     {
+      "addr": 2,
+      "name": "IRQ",
+      "access": "ro",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "7:0",
+        "name": "pend",
+        "zh": "哪几路动作过",
+        "en": "Which switches were actuated"
+       },
+       {
+        "bits": "15:8",
+        "name": "clear",
+        "access": "pulse",
+        "zh": "写 1 清除对应的一路",
+        "en": "Write 1 to clear that channel"
+       }
+      ]
+     }
+    ],
+    "blocks": [
+     {
+      "id": "rst",
+      "type": "clk_reset",
+      "params": {
+       "div": 1
+      }
+     },
+     {
+      "id": "spi",
+      "type": "spi_slave",
+      "params": {
+       "mode": 0,
+       "data_bits": 16
+      },
+      "ports": {
+       "sclk": "sclk",
+       "cs_n": "cs_n",
+       "mosi": "mosi",
+       "rdata": "regs.rdata"
+      }
+     },
+     {
+      "id": "flt",
+      "type": "sync_filter",
+      "params": {
+       "ways": 8,
+       "len_bits": 4
+      },
+      "ports": {
+       "d": [
+        "sw0",
+        "sw1",
+        "sw2",
+        "sw3",
+        "sw4",
+        "sw5",
+        "sw6",
+        "sw7"
+       ],
+       "len": 5
+      }
+     },
+     {
+      "id": "irq",
+      "type": "irq",
+      "params": {
+       "ways": 8
+      },
+      "ports": {
+       "evt": "flt.q",
+       "mask": "regs.mask_en",
+       "clr": "regs.irq_clear"
+      }
+     },
+     {
+      "id": "regs",
+      "type": "regfile",
+      "params": {
+       "data_bits": 16
+      },
+      "ports": {
+       "raddr": "spi.raddr",
+       "we": "spi.we",
+       "waddr": "spi.waddr",
+       "wdata": "spi.wdata",
+       "switch_now": "flt.q",
+       "irq_pend": "irq.pend"
+      }
+     }
+    ],
+    "sources": [
+     {
+      "at": "spi.mode",
+      "quote": "SPI 模式 0"
+     }
+    ],
+    "demands": [
+     {
+      "quote": "看 8 路限位开关",
+      "where": "sw0 sw1 sw2 sw3 sw4 sw5 sw6 sw7 flt SWITCH"
+     },
+     {
+      "quote": "哪一路动作就给中断",
+      "where": "irq irq_n IRQ"
+     },
+     {
+      "quote": "每路能单独屏蔽",
+      "where": "MASK"
+     },
+     {
+      "quote": "SPI 模式 0",
+      "where": "spi sclk cs_n mosi miso"
+     }
+    ],
+    "demo": [
+     {
+      "op": "read",
+      "reg": "MASK",
+      "expect": 255
+     },
+     {
+      "op": "set",
+      "pins": {
+       "sw2": 1
+      }
+     },
+     {
+      "op": "wait",
+      "clocks": 30
+     },
+     {
+      "op": "expect_pins",
+      "pins": {
+       "irq_n": 0
+      }
+     },
+     {
+      "op": "read",
+      "reg": "SWITCH",
+      "expect": 4
+     },
+     {
+      "op": "read",
+      "reg": "IRQ",
+      "expect": 4
+     },
+     {
+      "op": "set",
+      "pins": {
+       "sw2": 0
+      }
+     },
+     {
+      "op": "wait",
+      "clocks": 30
+     },
+     {
+      "op": "write",
+      "reg": "IRQ",
+      "value": 1024
+     },
+     {
+      "op": "read",
+      "reg": "IRQ",
+      "expect": 0
+     },
+     {
+      "op": "expect_pins",
+      "pins": {
+       "irq_n": 1
+      }
+     },
+     {
+      "op": "write",
+      "reg": "MASK",
+      "value": 127
+     },
+     {
+      "op": "set",
+      "pins": {
+       "sw7": 1
+      }
+     },
+     {
+      "op": "wait",
+      "clocks": 30
+     },
+     {
+      "op": "expect_pins",
+      "pins": {
+       "irq_n": 1
+      }
+     },
+     {
+      "op": "read",
+      "reg": "IRQ",
+      "expect": 128
+     },
+     {
+      "op": "write",
+      "reg": "MASK",
+      "value": 255
+     },
+     {
+      "op": "wait",
+      "clocks": 10
+     },
+     {
+      "op": "expect_pins",
+      "pins": {
+       "irq_n": 0
+      }
+     },
+     {
+      "op": "set",
+      "pins": {
+       "sw7": 0
+      }
+     },
+     {
+      "op": "wait",
+      "clocks": 30
+     },
+     {
+      "op": "write",
+      "reg": "IRQ",
+      "value": 32768
+     },
+     {
+      "op": "read",
+      "reg": "IRQ",
+      "expect": 0
+     },
+     {
+      "op": "expect_pins",
+      "pins": {
+       "irq_n": 1
+      }
+     }
+    ]
+   },
+   "status": "ok",
+   "problems": [],
+   "review": {
+    "rows": [
+     {
+      "quote": "看 8 路限位开关",
+      "met": "yes",
+      "where": "sw0–sw7, flt, regs SWITCH",
+      "why": "8 路开关经同步滤波后送入中断块，当前状态可从 SWITCH 读出。"
+     },
+     {
+      "quote": "哪一路动作就给中断",
+      "met": "yes",
+      "where": "irq, irq_n, IRQ",
+      "why": "任一未屏蔽通道动作会被记录并拉低 irq_n，读 IRQ[7:0] 能知道是哪一路。"
+     },
+     {
+      "quote": "每路能单独屏蔽",
+      "met": "yes",
+      "where": "MASK[7:0], irq.mask",
+      "why": "MASK 每位对应一路，写 0 屏蔽该路，实测写 127 后第 7 路不触发中断。"
+     },
+     {
+      "quote": "SPI 模式 0",
+      "met": "yes",
+      "where": "spi, sclk/cs_n/mosi/miso",
+      "why": "SPI 从机参数 mode=0，引脚和寄存器总线连接完整。"
+     }
+    ],
+    "purpose_ok": "yes"
+   }
+  }
+ ],
+ "by": "claude-sonnet-5-6",
+ "sources": [
+  {
+   "at": "clock",
+   "value": 50,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "时钟，MHz",
+    "en": "Clock, MHz"
+   }
+  },
+  {
+   "at": "spi.mode",
+   "value": 0,
+   "from": "said",
+   "detail": "SPI 模式 0",
+   "what": {
+    "zh": "SPI 从机：SPI 模式 0–3",
+    "en": "SPI slave: SPI mode 0-3"
+   }
+  },
+  {
+   "at": "flt.len",
+   "value": 5,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "同步与滤波：滤波长度",
+    "en": "Synchroniser and glitch filter: Filter length"
+   }
+  },
+  {
+   "at": "mask_en",
+   "value": 255,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "MASK 每路中断开关：1 开，0 屏蔽，复位以后的值",
+    "en": "MASK Per-channel interrupt enable: 1 on, 0 masked, value after reset"
+   }
+  }
+ ],
+ "told": [
+  {
+   "zh": "主控读 MASK，得到 255",
+   "en": "Host reads MASK: 255",
+   "at": 327
+  },
+  {
+   "zh": "引脚 sw2 变成 1",
+   "en": "Pin sw2 goes to 1",
+   "at": 328
+  },
+  {
+   "zh": "等 30 拍（0.6 微秒）",
+   "en": "Wait 30 clocks (0.6 us)",
+   "at": 358
+  },
+  {
+   "zh": "这时 irq_n 是 0",
+   "en": "Now irq_n is 0",
+   "at": 358
+  },
+  {
+   "zh": "主控读 SWITCH，得到 4",
+   "en": "Host reads SWITCH: 4",
+   "at": 670
+  },
+  {
+   "zh": "主控读 IRQ，得到 4",
+   "en": "Host reads IRQ: 4",
+   "at": 982
+  },
+  {
+   "zh": "引脚 sw2 变成 0",
+   "en": "Pin sw2 goes to 0",
+   "at": 983
+  },
+  {
+   "zh": "等 30 拍（0.6 微秒）",
+   "en": "Wait 30 clocks (0.6 us)",
+   "at": 1013
+  },
+  {
+   "zh": "主控把 IRQ 写成 1024",
+   "en": "Host writes 1024 to IRQ",
+   "at": 1325
+  },
+  {
+   "zh": "主控读 IRQ，得到 0",
+   "en": "Host reads IRQ: 0",
+   "at": 1637
+  },
+  {
+   "zh": "这时 irq_n 是 1",
+   "en": "Now irq_n is 1",
+   "at": 1637
+  },
+  {
+   "zh": "主控把 MASK 写成 127",
+   "en": "Host writes 127 to MASK",
+   "at": 1949
+  },
+  {
+   "zh": "引脚 sw7 变成 1",
+   "en": "Pin sw7 goes to 1",
+   "at": 1950
+  },
+  {
+   "zh": "等 30 拍（0.6 微秒）",
+   "en": "Wait 30 clocks (0.6 us)",
+   "at": 1980
+  },
+  {
+   "zh": "这时 irq_n 是 1",
+   "en": "Now irq_n is 1",
+   "at": 1980
+  },
+  {
+   "zh": "主控读 IRQ，得到 128",
+   "en": "Host reads IRQ: 128",
+   "at": 2292
+  },
+  {
+   "zh": "主控把 MASK 写成 255",
+   "en": "Host writes 255 to MASK",
+   "at": 2604
+  },
+  {
+   "zh": "等 10 拍（0.2 微秒）",
+   "en": "Wait 10 clocks (0.2 us)",
+   "at": 2614
+  },
+  {
+   "zh": "这时 irq_n 是 0",
+   "en": "Now irq_n is 0",
+   "at": 2614
+  },
+  {
+   "zh": "引脚 sw7 变成 0",
+   "en": "Pin sw7 goes to 0",
+   "at": 2615
+  },
+  {
+   "zh": "等 30 拍（0.6 微秒）",
+   "en": "Wait 30 clocks (0.6 us)",
+   "at": 2645
+  },
+  {
+   "zh": "主控把 IRQ 写成 32768",
+   "en": "Host writes 32768 to IRQ",
+   "at": 2957
+  },
+  {
+   "zh": "主控读 IRQ，得到 0",
+   "en": "Host reads IRQ: 0",
+   "at": 3269
+  },
+  {
+   "zh": "这时 irq_n 是 1",
+   "en": "Now irq_n is 1",
+   "at": 3269
+  }
+ ],
+ "estimate": {
+  "cells": 357,
+  "synth_area_um2": 4314.1,
+  "area_um2": 6428.1,
+  "delay_ns": 1.72,
+  "max_mhz": 204.0
+ },
+ "proofs": 33,
+ "review": [
+  {
+   "quote": "看 8 路限位开关",
+   "met": "yes",
+   "where": "sw0–sw7, flt, regs SWITCH",
+   "why": "8 路开关经同步滤波后送入中断块，当前状态可从 SWITCH 读出。"
+  },
+  {
+   "quote": "哪一路动作就给中断",
+   "met": "yes",
+   "where": "irq, irq_n, IRQ",
+   "why": "任一未屏蔽通道动作会被记录并拉低 irq_n，读 IRQ[7:0] 能知道是哪一路。"
+  },
+  {
+   "quote": "每路能单独屏蔽",
+   "met": "yes",
+   "where": "MASK[7:0], irq.mask",
+   "why": "MASK 每位对应一路，写 0 屏蔽该路，实测写 127 后第 7 路不触发中断。"
+  },
+  {
+   "quote": "SPI 模式 0",
+   "met": "yes",
+   "where": "spi, sclk/cs_n/mosi/miso",
+   "why": "SPI 从机参数 mode=0，引脚和寄存器总线连接完整。"
+  }
+ ],
+ "demands": [
+  {
+   "quote": "看 8 路限位开关",
+   "where": "sw0 sw1 sw2 sw3 sw4 sw5 sw6 sw7 flt SWITCH"
+  },
+  {
+   "quote": "哪一路动作就给中断",
+   "where": "irq irq_n IRQ"
+  },
+  {
+   "quote": "每路能单独屏蔽",
+   "where": "MASK"
+  },
+  {
+   "quote": "SPI 模式 0",
+   "where": "spi sclk cs_n mosi miso"
+  }
+ ],
+ "outside": [],
+ "demo": [
+  {
+   "op": "read",
+   "reg": "MASK",
+   "expect": 255
+  },
+  {
+   "op": "set",
+   "pins": {
+    "sw2": 1
+   }
+  },
+  {
+   "op": "wait",
+   "clocks": 30
+  },
+  {
+   "op": "expect_pins",
+   "pins": {
+    "irq_n": 0
+   }
+  },
+  {
+   "op": "read",
+   "reg": "SWITCH",
+   "expect": 4
+  },
+  {
+   "op": "read",
+   "reg": "IRQ",
+   "expect": 4
+  },
+  {
+   "op": "set",
+   "pins": {
+    "sw2": 0
+   }
+  },
+  {
+   "op": "wait",
+   "clocks": 30
+  },
+  {
+   "op": "write",
+   "reg": "IRQ",
+   "value": 1024
+  },
+  {
+   "op": "read",
+   "reg": "IRQ",
+   "expect": 0
+  },
+  {
+   "op": "expect_pins",
+   "pins": {
+    "irq_n": 1
+   }
+  },
+  {
+   "op": "write",
+   "reg": "MASK",
+   "value": 127
+  },
+  {
+   "op": "set",
+   "pins": {
+    "sw7": 1
+   }
+  },
+  {
+   "op": "wait",
+   "clocks": 30
+  },
+  {
+   "op": "expect_pins",
+   "pins": {
+    "irq_n": 1
+   }
+  },
+  {
+   "op": "read",
+   "reg": "IRQ",
+   "expect": 128
+  },
+  {
+   "op": "write",
+   "reg": "MASK",
+   "value": 255
+  },
+  {
+   "op": "wait",
+   "clocks": 10
+  },
+  {
+   "op": "expect_pins",
+   "pins": {
+    "irq_n": 0
+   }
+  },
+  {
+   "op": "set",
+   "pins": {
+    "sw7": 0
+   }
+  },
+  {
+   "op": "wait",
+   "clocks": 30
+  },
+  {
+   "op": "write",
+   "reg": "IRQ",
+   "value": 32768
+  },
+  {
+   "op": "read",
+   "reg": "IRQ",
+   "expect": 0
+  },
+  {
+   "op": "expect_pins",
+   "pins": {
+    "irq_n": 1
+   }
+  }
+ ]
+}

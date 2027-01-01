@@ -74,7 +74,8 @@ def test_who_drives_the_slow_nets():
 
 def test_what_changes_next():
     c, why = retry.following(BASE, False, {"nor4_1": 1, "buf_2": 1})
-    assert c["EXTRA_EXCLUDED_CELLS"] == ["sky130_fd_sc_hd__buf_1", "sky130_fd_sc_hd__nor4_1"] and "nor4_1" in why and c["DESIGN_REPAIR_MAX_SLEW_PCT"] == 40
+    assert c["EXTRA_EXCLUDED_CELLS"] == ["sky130_fd_sc_hd__buf_1", "sky130_fd_sc_hd__nor4_1"] and "nor4_1" in why
+    assert c["DESIGN_REPAIR_MAX_SLEW_PCT"] == 40
     c, _ = retry.following(BASE, False, {"buf_2": 1})  # 缓冲器不归大小号管：加余量
     assert c["DESIGN_REPAIR_MAX_SLEW_PCT"] == c["GRT_DESIGN_REPAIR_MAX_SLEW_PCT"] == 45 and retry.following(c, False, {"buf_2": 1})[0] is None
     a, _ = retry.following(BASE, True, {})

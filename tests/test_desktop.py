@@ -2,12 +2,16 @@
 """桌面版：本机服务和它做的事。不联网、不调真模型；版图层用假的 wsl.exe。"""
 
 import ast
+import errno
 import hashlib
 import http.client
+import importlib.util
 import json
 import os
 import re
+import shutil
 import sys
+import tempfile
 import threading
 import time
 import zipfile
@@ -16,7 +20,8 @@ import answers as A
 import pytest
 
 from wqchip.ai import models
-from wqchip.desktop import core, layer, service, words
+from wqchip.desktop import __main__ as start
+from wqchip.desktop import core, layer, problems, service, words
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.dirname(core.__file__)
@@ -190,7 +195,7 @@ def test_language_and_blocks(app):
     assert app.call("lang", lang="en")["lang"] == "en" and app.call("state")["lang"] == "en"
     assert app.call("lang", 400, lang="fr")
     rows = app.call("blocks")["rows"]
-    assert len(rows) == 15 and all(r["title"]["en"] and r["ports"] for r in rows if r["type"] != "clk_reset")
+    assert len(rows) == 16 and all(r["title"]["en"] and r["ports"] for r in rows if r["type"] != "clk_reset")
 
 
 def test_half_written_leftovers_are_cleared(tmp_path, monkeypatch):
@@ -227,3 +232,188 @@ def test_panel_has_both_languages():
     assert keys(zh) == keys(en)
     assert set(re.findall(r'data-[tp]="(\w+)"', s)) <= keys(zh)
     assert "http://" not in s and "https://" not in s  # 界面不从网上取东西
+
+
+def test_layout_can_start_the_moment_the_layer_is_in(app):
+    """装完版图层，进度条一收就点“出版图”：要真的开始跑，不能又弹设置（12-31 安装包验收时碰上）"""
+    sync = pytest.importorskip("playwright.sync_api") if not os.environ.get("CI") else __import__("playwright.sync_api").sync_api
+    app.call("chip/copy", name="sample:wq-pwm3")
+    with sync.sync_playwright() as p:
+        try:
+            b = p.chromium.launch()
+        except sync.Error:
+            assert not os.environ.get("CI"), "CI 里要有浏览器"
+            pytest.skip("没有浏览器")
+        g = b.new_page(viewport={"width": 1380, "height": 880}, locale="zh-CN")
+        g.set_default_timeout(20000)
+        g.route("**/api/state", lambda r: (time.sleep(0.4), r.continue_()))  # 状态来得慢一点，空档才看得见
+        g.goto(app.url)
+        g.click("#chips button >> nth=0")
+        g.evaluate("document.getElementById('step').textContent='上一次的'")
+        g.click("#b-set")
+        g.fill("#lfile", str(app.pkg))
+        g.click("#lay .go")
+        g.wait_for_selector("#bar:not([hidden])")
+        assert g.inner_text("#step") != "上一次的"  # 新的一件事，进度条不能还写着上一件
+        g.wait_for_selector("#bar", state="hidden")
+        g.click(".tools button >> text=重新出版图")
+        g.wait_for_selector("#bar:not([hidden])")
+        assert not g.locator("#dset[open]").count()
+        g.wait_for_selector("#bar", state="hidden")
+        assert g.locator("#right summary b.pass").count() == 19
+        b.close()
+
+
+def test_copy_is_all_or_nothing(app, monkeypatch):
+    """复制到一半磁盘满了：不留半颗芯片"""
+    real, n = shutil.copy2, [0]
+
+    def some(*a, **k):
+        n[0] += 1
+        if n[0] > 3:
+            raise OSError(errno.ENOSPC, "No space left on device")
+        return real(*a, **k)
+
+    with monkeypatch.context() as m:
+        m.setattr(shutil, "copytree", lambda a, b, **k: _tree(a, b, some))
+        assert "disk" in json.dumps(app.call("chip/copy", 400, name="sample:wq-pwm3"))
+    assert os.listdir(app.core.chips) == []
+    assert app.call("chip/copy", name="sample:wq-pwm3")["name"] == "wq-pwm3"
+
+
+def _tree(a, b, copy):
+    os.makedirs(b)
+    for f in sorted(os.listdir(os.path.join(a, "rtl"))) + ["design.yaml"] * 4:
+        copy(os.path.join(a, f if f == "design.yaml" else "rtl/" + f), b)
+
+
+def test_chinese_user_name_gets_a_plain_temp_folder(tmp_path, monkeypatch):
+    """Icarus Verilog 在 Windows 上认不得中文路径：中文用户名的临时文件夹要换地方（12-31 安装包验收时碰上，例子走不到确认页）"""
+    zh = tmp_path / "张 三"
+    base = tmp_path / "data"
+    zh.mkdir()
+    base.mkdir()
+    for k in ("TEMP", "TMP", "TMPDIR"):
+        monkeypatch.setenv(k, str(zh))
+    monkeypatch.setattr(tempfile, "tempdir", None)
+    got = start.plain_temp(str(base))
+    assert got.startswith(str(base)) and start.plain(got)
+    with tempfile.TemporaryDirectory() as d:
+        assert d.startswith(got)
+    assert os.environ["TEMP"] == got
+    assert start.plain_temp(str(base)) is None  # 已经是英文的就不动
+
+
+def test_tools_in_a_chinese_folder_are_copied_out(tmp_path, monkeypatch):
+    """“只给我自己装”会装进 C:\\Users\\张三\\…：工具抄到纯英文的地方再用"""
+    monkeypatch.setenv("PATH", "old")
+    (tmp_path / "data").mkdir()
+    for name in ("张三", "plain"):
+        os.makedirs(tmp_path / name / "tools" / "iverilog" / "bin")
+    start.own_tools(str(tmp_path / "张三"), str(tmp_path / "data"))
+    first = os.environ["PATH"].split(os.pathsep)[0]
+    assert first.isascii() and os.path.isdir(first) and first.startswith(str(tmp_path / "data"))
+    start.own_tools(str(tmp_path / "plain"), str(tmp_path / "data"))
+    assert os.environ["PATH"].startswith(str(tmp_path / "plain"))  # 本来就能用的不抄
+
+
+# 这些不会报给人当毛病看：名字、数字的写法、给模型的说明、演示里看到了什么（确认页另有英文）
+NOT_PROBLEMS = {
+    "7 到现在出了 7 个脉冲", "7 变成 7", "7 是 7", "7 来 7 个脉冲，周期 7 拍", "AI 起草，未经硅验证，未流片；等人确认",
+    "SKY130 工艺库给 LibreLane 的默认值", "一致", "万", "两", "串口发出 ", "主控把 7 写成 7", "主控读 7，得到 7", "乱给输入", "事件不丢",
+    "代码不是由 design.yaml 生成的那份，重新生成", "做不了", "做什么", "写", "写什么", "写哪个", "写好", "功能块", "十", "千", "参数", "反",
+    "块", "复位，低有效", "复位，低有效 reset, active low", "它的值", "实际跑出来的", "寄存器", "寄存器表", "引脚", "形式验证：块 7 的“7”是7",
+    "数据位数", "时钟", "时钟 7 MHz", "时钟 clock", "时钟MHz", "时钟，MHz", "正", "每个地址读回的就是它的字段", "没有 7 这个7",
+    "没有的地址读回 0", "没用到的输出：", "没说所以用默认值的", "清除优先", "演示",
+    "由 design.yaml 的寄存器表生成。每个字段按自己的种类出端口：读写、只读、固定值、写 1 清除、装入、脉冲。没有的地址读回 0，写了不起作用。",
+    "百", "示例值", "第 7 轮：7", "等 7 拍（7 微秒）", "绝对值编码器转到 7", "编码器7转 7 个边沿", "草稿", "要问人", "设计员写的用途（要核对）",
+    "读哪个", "输入", "输入引脚", "这时 ", "零一二三四五六七八九", "需求没说，用库里的默认值", "（事件）", "（装入数据）", "（装入脉冲）",
+    "，复位以后的值", "：只有写它这个地址才出脉冲", "：只有写它这个地址才变，写什么是什么", "：改得动", "：来事件置 1，写 1 才清，",
+}  # fmt: skip
+
+
+def _said(path):
+    """一个文件里会出现的中文句子，空位填 7"""
+    with open(path, encoding="utf-8") as f:
+        tree = ast.parse(f.read())
+    docs = {id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant)}
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs and re.search("[\u4e00-\u9fff]", n.value):
+            yield re.sub(r"\{[^}]*\}", "7", n.value)
+
+
+def test_every_problem_the_ai_can_leave_has_english():
+    """AI 没做成时列出的毛病：切到英文不能还是中文（先前就是）"""
+    for name in problems.FILES:
+        for text in _said(os.path.join(os.path.dirname(SRC), name)):
+            code = text.startswith(("#", "`", "^", "(", "[", "//", " "))  # 生成的代码、认字的格式
+            assert code or text in NOT_PROBLEMS or not re.search("[\u4e00-\u9fff]", words.en(text)), (name, text, words.en(text))
+
+
+@pytest.mark.parametrize("zh, en", [
+    ("块 a：kill 写成 9，只能是 0、1", "Block a: kill is 9, it must be one of 0, 1"),
+    ("演示第 3 步（expect）：读 ctrl：你说是 1，实际是 2", "Demonstration step 3 (expect): Reading ctrl: expected 1, got 2"),
+    ("块 a 的端口 d（数据）：悬空，没写从哪来", "Block a, port d: not connected"),
+    ("需求里的“八位（二进制）”没有着落：在 demands 里写明由谁来做",
+     "Nothing in the design takes care of “八位（二进制）” from your request"),  # 原话不动
+    ("这份记录现在过不了检查，不能确认：块 a：没有接到任何一块；I²C 没有应答",
+     "This design no longer passes the checks and cannot be confirmed: Block a: not connected to any block; no I²C acknowledge"),
+])  # fmt: skip
+def test_problem_inside_a_problem(zh, en):
+    assert words.en(zh) == en
+
+
+def test_failed_design_lists_problems_in_both_languages(app):
+    root = os.path.join(app.core.drafts, "20260101-000000")
+    core.write(os.path.join(root, "info.json"), {"id": "20260101-000000", "status": "stuck", "requirement": "x"})
+    core.write(os.path.join(root, "record.json"), {"problems": ["没有放任何功能块"]})
+    assert app.call("draft", id="20260101-000000")["problems"] == [{"zh": "没有放任何功能块", "en": "No blocks were chosen"}]
+
+
+def test_help_is_up_to_date_and_in_both_languages(app):
+    """帮助页是由 docs/帮助 生成的那份；两种语言都能打开，国内版那份不提别家模型"""
+    pytest.importorskip("markdown")
+    path = os.path.join(os.path.dirname(HERE), "installer", "help", "build.py")
+    spec = importlib.util.spec_from_file_location("help_build", path)
+    build = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build)
+    for p, text in build.files().items():
+        with open(p, encoding="utf-8") as f:
+            assert f.read() == text, "改了帮助要重新生成：python installer/help/build.py"
+        name = os.path.basename(p)
+        assert ("claude" in text.lower()) == name.startswith("help-")
+        if "en" in name:
+            assert not re.search("[\u4e00-\u9fff]", text)
+    for lang, word in (("zh", "装版图层"), ("en", "Install the layout layer")):
+        status, body = app.raw("GET", "/help/" + lang)
+        assert status == 200 and word in body.decode()
+
+
+def test_examples_in_both_languages(app):
+    """英文界面里的例子先前是中文需求。两种话都要有能直接做成的、也有会反问的"""
+    got = {"zh": set(), "en": set()}
+    for x in app.call("examples")["rows"]:
+        assert (x["lang"] == "zh") == bool(re.search("[\u4e00-\u9fff]", x["requirement"]))
+        got[x["lang"]].add(app.call("draft", id=app.wait(app.call("example", key=x["key"]))["result"])["status"])
+    assert got == {"zh": {"ready", "ask"}, "en": {"ready", "ask"}}
+
+
+def test_english_words_fit_beside_the_checks(app):
+    """英文的 Unknown 比中文的“未知”长，先前压住了检查项的名字（录教程时看出来的）"""
+    sync = pytest.importorskip("playwright.sync_api") if not os.environ.get("CI") else __import__("playwright.sync_api").sync_api
+    name = app.call("chip/copy", name="sample:wq-pwm3")["name"]
+    shutil.rmtree(os.path.join(app.core.chips, name, "out", "layout"))
+    app.call("lang", lang="en")
+    with sync.sync_playwright() as p:
+        try:
+            b = p.chromium.launch()
+        except sync.Error:
+            assert not os.environ.get("CI"), "CI 里要有浏览器"
+            pytest.skip("没有浏览器")
+        g = b.new_page(viewport={"width": 1380, "height": 880}, locale="en-US")
+        g.goto(app.url)
+        g.click("#chips button >> nth=0")
+        g.wait_for_selector("#right summary b.unknown")
+        assert g.evaluate("[...document.querySelectorAll('#right summary b')].every(b=>b.scrollWidth<=b.clientWidth)")
+        assert g.evaluate("document.documentElement.translate") is False  # 浏览器不该问要不要翻译
+        b.close()

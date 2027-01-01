@@ -33,6 +33,7 @@
 
 | 块 Block | 做什么 | What it does |
 | --- | --- | --- |
+| [`compare`](compare.md) | 到值比较 | Compare with a set value |
 | [`regfile`](regfile.md) | 寄存器表 | Register table |
 | [`clk_reset`](clk_reset.md) | 复位与时钟节拍 | Reset and clock tick |
 | [`irq`](irq.md) | 中断汇总 | Interrupt collector |

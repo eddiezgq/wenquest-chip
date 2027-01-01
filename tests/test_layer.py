@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """版图层：装、卸、跑、停。用假的 wsl.exe，真的在 layout-pack.yml 里验。"""
 
+import errno
 import hashlib
 import json
 import os
@@ -136,3 +137,18 @@ def test_download_goes_on_where_it_stopped(lay, tmp_path, monkeypatch):
     lay.install()
     assert asked[0]["Range"] == "bytes=4-" and lay.status()["state"] == "ready" and not os.path.exists(part)
     assert json.dumps(lay.info)
+
+
+def test_disk_full_is_said_and_never_a_pass(lay, monkeypatch):
+    """存结果时磁盘满了：说清楚是磁盘，不说“流程停了”；判未知，不留半成品"""
+    lay.install(lay.pkg)
+
+    def no_room(*a, **k):
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    with monkeypatch.context() as m:
+        m.setattr(layer.tarfile.TarFile, "extractall", no_room)
+        with pytest.raises(layer.LayerError, match="磁盘满了"):
+            lay.run(lay.chip)
+    assert report.make(lay.chip)["result"] == "unknown" and not os.path.exists(os.path.join(lay.chip, "out", ".new"))
+    assert lay.run(lay.chip)["result"] == "pass"

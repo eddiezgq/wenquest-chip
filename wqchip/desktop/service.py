@@ -14,7 +14,8 @@ from .core import Say
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAX_BODY = 1_000_000
-STATIC = {"/": ("panel.html", "text/html; charset=utf-8")}
+STATIC = {"/": ("panel.html", "text/html; charset=utf-8"), "/help/zh": ("help-zh.html", "text/html; charset=utf-8"),
+          "/help/en": ("help-en.html", "text/html; charset=utf-8")}  # fmt: skip
 OPEN = ("/api/state", "/api/licence", "/api/update", "/api/lang")  # 没授权码也能调的
 POLICY = "default-src 'self' 'unsafe-inline' data: blob:; frame-ancestors 'self'; connect-src 'self'"
 
@@ -118,7 +119,10 @@ def make_server(core, port=0, token=None):
             except KeyError as e:
                 self._no(400, "缺这一项：{}".format(e.args[0]))
             except Exception as e:  # noqa: BLE001 —— 出错写给界面，服务不退出
-                self._no(500, "出错了：{}".format(str(e)[:800]))
+                if layer.full(e):
+                    self._no(400, layer.FULL)
+                else:
+                    self._no(500, "出错了：{}".format(str(e)[:800]))
 
     srv = ThreadingHTTPServer(("127.0.0.1", port), H)
     return srv, token, "http://127.0.0.1:{}/#{}".format(srv.server_address[1], token)

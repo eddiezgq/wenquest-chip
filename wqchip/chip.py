@@ -12,6 +12,7 @@ import sys
 from .blocks import LIBRARY, ParamError
 from .blocks.base import ones, rng
 from .schema import design as D
+from .reserved import WORDS
 
 REF = re.compile(r"(!?)([A-Za-z]\w*)(?:\.([A-Za-z]\w*))?(?:\[(\d+)(?::(\d+))?\])?\Z")
 RESET_BLOCK = "clk_reset"  # 有这种块时，别的块都用它放出来的复位
@@ -175,6 +176,9 @@ class Chip:
 
     def verilog(self):
         d, top = self.d, self.d["code"]["top"]
+        names = {top, *self.blocks, *(p["name"] for p in d["spec"]["pins"])}
+        if names & WORDS:
+            raise D.DesignError(["{} 是 Verilog 的保留字，不能当名字，换一个".format("、".join(sorted(names & WORDS)))])
         clash = {self._net(s) for s in self.width if "." in s} & (set(self.pins_in) | {p["name"] for p in self.pins_out} | set(self.blocks))
         if clash:
             raise D.DesignError(["名字撞车：{}，给块或引脚换个名字".format("、".join(sorted(clash)))])

@@ -1,0 +1,829 @@
+{
+ "requirement": "两轴步进控制，I²C 地址 0x51，每轴单独设脉冲个数和方向，能中途叫停",
+ "status": "ready",
+ "asks": [],
+ "cannot": [],
+ "problems": [],
+ "rounds": [
+  {
+   "answer": {
+    "name": "dual_stepper",
+    "title": {
+     "zh": "两轴步进控制芯片",
+     "en": "Two-axis stepper controller"
+    },
+    "purpose": {
+     "zh": "主控经 I²C（地址 0x51）分别设 X、Y 两轴的脉冲个数和方向，启动后发步进脉冲；每轴可单独中途叫停（发完手上这一个脉冲再停），可读忙状态和剩余个数。脉冲高、低电平和方向提前时间固定为各 5 微秒，没有加减速。",
+     "en": "A host sets pulse count and direction for the X and Y axes over I²C (address 0x51) and starts them; each axis can be stopped midway (after the current pulse), and busy state and remaining count can be read. Pulse high, low and direction setup times are fixed at 5 µs each; there is no acceleration ramp."
+    },
+    "clock_mhz": 50,
+    "pins": [
+     {
+      "name": "scl",
+      "dir": "in",
+      "zh": "I²C 时钟线",
+      "en": "I²C clock"
+     },
+     {
+      "name": "sda",
+      "dir": "in",
+      "zh": "I²C 数据线（读入）",
+      "en": "I²C data in"
+     },
+     {
+      "name": "sda_low",
+      "dir": "out",
+      "from": "i2c.sda_low",
+      "zh": "为 1 时经外接开漏管拉低数据线",
+      "en": "1: pull SDA low through an external open-drain transistor"
+     },
+     {
+      "name": "x_step",
+      "dir": "out",
+      "from": "xstep.step",
+      "zh": "X 轴步进脉冲",
+      "en": "X step pulse"
+     },
+     {
+      "name": "x_dir",
+      "dir": "out",
+      "from": "xstep.dir",
+      "zh": "X 轴方向",
+      "en": "X direction"
+     },
+     {
+      "name": "y_step",
+      "dir": "out",
+      "from": "ystep.step",
+      "zh": "Y 轴步进脉冲",
+      "en": "Y step pulse"
+     },
+     {
+      "name": "y_dir",
+      "dir": "out",
+      "from": "ystep.dir",
+      "zh": "Y 轴方向",
+      "en": "Y direction"
+     }
+    ],
+    "registers": [
+     {
+      "addr": 0,
+      "name": "X_COUNT",
+      "access": "rw",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "15:0",
+        "name": "value",
+        "zh": "X 轴要发的脉冲个数",
+        "en": "X pulse count"
+       }
+      ]
+     },
+     {
+      "addr": 1,
+      "name": "Y_COUNT",
+      "access": "rw",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "15:0",
+        "name": "value",
+        "zh": "Y 轴要发的脉冲个数",
+        "en": "Y pulse count"
+       }
+      ]
+     },
+     {
+      "addr": 2,
+      "name": "DIR",
+      "access": "rw",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "0",
+        "name": "x",
+        "zh": "X 轴方向",
+        "en": "X direction"
+       },
+       {
+        "bits": "1",
+        "name": "y",
+        "zh": "Y 轴方向",
+        "en": "Y direction"
+       }
+      ]
+     },
+     {
+      "addr": 3,
+      "name": "CMD",
+      "access": "pulse",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "0",
+        "name": "x_start",
+        "zh": "写 1 启动 X 轴",
+        "en": "Write 1 to start X"
+       },
+       {
+        "bits": "1",
+        "name": "y_start",
+        "zh": "写 1 启动 Y 轴",
+        "en": "Write 1 to start Y"
+       },
+       {
+        "bits": "2",
+        "name": "x_stop",
+        "zh": "写 1 叫停 X 轴",
+        "en": "Write 1 to stop X"
+       },
+       {
+        "bits": "3",
+        "name": "y_stop",
+        "zh": "写 1 叫停 Y 轴",
+        "en": "Write 1 to stop Y"
+       }
+      ]
+     },
+     {
+      "addr": 4,
+      "name": "STATUS",
+      "access": "ro",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "0",
+        "name": "x_busy",
+        "zh": "X 轴正在发",
+        "en": "X busy"
+       },
+       {
+        "bits": "1",
+        "name": "y_busy",
+        "zh": "Y 轴正在发",
+        "en": "Y busy"
+       }
+      ]
+     },
+     {
+      "addr": 5,
+      "name": "X_LEFT",
+      "access": "ro",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "15:0",
+        "name": "value",
+        "zh": "X 轴还剩几个脉冲",
+        "en": "X pulses left"
+       }
+      ]
+     },
+     {
+      "addr": 6,
+      "name": "Y_LEFT",
+      "access": "ro",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "15:0",
+        "name": "value",
+        "zh": "Y 轴还剩几个脉冲",
+        "en": "Y pulses left"
+       }
+      ]
+     }
+    ],
+    "blocks": [
+     {
+      "id": "rst",
+      "type": "clk_reset",
+      "params": {
+       "div": 1
+      }
+     },
+     {
+      "id": "i2c",
+      "type": "i2c_slave",
+      "params": {
+       "address": 81,
+       "data_bits": 16
+      },
+      "ports": {
+       "scl": "scl",
+       "sda": "sda",
+       "rdata": "regs.rdata"
+      }
+     },
+     {
+      "id": "xstep",
+      "type": "step_pulse",
+      "params": {
+       "count_bits": 16,
+       "time_bits": 16
+      },
+      "ports": {
+       "start": "regs.cmd_x_start",
+       "stop": "regs.cmd_x_stop",
+       "dir_in": "regs.dir_x",
+       "count": "regs.x_count_value",
+       "setup": 250,
+       "high": 250,
+       "low": 250
+      }
+     },
+     {
+      "id": "ystep",
+      "type": "step_pulse",
+      "params": {
+       "count_bits": 16,
+       "time_bits": 16
+      },
+      "ports": {
+       "start": "regs.cmd_y_start",
+       "stop": "regs.cmd_y_stop",
+       "dir_in": "regs.dir_y",
+       "count": "regs.y_count_value",
+       "setup": 250,
+       "high": 250,
+       "low": 250
+      }
+     },
+     {
+      "id": "regs",
+      "type": "regfile",
+      "params": {
+       "data_bits": 16
+      },
+      "ports": {
+       "raddr": "i2c.raddr",
+       "we": "i2c.we",
+       "waddr": "i2c.waddr",
+       "wdata": "i2c.wdata",
+       "status_x_busy": "xstep.busy",
+       "status_y_busy": "ystep.busy",
+       "x_left_value": "xstep.left",
+       "y_left_value": "ystep.left"
+      }
+     }
+    ],
+    "sources": [
+     {
+      "at": "i2c.address",
+      "quote": "I²C 地址 0x51"
+     }
+    ],
+    "demands": [
+     {
+      "quote": "两轴步进控制",
+      "where": "xstep ystep x_step x_dir y_step y_dir"
+     },
+     {
+      "quote": "I²C 地址 0x51",
+      "where": "i2c scl sda sda_low"
+     },
+     {
+      "quote": "每轴单独设脉冲个数和方向",
+      "where": "X_COUNT Y_COUNT DIR CMD"
+     },
+     {
+      "quote": "能中途叫停",
+      "where": "CMD STATUS X_LEFT Y_LEFT"
+     }
+    ],
+    "demo": [
+     {
+      "op": "write",
+      "reg": "X_COUNT",
+      "value": 3
+     },
+     {
+      "op": "write",
+      "reg": "Y_COUNT",
+      "value": 5
+     },
+     {
+      "op": "write",
+      "reg": "DIR",
+      "value": 1
+     },
+     {
+      "op": "write",
+      "reg": "CMD",
+      "value": 3
+     },
+     {
+      "op": "wait",
+      "clocks": 5000
+     },
+     {
+      "op": "expect_pulses",
+      "pin": "x_step",
+      "count": 3
+     },
+     {
+      "op": "expect_pulses",
+      "pin": "y_step",
+      "count": 5
+     },
+     {
+      "op": "expect_pins",
+      "pins": {
+       "x_dir": 1,
+       "y_dir": 0
+      }
+     },
+     {
+      "op": "read",
+      "reg": "STATUS",
+      "expect": 0
+     },
+     {
+      "op": "read",
+      "reg": "X_LEFT",
+      "expect": 0
+     },
+     {
+      "op": "write",
+      "reg": "X_COUNT",
+      "value": 1000
+     },
+     {
+      "op": "write",
+      "reg": "Y_COUNT",
+      "value": 1000
+     },
+     {
+      "op": "write",
+      "reg": "DIR",
+      "value": 2
+     },
+     {
+      "op": "write",
+      "reg": "CMD",
+      "value": 3
+     },
+     {
+      "op": "wait",
+      "clocks": 3000
+     },
+     {
+      "op": "expect_pins",
+      "pins": {
+       "x_dir": 0,
+       "y_dir": 1
+      }
+     },
+     {
+      "op": "read",
+      "reg": "STATUS",
+      "expect": 3
+     },
+     {
+      "op": "write",
+      "reg": "CMD",
+      "value": 4
+     },
+     {
+      "op": "wait",
+      "clocks": 2000
+     },
+     {
+      "op": "read",
+      "reg": "STATUS",
+      "expect": 2
+     },
+     {
+      "op": "write",
+      "reg": "CMD",
+      "value": 8
+     },
+     {
+      "op": "wait",
+      "clocks": 2000
+     },
+     {
+      "op": "read",
+      "reg": "STATUS",
+      "expect": 0
+     }
+    ]
+   },
+   "status": "ok",
+   "problems": [],
+   "review": {
+    "rows": [
+     {
+      "quote": "两轴步进控制",
+      "met": "yes",
+      "where": "xstep、ystep、x_step、x_dir、y_step、y_dir",
+      "why": "两个独立的步进脉冲块分别驱动 X、Y 的步进和方向引脚，演示中各自发出 3 个和 5 个脉冲。"
+     },
+     {
+      "quote": "I²C 地址 0x51",
+      "met": "yes",
+      "where": "i2c、scl、sda、sda_low、regs",
+      "why": "I²C 从机地址参数为 81（即 0x51），读写接到寄存器表；数据线经外接开漏管拉低。"
+     },
+     {
+      "quote": "每轴单独设脉冲个数",
+      "met": "yes",
+      "where": "X_COUNT、Y_COUNT、xstep.count、ystep.count",
+      "why": "两个 16 位个数寄存器分别接到对应轴的 count 输入。"
+     },
+     {
+      "quote": "和方向",
+      "met": "yes",
+      "where": "DIR.x、DIR.y、x_dir、y_dir",
+      "why": "DIR 的两个位分别接到两轴的方向输入，演示中两轴方向可以不同。"
+     },
+     {
+      "quote": "能中途叫停",
+      "met": "yes",
+      "where": "CMD.x_stop、CMD.y_stop、xstep.stop、ystep.stop",
+      "why": "每轴有单独的叫停位，发完当前脉冲后停止，演示中先停 X 时 Y 仍在发，再停 Y 后两轴都空闲。"
+     }
+    ],
+    "purpose_ok": "yes"
+   }
+  }
+ ],
+ "by": "claude-sonnet-5-6",
+ "sources": [
+  {
+   "at": "clock",
+   "value": 50,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "时钟，MHz",
+    "en": "Clock, MHz"
+   }
+  },
+  {
+   "at": "i2c.address",
+   "value": 81,
+   "from": "said",
+   "detail": "I²C 地址 0x51",
+   "what": {
+    "zh": "I²C 从机：7 位从机地址",
+    "en": "I2C slave: 7-bit slave address"
+   }
+  },
+  {
+   "at": "xstep.setup",
+   "value": 250,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "步进脉冲：方向提前几拍",
+    "en": "Step pulse generator: Direction setup time"
+   }
+  },
+  {
+   "at": "xstep.high",
+   "value": 250,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "步进脉冲：高电平几拍",
+    "en": "Step pulse generator: High time"
+   }
+  },
+  {
+   "at": "xstep.low",
+   "value": 250,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "步进脉冲：低电平几拍",
+    "en": "Step pulse generator: Low time"
+   }
+  },
+  {
+   "at": "ystep.setup",
+   "value": 250,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "步进脉冲：方向提前几拍",
+    "en": "Step pulse generator: Direction setup time"
+   }
+  },
+  {
+   "at": "ystep.high",
+   "value": 250,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "步进脉冲：高电平几拍",
+    "en": "Step pulse generator: High time"
+   }
+  },
+  {
+   "at": "ystep.low",
+   "value": 250,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "步进脉冲：低电平几拍",
+    "en": "Step pulse generator: Low time"
+   }
+  }
+ ],
+ "told": [
+  {
+   "zh": "主控把 X_COUNT 写成 3",
+   "en": "Host writes 3 to X_COUNT",
+   "at": 489
+  },
+  {
+   "zh": "主控把 Y_COUNT 写成 5",
+   "en": "Host writes 5 to Y_COUNT",
+   "at": 963
+  },
+  {
+   "zh": "主控把 DIR 写成 1",
+   "en": "Host writes 1 to DIR",
+   "at": 1437
+  },
+  {
+   "zh": "主控把 CMD 写成 3",
+   "en": "Host writes 3 to CMD",
+   "at": 1911
+  },
+  {
+   "zh": "等 5000 拍（100 微秒）",
+   "en": "Wait 5000 clocks (100 us)",
+   "at": 6911
+  },
+  {
+   "zh": "x_step 到现在出了 3 个脉冲",
+   "en": "x_step has given 3 pulses so far",
+   "at": 6911
+  },
+  {
+   "zh": "y_step 到现在出了 5 个脉冲",
+   "en": "y_step has given 5 pulses so far",
+   "at": 6911
+  },
+  {
+   "zh": "这时 x_dir 是 1、y_dir 是 0",
+   "en": "Now x_dir is 1, y_dir is 0",
+   "at": 6911
+  },
+  {
+   "zh": "主控读 STATUS，得到 0",
+   "en": "Host reads STATUS: 0",
+   "at": 7511
+  },
+  {
+   "zh": "主控读 X_LEFT，得到 0",
+   "en": "Host reads X_LEFT: 0",
+   "at": 8111
+  },
+  {
+   "zh": "主控把 X_COUNT 写成 1000",
+   "en": "Host writes 1000 to X_COUNT",
+   "at": 8585
+  },
+  {
+   "zh": "主控把 Y_COUNT 写成 1000",
+   "en": "Host writes 1000 to Y_COUNT",
+   "at": 9059
+  },
+  {
+   "zh": "主控把 DIR 写成 2",
+   "en": "Host writes 2 to DIR",
+   "at": 9533
+  },
+  {
+   "zh": "主控把 CMD 写成 3",
+   "en": "Host writes 3 to CMD",
+   "at": 10007
+  },
+  {
+   "zh": "等 3000 拍（60 微秒）",
+   "en": "Wait 3000 clocks (60 us)",
+   "at": 13007
+  },
+  {
+   "zh": "这时 x_dir 是 0、y_dir 是 1",
+   "en": "Now x_dir is 0, y_dir is 1",
+   "at": 13007
+  },
+  {
+   "zh": "主控读 STATUS，得到 3",
+   "en": "Host reads STATUS: 3",
+   "at": 13607
+  },
+  {
+   "zh": "主控把 CMD 写成 4",
+   "en": "Host writes 4 to CMD",
+   "at": 14081
+  },
+  {
+   "zh": "等 2000 拍（40 微秒）",
+   "en": "Wait 2000 clocks (40 us)",
+   "at": 16081
+  },
+  {
+   "zh": "主控读 STATUS，得到 2",
+   "en": "Host reads STATUS: 2",
+   "at": 16681
+  },
+  {
+   "zh": "主控把 CMD 写成 8",
+   "en": "Host writes 8 to CMD",
+   "at": 17155
+  },
+  {
+   "zh": "等 2000 拍（40 微秒）",
+   "en": "Wait 2000 clocks (40 us)",
+   "at": 19155
+  },
+  {
+   "zh": "主控读 STATUS，得到 0",
+   "en": "Host reads STATUS: 0",
+   "at": 19755
+  }
+ ],
+ "estimate": {
+  "cells": 917,
+  "synth_area_um2": 8414.3,
+  "area_um2": 12537.3,
+  "delay_ns": 2.591,
+  "max_mhz": 135.4
+ },
+ "proofs": 49,
+ "review": [
+  {
+   "quote": "两轴步进控制",
+   "met": "yes",
+   "where": "xstep、ystep、x_step、x_dir、y_step、y_dir",
+   "why": "两个独立的步进脉冲块分别驱动 X、Y 的步进和方向引脚，演示中各自发出 3 个和 5 个脉冲。"
+  },
+  {
+   "quote": "I²C 地址 0x51",
+   "met": "yes",
+   "where": "i2c、scl、sda、sda_low、regs",
+   "why": "I²C 从机地址参数为 81（即 0x51），读写接到寄存器表；数据线经外接开漏管拉低。"
+  },
+  {
+   "quote": "每轴单独设脉冲个数",
+   "met": "yes",
+   "where": "X_COUNT、Y_COUNT、xstep.count、ystep.count",
+   "why": "两个 16 位个数寄存器分别接到对应轴的 count 输入。"
+  },
+  {
+   "quote": "和方向",
+   "met": "yes",
+   "where": "DIR.x、DIR.y、x_dir、y_dir",
+   "why": "DIR 的两个位分别接到两轴的方向输入，演示中两轴方向可以不同。"
+  },
+  {
+   "quote": "能中途叫停",
+   "met": "yes",
+   "where": "CMD.x_stop、CMD.y_stop、xstep.stop、ystep.stop",
+   "why": "每轴有单独的叫停位，发完当前脉冲后停止，演示中先停 X 时 Y 仍在发，再停 Y 后两轴都空闲。"
+  }
+ ],
+ "demands": [
+  {
+   "quote": "两轴步进控制",
+   "where": "xstep ystep x_step x_dir y_step y_dir"
+  },
+  {
+   "quote": "I²C 地址 0x51",
+   "where": "i2c scl sda sda_low"
+  },
+  {
+   "quote": "每轴单独设脉冲个数和方向",
+   "where": "X_COUNT Y_COUNT DIR CMD"
+  },
+  {
+   "quote": "能中途叫停",
+   "where": "CMD STATUS X_LEFT Y_LEFT"
+  }
+ ],
+ "outside": [],
+ "demo": [
+  {
+   "op": "write",
+   "reg": "X_COUNT",
+   "value": 3
+  },
+  {
+   "op": "write",
+   "reg": "Y_COUNT",
+   "value": 5
+  },
+  {
+   "op": "write",
+   "reg": "DIR",
+   "value": 1
+  },
+  {
+   "op": "write",
+   "reg": "CMD",
+   "value": 3
+  },
+  {
+   "op": "wait",
+   "clocks": 5000
+  },
+  {
+   "op": "expect_pulses",
+   "pin": "x_step",
+   "count": 3
+  },
+  {
+   "op": "expect_pulses",
+   "pin": "y_step",
+   "count": 5
+  },
+  {
+   "op": "expect_pins",
+   "pins": {
+    "x_dir": 1,
+    "y_dir": 0
+   }
+  },
+  {
+   "op": "read",
+   "reg": "STATUS",
+   "expect": 0
+  },
+  {
+   "op": "read",
+   "reg": "X_LEFT",
+   "expect": 0
+  },
+  {
+   "op": "write",
+   "reg": "X_COUNT",
+   "value": 1000
+  },
+  {
+   "op": "write",
+   "reg": "Y_COUNT",
+   "value": 1000
+  },
+  {
+   "op": "write",
+   "reg": "DIR",
+   "value": 2
+  },
+  {
+   "op": "write",
+   "reg": "CMD",
+   "value": 3
+  },
+  {
+   "op": "wait",
+   "clocks": 3000
+  },
+  {
+   "op": "expect_pins",
+   "pins": {
+    "x_dir": 0,
+    "y_dir": 1
+   }
+  },
+  {
+   "op": "read",
+   "reg": "STATUS",
+   "expect": 3
+  },
+  {
+   "op": "write",
+   "reg": "CMD",
+   "value": 4
+  },
+  {
+   "op": "wait",
+   "clocks": 2000
+  },
+  {
+   "op": "read",
+   "reg": "STATUS",
+   "expect": 2
+  },
+  {
+   "op": "write",
+   "reg": "CMD",
+   "value": 8
+  },
+  {
+   "op": "wait",
+   "clocks": 2000
+  },
+  {
+   "op": "read",
+   "reg": "STATUS",
+   "expect": 0
+  }
+ ]
+}

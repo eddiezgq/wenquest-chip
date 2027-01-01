@@ -6,7 +6,7 @@
 
 | 目录 | 内容 |
 |---|---|
-| `wqchip/blocks/` | 功能块库，15 种。手册：`docs/帮助/功能块/` |
+| `wqchip/blocks/` | 功能块库，16 种。手册：`docs/帮助/功能块/` |
 | `wqchip/chip.py` | 连起来 → 整颗芯片的代码和参考模型；连线有错当场拦下 |
 | `wqchip/simulate.py`、`verify.py` | 逐拍仿真、形式验证 |
 | `wqchip/checks/`、`report.py` | 签核判定 19 项（纯函数，ADR-0007）和报告 |

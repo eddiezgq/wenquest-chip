@@ -3,6 +3,7 @@
 
 工作文件夹：drafts/ 每次 AI 运行一份（没做成的也留）；chips/ 确认过的芯片；exports/ 导出的包。"""
 
+import contextlib
 import datetime
 import glob
 import json
@@ -19,7 +20,7 @@ from .. import handbook, report
 from ..ai import confirm, loop, models, page
 from ..blocks import LIBRARY
 from ..schema import design as D
-from . import layer, wq_license
+from . import layer, words, wq_license
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -56,6 +57,17 @@ def write(path, value):
     with open(path + ".new", "w", encoding="utf-8", newline="\n") as f:
         f.write(value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, indent=1) + "\n")
     os.replace(path + ".new", path)
+
+
+@contextlib.contextmanager
+def _clean(path):
+    """没写成就删掉，不占着磁盘"""
+    try:
+        yield
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.remove(path)
+        raise
 
 
 def edition():
@@ -118,7 +130,7 @@ class Jobs:
             except layer.Cancelled as e:
                 job["error"], job["state"] = str(e), "stopped"
             except Exception as e:  # noqa: BLE001 —— 后台出错要让界面看见
-                job["error"], job["state"] = str(e)[:2500] or type(e).__name__, "failed"
+                job["error"], job["state"] = layer.FULL if layer.full(e) else str(e)[:2500] or type(e).__name__, "failed"
 
         threading.Thread(target=go, daemon=True).start()
         return self.show(n)
@@ -235,7 +247,9 @@ class Core:
         return n
 
     def examples(self):
-        return [{"key": k, "requirement": read(os.path.join(EXAMPLES, k + ".json"))["requirement"]} for k in ("half-bridge", "stepper", "quadrature")]
+        """lang：需求是哪种话写的。界面是哪种话就放哪种"""
+        rows = [(k, read(os.path.join(EXAMPLES, k + ".json"))["requirement"]) for k in ("half-bridge", "stepper", "counter", "quadrature", "speed")]
+        return [{"key": k, "requirement": r, "lang": "zh" if words.HAN.search(r) else "en"} for k, r in rows]
 
     def example(self, key):
         """放例子：AI 的回答是录好的，检查是现在真跑的。不要密钥"""
@@ -266,7 +280,7 @@ class Core:
         if os.path.exists(os.path.join(root, "page.html")):
             with open(os.path.join(root, "page.html"), encoding="utf-8") as f:
                 html = f.read()
-        return {**info, "page": html, "asks": rec.get("asks", []), "problems": rec.get("problems", [])}
+        return {**info, "page": html, "asks": rec.get("asks", []), "problems": [words.both(x) for x in rec.get("problems", [])]}
 
     # ---------------------------------------------------------------- 芯片
     def confirm(self, n, person):
@@ -348,7 +362,14 @@ class Core:
         while os.path.exists(os.path.join(self.chips, to)):
             k += 1
             to = "{}-{}".format(base, k)
-        shutil.copytree(root, os.path.join(self.chips, to), ignore=shutil.ignore_patterns("__pycache__"))
+        new = os.path.join(self.chips, ".new-" + to)  # 齐了才换上：断电、磁盘满都不留半颗
+        shutil.rmtree(new, ignore_errors=True)
+        try:
+            shutil.copytree(root, new, ignore=shutil.ignore_patterns("__pycache__"))
+            os.replace(new, os.path.join(self.chips, to))
+        except (OSError, shutil.Error):
+            shutil.rmtree(new, ignore_errors=True)
+            raise Say("没复制成，可能是磁盘满了。腾出空间再来一次") from None
         return {"name": to}
 
     def layout(self, name):
@@ -361,7 +382,7 @@ class Core:
         base = str(name).split(":")[-1]
         path = os.path.join(self.work, "exports", base + ".zip")
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with zipfile.ZipFile(path + ".new", "w", zipfile.ZIP_DEFLATED) as z:
+        with _clean(path + ".new"), zipfile.ZipFile(path + ".new", "w", zipfile.ZIP_DEFLATED) as z:
             for d, subs, fs in os.walk(root):
                 subs[:] = [s for s in subs if s != "__pycache__" and not s.startswith(".")]
                 for f in fs:

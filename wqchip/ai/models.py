@@ -212,7 +212,7 @@ class Model:
             raise AiError("{} 返回 {}{}".format(self.who, e.code, HTTP_WHY.get(e.code, ""))) from None
         except (OSError, ValueError, KeyError, IndexError, TypeError) as e:
             self.spent += worst  # 不知道对面算没算钱，按最多的记
-            raise AiError("{} 没通：{}".format(self.who, type(e).__name__)) from None
+            raise AiError("{} 连不上（{}）。看看网络".format(self.who, type(e).__name__)) from None
         usd = n_in * m["price"][0] / 1e6 + n_out * m["price"][1] / 1e6
         self.spent += usd
         self.calls.append({"kind": kind, "model": m["model"], "in": n_in, "out": n_out, "usd": round(usd, 5), "cut": cut})

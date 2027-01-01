@@ -3,3 +3,5 @@ pytest
 ruff==0.16.9
 z3-solver==5.5.0.0
 PyYAML==6.0.3
+playwright
+markdown==3.10.2

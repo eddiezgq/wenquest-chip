@@ -70,6 +70,11 @@ blocks:
     width: {period: bits}
     need: [period]
     use: 量脉冲周期、测转速。sig 先过 sync_filter。这一块看不出脉冲停了，不要在说明里说停了会清零
+  compare:
+    fit: [bits]
+    width: {value: bits, at: bits}
+    need: []
+    use: 数到设定值就给信号。value 接 counter 的 q（或别的数），bits 和它一样；at 接 rw 字段由主控设，或者写需求里说的那个数。不用开关就把 en 接 1。hit 接 irq 的 evt 或 w1c 字段就是中断，接 step_pulse 的 stop 就是到位停。设定值要放得进 bits 位，放不进就要问
   pwm_center:
     say: [bits]
     fit: [pairs]
