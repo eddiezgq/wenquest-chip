@@ -34,7 +34,7 @@ jobs:
   accept:
     needs: pack
     runs-on: windows-2025
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

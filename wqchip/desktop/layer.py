@@ -4,6 +4,7 @@
 只动自己这一个系统，用户别的 Linux 系统一个不碰。文件用管道送进去、拿出来，不走盘符，文件夹名带中文、空格都一样。
 结果先放临时文件夹，齐了才换上；中途停、断电、出错都不会留下半成品当成品。"""
 
+import errno
 import hashlib
 import io
 import json
@@ -33,6 +34,14 @@ class LayerError(RuntimeError):
 
 class Cancelled(LayerError):
     pass
+
+
+def full(e):
+    """磁盘写满了？"""
+    return isinstance(e, OSError) and e.errno == errno.ENOSPC
+
+
+FULL = "磁盘满了，没有存下。腾出空间再来一次"
 
 
 def manifest(path=MANIFEST):
@@ -193,6 +202,7 @@ class Layer:
         if None in before.values():
             raise LayerError("这颗芯片的文件不全")
         self._forget(root)  # 旧结果先作废：这一遍没跑完以前都算未知
+        self.stop()  # 上次软件被强关的话，那一遍可能还在里面跑，会和这一遍写同一个文件夹
         code, _, err = self._sh("rm -rf /root/job /root/out && mkdir -p /root/job /root/out && tar -xz -C /root/job", pack(root, name), 120)
         if code != 0:
             raise LayerError("文件送不进版图层：" + err.decode("utf-8", "replace")[-300:])
@@ -247,6 +257,8 @@ class Layer:
                 with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as t:
                     t.extractall(tmp, filter="data")
             except (tarfile.TarError, EOFError, OSError) as e:
+                if full(e):
+                    raise LayerError(FULL) from None
                 raise LayerError("流程中途停了，没有结果。看日志：\n" + (self.log()[-1500:] or type(e).__name__)) from None
             files = [*NEED, "layout/{}.gds".format(design["name"]), "layout/{}.nl.v".format(design["name"])]
             miss = [f for f in files if not os.path.isfile(os.path.join(tmp, f))]

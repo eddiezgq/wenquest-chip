@@ -42,6 +42,9 @@ elif a[0] == "-d":
     if cmd == "cat /etc/wq-layer":
         print("t-1")
     elif "tar -xz" in cmd:
+        if not os.path.exists(os.path.join(S, "stopped")):  # 没先停就送文件：旧的那一遍可能还在跑
+            sys.exit("旧的还在跑")
+        os.remove(os.path.join(S, "stopped"))
         shutil.rmtree(os.path.join(S, "job"), ignore_errors=True)
         with tarfile.open(fileobj=io.BytesIO(sys.stdin.buffer.read())) as t:
             t.extractall(os.path.join(S, "job"), filter="data")

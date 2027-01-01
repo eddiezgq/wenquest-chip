@@ -8,13 +8,18 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 import zipfile
 
 from playwright.sync_api import sync_playwright
 
 APP = os.path.join(os.environ["ProgramFiles"], "WenQuestChip")
 PY = os.path.join(APP, "python", "python.exe")
-WORK = r"C:\用户 测试\问渠 芯片"
+USER = r"C:\Users\张 三"  # 中文用户名：个人文件夹、临时文件夹都在带中文和空格的路径里
+LOCAL = os.path.join(USER, "AppData", "Local")
+TEMP = os.path.join(LOCAL, "Temp")
+WORK = os.path.join(LOCAL, "WenQuestChip")  # 不指定时软件自己选的地方
 SYS = os.pathsep.join([r"C:\Windows\System32", r"C:\Windows", r"C:\Windows\System32\WindowsPowerShell\v1.0"])  # 电脑上别的工具一概看不见
 bad = []
 
@@ -25,10 +30,72 @@ def check(ok, what):
         bad.append(what)
 
 
-def start(work=WORK):
+def start(work=None):
     env = {k: v for k, v in os.environ.items() if not k.startswith(("PYTHON", "ANTHROPIC", "DEEPSEEK"))}
-    p = subprocess.Popen([PY, "-m", "wqchip.desktop", "--no-window", "--work", work], stdout=subprocess.PIPE, cwd=APP, env=dict(env, PATH=SYS), text=True, encoding="utf-8")
+    p = subprocess.Popen([PY, "-m", "wqchip.desktop", "--no-window", *(["--work", work] if work else [])], stdout=subprocess.PIPE, cwd=APP, env=dict(env, PATH=SYS, USERPROFILE=USER, LOCALAPPDATA=LOCAL, TEMP=TEMP, TMP=TEMP), text=True, encoding="utf-8")
     return p, json.loads(p.stdout.readline())["url"]
+
+
+def small_disk():
+    """一块 64 MB 的小磁盘 V:，用来写满"""
+    with open("disk.txt", "w") as f:
+        f.write("create vdisk file=C:\\small.vhd maximum=64 type=expandable\nattach vdisk\ncreate partition primary\nformat fs=ntfs quick\nassign letter=V\n")
+    subprocess.run(["diskpart", "/s", "disk.txt"], check=True, stdout=subprocess.DEVNULL)
+
+
+def fill(path):
+    """写到一个字节也写不进"""
+    with open(path, "wb", buffering=0) as f:
+        size = 1 << 20
+        while size:
+            try:
+                f.write(b"x" * size)
+            except OSError:
+                size //= 2
+
+
+def talk(url, op, **q):
+    base, token = url.split("/#")
+    r = urllib.request.Request(base + "/api/" + op, json.dumps(q).encode(), {"X-WQ-Token": token})
+    try:
+        with urllib.request.urlopen(r, timeout=300) as a:
+            return json.loads(a.read())
+    except urllib.error.HTTPError as e:
+        return {"error": json.loads(e.read())}
+
+
+def finish(url, job):
+    while (j := talk(url, "job", id=job["id"]))["state"] == "running":
+        time.sleep(5)
+    return j
+
+
+def trouble():
+    """出版图到一半软件被强关、磁盘满：都不能留半成品当成品，收拾完能接着用"""
+    small_disk()
+    work, name = r"V:\设计", "wq-sens"
+    p, url = start(work)
+    talk(url, "chip/copy", name="sample:" + name)
+    check(talk(url, "chip", name=name)["result"] == "pass", "复制的样板本来是通过")
+    talk(url, "layout", name=name)
+    time.sleep(60)
+    subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)], stdout=subprocess.DEVNULL)
+    p, url = start(work)
+    check(talk(url, "chip", name=name)["result"] == "unknown", "出版图到一半强关软件：重开后判“还不知道”")
+    job = talk(url, "layout", name=name)  # 马上再来一次，旧的那一遍不能捣乱
+    time.sleep(60)
+    fill("V:\\fill")
+    j = finish(url, job)
+    print(json.dumps(j, ensure_ascii=False)[:600])
+    check(j["state"] == "failed" and "磁盘满" in json.dumps(j["error"], ensure_ascii=False), "存结果时磁盘满了：说清楚")
+    c = talk(url, "chip", name=name)
+    check(c["result"] == "unknown", "磁盘满了：判“还不知道”")
+    check("error" in talk(url, "chip/copy", name="sample:wq-pwm3") and os.listdir(os.path.join(work, "chips")) == [name], "磁盘满了复制：不留半颗")
+    os.remove("V:\\fill")
+    j = finish(url, talk(url, "layout", name=name))
+    c = talk(url, "chip", name=name)
+    check(j["state"] == "done" and c["result"] == "pass", "腾出空间再跑：19 项全过 {}".format(j["error"] or ""))
+    subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)], stdout=subprocess.DEVNULL)
 
 
 def distros():
@@ -38,6 +105,7 @@ def distros():
 
 def main(setup, layer, shots):
     os.makedirs(shots, exist_ok=True)
+    os.makedirs(TEMP)
     subprocess.run(["wsl.exe", "--import", "someone-else", r"C:\other", layer, "--version", "2"], check=True, stdout=subprocess.DEVNULL)
     t = time.time()
     r = subprocess.run([setup, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/ALLUSERS", "/LANG=zh", "/LOG=" + os.path.join(shots, "setup.log")])
@@ -112,6 +180,7 @@ def main(setup, layer, shots):
         check(not errs, "页面没有报错 {}".format(errs))
         b.close()
 
+    trouble()
     after = {os.path.join(d, f) for d, _, fs in os.walk(APP) for f in fs} | {os.path.join(APP, "RELEASE")}
     check(after == before, "没往安装文件夹里写东西 {}".format(sorted(after - before)[:5]))
     os.replace(os.path.join(shots, "RELEASE"), os.path.join(APP, "RELEASE"))
