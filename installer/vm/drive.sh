@@ -16,8 +16,12 @@ run admin '[Environment]::OSVersion.VersionString; (Get-CimInstance Win32_Operat
 run admin 'Copy-Item \\host.lan\Data\setup.exe C:\OEM\; Copy-Item \\host.lan\Data\wqlayer.tar.gz C:\OEM\; Start-Process C:\OEM\setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/ALLUSERS" -Wait; Remove-Item "C:\Program Files\WenQuestChip\RELEASE"; Test-Path "C:\Program Files\WenQuestChip\python\python.exe"' 装软件
 run user 'whoami /groups | Select-String "Mandatory Level"; $t=Get-Date; wsl.exe --version 2>&1 | Out-String; "退出码 $LASTEXITCODE，$([int]((Get-Date)-$t).TotalSeconds) 秒"' 普通用户叫wsl
 run user "$T look" 开之前; run user "$W" 开之前的痕迹; open_ 开之前的窗口
-echo "== 点“打开 WSL2”，管理员确认里选“是”"; post user "$T enable look install look --layer C:\\OEM\\wqlayer.tar.gz"
-sleep 45; shot 管理员确认; key alt-y; sleep 20; shot 点了是; await 900; shot 打开以后
+dark() { docker exec win sh -c "echo 'screendump /shared/d.ppm' | nc -U -w2 /run/shm/monitor.sock >/dev/null"; sleep 1; [ "$(convert "$S/d.ppm" -colorspace Gray -format '%[fx:int(100*mean)]' info:)" -lt 28 ]; }
+for try in 1 2 3 4 5 6; do
+  echo "== 第 $try 次点“打开 WSL2”，管理员确认里选“是”"; post user "$T enable look install look --layer C:\\OEM\\wqlayer.tar.gz"
+  for _ in $(seq 1 40); do dark && { sleep 2; shot 管理员确认; key alt-y; sleep 4; shot 点了是; break; }; sleep 3; done
+  await 900; grep -q restart "$B.out" && break; sleep 900  # 下载被限流（403）就等一等
+done; shot 打开以后
 run user "$W" 打开以后的痕迹; open_ 打开以后的窗口
 run admin 'if (-not (Test-Path "C:\Program Files\WSL\wsl.exe")) { "**界面里没点成，用管理员直接装**"; wsl.exe --install --no-distribution | Out-String }' 兜底 600
 run admin 'rm \\host.lan\Data\up-*.txt; shutdown /r /t 3' 重启; sleep 30; up 200; sleep 30; shot 重启以后
