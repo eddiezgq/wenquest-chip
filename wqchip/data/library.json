@@ -498,6 +498,57 @@
   },
   "result": "pass"
  },
+ "compare": {
+  "fingerprint": "3de0de6e12b01ffaae94d8ae629951661ecd5bb5f9e1691b755b471bbbbe49d0",
+  "sets": [
+   {
+    "params": {
+     "bits": 4
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 9,
+    "formal": "pass",
+    "open": []
+   },
+   {
+    "params": {
+     "bits": 16
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 9,
+    "formal": "pass",
+    "open": []
+   },
+   {
+    "params": {
+     "bits": 32
+    },
+    "sim_cycles": 12000,
+    "sim_differences": 0,
+    "properties": 9,
+    "formal": "pass",
+    "open": []
+   }
+  ],
+  "mutation": {
+   "total": 40,
+   "by_sim": 40,
+   "by_proof": 0,
+   "harmless": 0,
+   "excused": [],
+   "missed": []
+  },
+  "estimate": {
+   "cells": 62,
+   "synth_area_um2": 465.4,
+   "area_um2": 693.5,
+   "delay_ns": 1.246,
+   "max_mhz": 281.5
+  },
+  "result": "pass"
+ },
  "pwm_center": {
   "fingerprint": "c14c68ffe4100449c16083e39e30559ceba056a7bfeca8132156530195b43a1b",
   "sets": [
