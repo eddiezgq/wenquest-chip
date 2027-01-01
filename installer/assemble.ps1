@@ -17,8 +17,11 @@ if (-not (Test-Path "$Out\lib\bin\z3.exe")) { throw "没有 z3.exe" }
 Get-ChildItem "$Out\lib\bin" -Exclude z3.exe | Remove-Item -Force
 # Icarus Verilog（GPL 2，单独程序）
 choco install iverilog -y --no-progress | Select-Object -Last 2
-$iv = @("C:\iverilog", "C:\Program Files\iverilog") | Where-Object { Test-Path "$_\bin\iverilog.exe" } | Select-Object -First 1
-if (-not $iv) { throw "没有 iverilog" }
+$exe = Get-ChildItem "C:\iverilog", "C:\Program Files\iverilog", "C:\Program Files (x86)\iverilog", "C:\ProgramData\chocolatey\lib\iverilog" -Recurse -Filter ivl.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not $exe) { Get-ChildItem C:\ProgramData\chocolatey\lib\iverilog -Recurse -ErrorAction SilentlyContinue | Select-Object -First 30 FullName; throw "没有 iverilog" }
+$iv = $exe.Directory; while ($iv -and -not (Test-Path "$($iv.FullName)\bin\iverilog.exe")) { $iv = $iv.Parent }   # bin、lib 的上一层
+if (-not $iv) { throw "iverilog 的文件夹认不出来：$($exe.FullName)" }
+$iv = $iv.FullName; "Icarus Verilog 在 $iv"
 New-Item -ItemType Directory -Force "$Out\tools\iverilog" | Out-Null
 foreach ($d in "bin", "lib") { Copy-Item "$iv\$d" "$Out\tools\iverilog" -Recurse }
 Get-ChildItem $iv -File | Where-Object Name -Match "licen|copying|readme" | Copy-Item -Destination "$Out\tools\iverilog"
