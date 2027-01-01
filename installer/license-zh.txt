@@ -1,0 +1,9 @@
+﻿问渠芯片 测试版 使用说明与许可
+
+1. 本软件是测试版，供注册用户试用，授权有效期一年；到期后可在问渠官网下载页续期或更新到新版本。
+2. 随附、作为单独程序调用的开源软件，未经修改：Icarus Verilog（GPL 2.0 或更高版本，https://github.com/steveicarus/iverilog ）、
+   Yosys（ISC，https://github.com/YosysHQ/yosys ）、Z3（MIT，https://github.com/Z3Prover/z3 ）。Python 和各 Python 库适用各自的许可证。
+3. 版图层单独下载，里面是一组开源的版图工具和 SKY130 工艺库，其中有 GPL 程序。清单、许可证和源码出处在 licenses\layout-layer.md。
+   GPL 的部分您可以按 GPL 自由使用、修改、分发，不受上面一年期限的限制。
+4. 问渠自己写的部分版权归问渠所有，仅供您本人在授权期内使用，不得转售。
+5. 测试版按“现状”提供。AI 只起草，由人确认；检查结果里的“未知”不是通过；“能流片”只表示通过了开源工具的检查，没有流片，未经硅验证，不能直接投产。

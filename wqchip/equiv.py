@@ -37,7 +37,7 @@ def prove(gold, gate, top, rename=None, limit=600):
             with open(os.path.join(d, n + ".v"), "w", encoding="utf-8") as f:
                 f.write(text)
         try:
-            r = subprocess.run([tools.find("yosys"), "-p", script(top, rename or {})], cwd=d, capture_output=True, text=True,
+            r = subprocess.run([*tools.cmd("yosys"), "-p", script(top, rename or {})], cwd=d, capture_output=True, text=True,
                                encoding="utf-8", errors="replace", timeout=limit)  # fmt: skip
         except subprocess.TimeoutExpired:
             return {"result": "unknown", "points": 0, "unproven": ["超时"]}

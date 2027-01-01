@@ -1,0 +1,9 @@
+﻿WenQuest Chip beta: terms of use
+
+1. This is a beta for registered users, licensed for one year. Renew or update from the WenQuest download page.
+2. Open-source programs included unmodified and run as separate programs: Icarus Verilog (GPL 2.0 or later, https://github.com/steveicarus/iverilog ),
+   Yosys (ISC, https://github.com/YosysHQ/yosys ), Z3 (MIT, https://github.com/Z3Prover/z3 ). Python and the Python packages have their own licences.
+3. The layout layer is a separate download with open-source layout tools and the SKY130 process library; some of the tools are under the GPL.
+   The list, licences and source addresses are in licenses\layout-layer.md. You may use, change and share the GPL parts under the GPL; the one-year term above does not apply to them.
+4. The parts written by WenQuest belong to WenQuest and are for your own use during the licence term. You may not resell them.
+5. The beta is provided as is. AI drafts, people confirm. "Unknown" in a check result is not a pass. "Ready to tape out" only means the open-source checks passed: nothing was taped out or proven in silicon, and designs are not ready for production.

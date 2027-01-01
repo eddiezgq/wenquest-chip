@@ -77,12 +77,12 @@ def prove(verilog, top, depth=12, cover_depth=None, limit=300):
         # 第三遍可以带引导（ifdef GUIDE 里的 assume，比如“主机按正常节奏给时钟”）：限制多了只会更难走到，不会把空话放过去
         for kind, define in (("a", ""), ("c", "-DGUIDE")):
             out, drop = kind + ".smt2", "chformal -{} -remove".format("cover" if kind == "a" else "assert")
-            r = subprocess.run([tools.find("yosys"), "-q", "-p",
+            r = subprocess.run([*tools.cmd("yosys"), "-q", "-p",
                                 PREP.format(top=top, keep=drop, out=out, define=define)], cwd=d,
                                capture_output=True, text=True, encoding="utf-8", errors="replace")  # fmt: skip
             if r.returncode:
                 raise RuntimeError("代码读不进来：" + (r.stderr or r.stdout).strip()[-800:])
-        smt = [tools.find("smtbmc"), "-s", "z3", "--noprogress"]
+        smt = [*tools.cmd("smtbmc"), "-s", "z3", "--noprogress"]
         text = _run(smt + ["--presat", "--keep-going", "-t", str(depth), "a.smt2"], d, limit)
         if text is None:
             mark("assert", UNKNOWN, note="超时")
@@ -114,10 +114,10 @@ def always(files, script, depth=3, limit=300):
             with open(os.path.join(d, name), "w", encoding="utf-8") as f:
                 f.write(text)
         script += "; " + TAIL.format(keep="chformal -cover -remove", out="a.smt2")
-        r = subprocess.run([tools.find("yosys"), "-q", "-p", script], cwd=d, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        r = subprocess.run([*tools.cmd("yosys"), "-q", "-p", script], cwd=d, capture_output=True, text=True, encoding="utf-8", errors="replace")
         if r.returncode:
             raise RuntimeError("代码读不进来：" + (r.stderr or r.stdout).strip()[-800:])
-        smt = [tools.find("smtbmc"), "-s", "z3", "--noprogress", "-t", str(depth)]
+        smt = [*tools.cmd("smtbmc"), "-s", "z3", "--noprogress", "-t", str(depth)]
         return all(_status(_run(smt + more + ["a.smt2"], d, limit) or "") == "passed" for more in ([], ["-i"]))
 
 

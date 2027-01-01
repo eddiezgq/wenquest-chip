@@ -1,0 +1,51 @@
+# 桌面版安装包：打包，再到另一台干净的 Windows 上验收。只手动启动；安装包只存成附件，发布要等 Eddie 说“上线”。
+name: 安装包
+on:
+  workflow_dispatch:
+    inputs:
+      layer_run: { description: "版图层的包是哪一次运行（layout-pack 的运行号）", required: true }
+      version: { description: "安装包版本号", default: 0.1.0 }
+      edition: { description: "intl 国际版，cn 国内版", type: choice, options: [intl, cn], default: intl }
+permissions:
+  contents: read
+  actions: read
+env: { PYTHONUTF8: "1" }
+jobs:
+  pack:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/download-artifact@v4
+        with: { name: layer, path: 'C:\layer', run-id: "${{ inputs.layer_run }}", github-token: "${{ github.token }}" }
+      - shell: pwsh
+        run: installer\assemble.ps1 -Out C:\pkg -Version "${{ inputs.version }}" -Edition ${{ inputs.edition }} -Layer C:\layer\layer.json
+      - shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Select-Object -Last 2 }
+          & $iscc /Q "/DSrc=C:\pkg" "/DAppVersion=${{ inputs.version }}" "/DSuffix=${{ inputs.edition == 'cn' && '-cn' || '' }}" "/OC:\dist" installer\wqchip.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup" }
+          Get-ChildItem C:\dist\*.exe | ForEach-Object { "$($_.Name) $([math]::Round($_.Length/1MB)) MB $((Get-FileHash $_.FullName).Hash)" }
+      - uses: actions/upload-artifact@v4
+        with: { name: setup, path: 'C:\dist\*.exe', retention-days: 90, compression-level: 0 }
+  accept:
+    needs: pack
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q playwright
+      - uses: actions/download-artifact@v4
+        with: { name: setup, path: 'C:\dist' }
+      - uses: actions/download-artifact@v4
+        with: { name: layer, path: 'C:\layer', run-id: "${{ inputs.layer_run }}", github-token: "${{ github.token }}" }
+      - shell: pwsh
+        run: python installer\accept.py (Get-ChildItem C:\dist\*.exe).FullName C:\layer\wqlayer.tar.gz C:\shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: accept, path: 'C:\shots', retention-days: 14, if-no-files-found: ignore }

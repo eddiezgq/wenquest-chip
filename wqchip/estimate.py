@@ -36,7 +36,7 @@ def run(sources, top, process="sky130A"):
             with open(os.path.join(d, "s{}.v".format(i)), "w", encoding="utf-8") as f:
                 f.write(text)
         reads = "; ".join("read_verilog s{}.v".format(i) for i in range(len(sources)))
-        r = subprocess.run([tools.find("yosys"), "-p", SCRIPT.format(reads=reads, top=top)], cwd=d, capture_output=True, text=True,
+        r = subprocess.run([*tools.cmd("yosys"), "-p", SCRIPT.format(reads=reads, top=top)], cwd=d, capture_output=True, text=True,
                            encoding="utf-8", errors="replace")  # fmt: skip
     text = r.stdout + r.stderr
     area = re.findall(r"Chip area for (?:top )?module '\\\S+': ([\d.]+)", text)

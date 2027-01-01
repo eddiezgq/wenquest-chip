@@ -13,8 +13,10 @@
 | Icarus Verilog | GPL 2 | 独立程序，命令行调；随包附许可证和源码出处 |
 | OpenSTA、KLayout | GPL 3 | 同上 |
 | Netgen | GPL 1 | 同上 |
+| GHDL、ghdl-yosys-plugin | GPL 2、GPL 3 | 同上（X4 按实际清单补：Yosys 启动时会带上它们） |
+| Verilator | LGPL 3 或 Artistic 2.0 | 版图层里 |
 
 我们的程序不链接、不导入 GPL 的代码，只读写文件、调命令行。
 
 ## 后果
-镜像里还有别的小工具，X4 打安装包以前按实际带的清单再核对一遍。`flow/render.py` 用了 KLayout 的 Python 库，只在版图容器里单独跑，X4 时改成命令行或随它按 GPL 公开。
+镜像里还有别的小工具，X4 打安装包以前按实际带的清单再核对一遍。`flow/render.py` 用了 KLayout 的 Python 库，只在版图容器里单独跑，X4 定为随它按 GPL 公开。`flow/render.py` 现在是 `layout/render.py`。
