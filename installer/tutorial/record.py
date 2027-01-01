@@ -116,13 +116,15 @@ class Show:
     def read(self):
         self.to("#mid iframe", 1, dy=0.6)
         time.sleep(3)
-        self.wheel(6, 0.5)
-        time.sleep(2)
-        self.wheel(8, 0.5)
-        time.sleep(3)
+        row = self.page.frame_locator("#mid iframe").locator("tr.default").first  # 滚到“用了默认值”的那几行
+        for _ in range(40):
+            if row.bounding_box()["y"] < 420:
+                break
+            self.wheel(1, 0.3)
+        time.sleep(4)
 
     def confirm(self):
-        self.type("#person", "Eddie Zhang")
+        self.type("#person", "Eddie")
         time.sleep(0.5)
         self.click(".tools .go", 0.1)
         self.done(300)

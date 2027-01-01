@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="zh-CN" translate="no" class="notranslate"><head><meta charset="utf-8"><meta name="google" content="notranslate"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>问渠芯片</title><link rel="icon" href="data:,">
 <style>
 :root{--ink:#1c2130;--soft:#5a6275;--line:#d3d7e2;--bg:#eceef4;--card:#fff;--key:#4b34a8;--key2:#ebe7fa;--pass:#1a6b45;--fail:#a8231b;--wait:#7d5a00;--stage:#14161d}
@@ -27,7 +27,7 @@ iframe{border:0;flex:1;width:100%;min-height:300px;background:var(--card)}
 #stage{position:relative;flex:1;min-height:320px;overflow:hidden;background:var(--stage);cursor:grab;touch-action:none}#stage img{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none}
 .empty{margin:auto;padding:32px;max-width:520px;text-align:center}
 #verdict{font-size:17px;font-weight:600;line-height:1.4;margin:0 0 8px}
-details.item{border-bottom:1px solid var(--line)}details.item summary{cursor:pointer;padding:7px 0;display:flex;gap:8px}details.item summary b{flex:none;width:44px}details.item p{margin:0 0 9px 52px;color:var(--soft)}
+details.item{border-bottom:1px solid var(--line)}details.item summary{cursor:pointer;padding:7px 0;display:flex;gap:8px}details.item summary b{flex:none;width:44px}:lang(en) details.item summary b{width:68px}:lang(en) details.item p{margin-left:76px}details.item p{margin:0 0 9px 52px;color:var(--soft)}
 dialog{border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:min(620px,94vw);max-height:88vh;overflow:auto;padding:20px}dialog::backdrop{background:#0007}
 table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;vertical-align:top;padding:5px 8px 5px 0;border-bottom:1px solid var(--line)}
 code{font-family:Consolas,ui-monospace,monospace}
@@ -66,7 +66,7 @@ limit:'It can do: one clock up to 50 MHz, a few thousand gates. It cannot do: an
 ready:'Ready for you to confirm',askS:'Questions for you',cannot:'Cannot be done',stuck:'Not finished',failed:'Did not complete',who:'Your name',yes:'Confirm for layout',askHow:'Your answers are added to the request and it runs again.',answer:'Add answers and run again',
 pic:'Layout',page:'Confirm page',runL:'Run layout',again:'Run layout again',exp:'Export package',copy:'Make a copy to change',noPic:'No layout yet',noPicHow:'Press Run layout and it appears in a few minutes. Until then the layout checks on the right stay unknown.',needLayer:'The layout layer is not installed on this computer. Install it in Settings first.',exported:'Exported: {p}',show:'Open its folder',
 all:'All layers',detail:'Close-up',devices:'Transistor layers',met:'Metal {n}',plus:'Zoom in',minus:'Zoom out',fit:'Whole chip',drag:'Scroll to zoom, drag to move',
-pass:'Pass',fail:'Fail',unknown:'Unknown',broken:'Damaged',judge:'Verdict',judgeNo:'After you confirm, the 19 checks appear here. Missing data is shown as unknown, never as a pass.',by:'Confirmed by {w} on {d}; drafted by {m}',tries:'The first run was not clean; it changed settings and ran {n} more times',area:'Die area {a} µm², {c} logic cells',
+pass:'Pass',fail:'Fail',unknown:'Unknown',broken:'Damaged',judge:'Verdict',judgeNo:'After you confirm, the 19 checks appear here. Missing data is shown as unknown, never as a pass.',by:'Confirmed by {w} on {d}; drafted by {m}',tries:'The first run was not clean; it changed settings and ran again (extra runs: {n})',area:'Die area {a} µm², {c} logic cells',
 keySet:'AI key',keyHow:'Kept on this computer only. It is never uploaded or written into design records.',keyWho:'Provider',keyLabel:'Key',keySave:'Save',keyDrop:'Delete',keyHas:' (saved)',
 layer:'Layout layer',layHow:'Open-source layout tools, installed in the Linux subsystem of Windows (WSL2) for WenQuest Chip only. Your own Linux systems are not touched. {s} MB to download, about 3 GB installed.',no_wsl:'WSL2 is not turned on. Press the button below; Windows asks for an administrator and may need one restart.',no_layer:'Not installed.',old:'Version {v} is installed and out of date.',readyL:'Installed, version {v}.',enable:'Turn on WSL2',install:'Download and install',upd:'Update',local:'A file you already downloaded (optional)',remove:'Remove the layout layer',sure:'Press again to remove',
 libHow:'The AI can only pick from these. Each block matches its reference model in random simulation, its properties are proven, and 40 automatic faults per block are accounted for.',params:'Parameters',ports:'Ports',proven:'Proven',def:'default',newer:'Version {v} is available',sec:'{n} s',min:'{m} min {n} s',cn:'Layout step: '}};

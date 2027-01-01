@@ -141,7 +141,7 @@ def main():
         f.write("[Script Info]\nPlayResX: 1920\nPlayResY: 1080\n\n[V4+ Styles]\nFormat: Name,Fontname,Fontsize,PrimaryColour,"
                 "OutlineColour,BackColour,Bold,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV\n"
                 "Style: d,{},44,&H00FFFFFF,&H30000000,&H30000000,0,3,10,0,2,60,60,64\n"
-                "Style: n,{},30,&H00FFFFFF,&H30000000,&H30000000,0,3,8,0,7,40,40,40\n\n[Events]\nFormat: Start,End,Style,Text\n"
+                "Style: n,{},24,&H00FFFFFF,&H30000000,&H30000000,0,3,5,0,8,40,40,6\n\n[Events]\nFormat: Start,End,Style,Text\n"
                 .format(FONT, FONT))  # fmt: skip
         for x, y, ln in subs:
             f.write("Dialogue: {},{},d,{}\n".format(stamp(x), stamp(y), ln))
