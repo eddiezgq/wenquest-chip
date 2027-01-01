@@ -67,24 +67,26 @@ def main():
     for p in glob.glob(os.path.join(run, "*-openroad-stapostpnr", "*", "checks.rpt")):
         with open(p, encoding="utf-8", errors="replace") as f:
             texts.append(f.read())
+    # 工具崩了也会留半截网表：版图文件和各工况的报告都在，才算走完
+    done = bool(nets and texts and glob.glob(os.path.join(run, "final", "gds", "*.gds")))
     found = collections.Counter()
-    if nets:
+    if done:
         with open(nets[0], encoding="utf-8") as f:
             found = drivers(f.read(), texts)
-    row = {"n": n, "finished": bool(nets), "slow": dict(sorted(found.items()))}
-    if nets and not found:
+    row = {"n": n, "finished": done, "slow": dict(sorted(found.items()))}
+    if done and not found:
         code, row["next"] = 0, None
     elif n >= MOST:
         code, row["next"] = 11, None
     else:
-        new, row["next"] = following(config, not nets, found)
+        new, row["next"] = following(config, not done, found)
         code = 10 if new else 11
         if new:
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(new, f, indent=2)
     with open(log, "w", encoding="utf-8") as f:
         json.dump(rows + [row], f, ensure_ascii=False, indent=1)
-    print("第 {} 次：{}；{}".format(n, "走完了" if nets else "工具中途停了", "翻转太慢 {} 处".format(sum(found.values())) if found or not nets else "没有超限"),
+    print("第 {} 次：{}；{}".format(n, "走完了" if done else "工具中途停了", "翻转太慢 {} 处".format(sum(found.values())) if found else "没有超限" if done else "不知道有没有超限"),
           "→ " + row["next"] if row["next"] else "")  # fmt: skip
     return code
 

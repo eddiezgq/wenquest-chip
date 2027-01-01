@@ -83,7 +83,7 @@ def test_what_changes_next():
     assert BASE["EXTRA_EXCLUDED_CELLS"] == ["sky130_fd_sc_hd__buf_1"]
 
 
-def _try(tmp_path, n, net, report):
+def _try(tmp_path, n, net, report, gds=True):
     run = tmp_path / "run"
     shutil.rmtree(run, ignore_errors=True)
     (run / "50-openroad-stapostpnr" / "ss").mkdir(parents=True)
@@ -91,6 +91,9 @@ def _try(tmp_path, n, net, report):
     if net:
         (run / "final" / "nl").mkdir(parents=True)
         (run / "final" / "nl" / "a.nl.v").write_text(net)
+        (run / "final" / "gds").mkdir()
+        if gds:
+            (run / "final" / "gds" / "a.gds").write_text("x")
     return subprocess.run([sys.executable, retry.__file__, str(n), str(tmp_path / "c.json"), str(run), str(tmp_path / "log.json")]).returncode
 
 
@@ -104,8 +107,15 @@ def test_tries_are_limited_and_written_down(tmp_path):
     assert [x["finished"] for x in log] == [True, False, True, True] and log[0]["slow"] == {"buf_2": 1, "nor4_1": 1} and "30%" in log[1]["next"]
 
 
+def test_half_a_netlist_is_not_a_finished_run(tmp_path):
+    """工具崩了也会留下网表，没有版图文件：先前当成走完、没超限，就不再重跑了"""
+    (tmp_path / "c.json").write_text(json.dumps(BASE))
+    assert _try(tmp_path, 1, NET, "max slew\n", gds=False) == 10
+    assert json.loads((tmp_path / "c.json").read_text())["DESIGN_REPAIR_MAX_SLEW_PCT"] == 30
+
+
 def test_banned_sizes_are_skipped_when_growing():
-    text = "sky130_fd_sc_hd__nor4_1 _x_ (.A(a),.Y(n));\nsky130_fd_sc_hd__inv_2 _y_ (.A(n),.Y(z));"
+    text = "sky130_fd_sc_hd__nor4_1 _x_ (.A(a),.Y(n));\n" + "sky130_fd_sc_hd__inv_2 _y_ (.A(n),.Y(z));"
     lib = "".join("module sky130_fd_sc_hd__nor4_{} (\n".format(n) for n in (1, 2, 4))
     assert "nor4_2" in upsize.upsize(text, lib)[0]
     assert "nor4_4" in upsize.upsize(text, lib, ["sky130_fd_sc_hd__nor4_2"])[0]
