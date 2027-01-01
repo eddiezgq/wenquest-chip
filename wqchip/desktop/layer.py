@@ -151,7 +151,7 @@ class Layer:
         if r.returncode:
             raise LayerError("没有打开 WSL2：管理员确认没有通过，或者这台电脑不许开")
         if not self.has()[0]:
-            raise LayerError("WSL2 没装上，多半是下载断了。看看网络，再点一次")
+            raise LayerError("WSL2 没装上，下载没成功。看看网络，再点一次；还不行，可能是下载服务器忙，过一小时再试")
         os.makedirs(self.home, exist_ok=True)
         with open(os.path.join(self.home, "enabled"), "w") as f:
             f.write(str(time.time()))
