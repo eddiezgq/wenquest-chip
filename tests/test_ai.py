@@ -479,7 +479,7 @@ def test_false_purpose_goes_back(monkeypatch):
     assert "旧值" in LIBRARY["capture"].ABOUT[0]
 
 
-@pytest.mark.parametrize("old, new", [('"irq"', '"int"'), ('"inter', '"bit')])
+@pytest.mark.parametrize("old, new", [('"name": "irq"', '"name": "int"'), ('"inter', '"bit')])
 def test_reserved_words_go_back_to_the_model(old, new):
     """引脚叫 int、块叫 bit：先前仿真报语法错，软件直接出错；现在当毛病退回去改（手写考题答案时撞上的）"""
     q, a = A.good("P6")
