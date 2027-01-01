@@ -5,6 +5,7 @@ import ast
 import errno
 import hashlib
 import http.client
+import importlib.util
 import json
 import os
 import re
@@ -365,3 +366,32 @@ def test_failed_design_lists_problems_in_both_languages(app):
     core.write(os.path.join(root, "info.json"), {"id": "20260101-000000", "status": "stuck", "requirement": "x"})
     core.write(os.path.join(root, "record.json"), {"problems": ["没有放任何功能块"]})
     assert app.call("draft", id="20260101-000000")["problems"] == [{"zh": "没有放任何功能块", "en": "No blocks were chosen"}]
+
+
+def test_help_is_up_to_date_and_in_both_languages(app):
+    """帮助页是由 docs/帮助 生成的那份；两种语言都能打开，国内版那份不提别家模型"""
+    pytest.importorskip("markdown")
+    path = os.path.join(os.path.dirname(HERE), "installer", "help", "build.py")
+    spec = importlib.util.spec_from_file_location("help_build", path)
+    build = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build)
+    for p, text in build.files().items():
+        with open(p, encoding="utf-8") as f:
+            assert f.read() == text, "改了帮助要重新生成：python installer/help/build.py"
+        name = os.path.basename(p)
+        assert ("claude" in text.lower()) == name.startswith("help-")
+        if "en" in name:
+            assert not re.search("[\u4e00-\u9fff]", text)
+    for lang, word in (("zh", "装版图层"), ("en", "Install the layout layer")):
+        status, body = app.raw("GET", "/help/" + lang)
+        assert status == 200 and word in body.decode()
+
+
+def test_english_user_gets_english_examples(app):
+    """英文界面里的例子先前是中文需求。至少一个能直接做成，一个会反问"""
+    got = {}
+    for x in app.call("examples")["rows"]:
+        if x["lang"] == "en":
+            assert not re.search("[\u4e00-\u9fff]", x["requirement"])
+            got[app.call("draft", id=app.wait(app.call("example", key=x["key"]))["result"])["status"]] = x["key"]
+    assert got == {"ready": "quadrature", "ask": "speed"}

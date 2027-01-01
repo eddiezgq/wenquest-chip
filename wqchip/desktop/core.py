@@ -247,7 +247,9 @@ class Core:
         return n
 
     def examples(self):
-        return [{"key": k, "requirement": read(os.path.join(EXAMPLES, k + ".json"))["requirement"]} for k in ("half-bridge", "stepper", "quadrature")]
+        """lang：需求是哪种话写的。英文界面只放英文的"""
+        rows = [(k, read(os.path.join(EXAMPLES, k + ".json"))["requirement"]) for k in ("half-bridge", "stepper", "quadrature", "speed")]
+        return [{"key": k, "requirement": r, "lang": "zh" if words.HAN.search(r) else "en"} for k, r in rows]
 
     def example(self, key):
         """放例子：AI 的回答是录好的，检查是现在真跑的。不要密钥"""

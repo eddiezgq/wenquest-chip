@@ -14,7 +14,8 @@ from .core import Say
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAX_BODY = 1_000_000
-STATIC = {"/": ("panel.html", "text/html; charset=utf-8")}
+STATIC = {"/": ("panel.html", "text/html; charset=utf-8"), "/help/zh": ("help-zh.html", "text/html; charset=utf-8"),
+          "/help/en": ("help-en.html", "text/html; charset=utf-8")}  # fmt: skip
 OPEN = ("/api/state", "/api/licence", "/api/update", "/api/lang")  # 没授权码也能调的
 POLICY = "default-src 'self' 'unsafe-inline' data: blob:; frame-ancestors 'self'; connect-src 'self'"
 

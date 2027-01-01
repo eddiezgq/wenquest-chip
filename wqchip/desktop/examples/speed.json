@@ -1,0 +1,44 @@
+{
+ "requirement": "Serial chip that reports the motor speed",
+ "status": "ask",
+ "asks": [
+  {
+   "key": "baud",
+   "zh": "串口波特率是多少？",
+   "en": "What is the serial baud rate?"
+  },
+  {
+   "key": "speed_signal",
+   "zh": "转速信号从哪来？是一路脉冲、正交编码器，还是绝对值编码器？",
+   "en": "What is the speed signal: a pulse, a quadrature encoder or an absolute encoder?"
+  }
+ ],
+ "cannot": [],
+ "problems": [],
+ "rounds": [
+  {
+   "answer": {
+    "asks": [
+     {
+      "key": "speed_signal",
+      "question": "Where does the speed signal come from: a single pulse train (how many pulses per revolution?), a quadrature encoder (A/B, with or without Z), or an SSI absolute encoder (how many bits)?",
+      "quotes": [
+       "reports the motor speed"
+      ]
+     },
+     {
+      "key": "baud",
+      "question": "What baud rate should the serial port use (for example 9600 or 115200)?",
+      "quotes": [
+       "Serial chip"
+      ]
+     }
+    ]
+   },
+   "status": "ask",
+   "problems": [],
+   "review": null
+  }
+ ],
+ "by": "claude-sonnet-5-6"
+}
