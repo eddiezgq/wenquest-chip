@@ -1,7 +1,11 @@
 # -*- coding: utf-8 -*-
 """给人看的话，中英各一份。程序里出错只抛中文，切到英文时照这张表换。测试保证桌面版自己抛的话一句不漏。"""
 
+import functools
 import re
+
+from ..blocks import LIBRARY
+from . import problems
 
 TABLE = [
     (r"没有打开 WSL2：.*", "WSL2 was not turned on: the administrator prompt was declined, or this computer does not allow it"),
@@ -61,7 +65,7 @@ TABLE = [
     (r"(\S+) 返回 402（余额不足）", r"\1: not enough balance"),
     (r"(\S+) 返回 429（太频繁或额度用完）", r"\1: too many requests or quota used up"),
     (r"(\S+) 返回 (\d+)", r"\1 answered \2"),
-    (r"(\S+) 没通：(.*)", r"Could not reach \1 (\2). Check the network"),
+    (r"(\S+) 连不上（(.*)）。看看网络", r"Could not reach \1 (\2). Check the network"),
     # 进度
     (r"第 (\d+) 轮：全过了", r"Round \1: everything passed"),
     (r"第 (\d+) 轮：(\d+) 处要改", r"Round \1: \2 things to fix"),
@@ -74,16 +78,42 @@ TABLE = [
     (r"核对", "Checking the file"),
     (r"安装", "Installing"),
 ]  # fmt: skip
-TABLE = [(re.compile(a, re.S), b) for a, b in TABLE]
+TABLE = [(re.compile(a, re.S), b) for a, b in TABLE + problems.TABLE]
+HAN = re.compile("[\u4e00-\u9fff]")
 
 
 def en(text):
-    """中文 → 英文；表里没有就原样"""
+    """中文 → 英文；表里没有就原样。一句里套着的另一句也查表"""
+    text = str(text)
+    if not HAN.search(text):
+        return text
     for pat, to in TABLE:
-        m = pat.fullmatch(str(text))
+        m = pat.fullmatch(text)
         if m:
-            return m.expand(to)
+            return re.sub(r"(“?)\\(\d)", lambda k, m=m: k[1] + _inner(m.group(int(k[2])) or "", text, k[1]), to)
+    if text in _proven():
+        return _proven()[text]
+    for cut, join in (("\n", "\n"), ("；", "; "), ("：", ": ")):  # 几句连着的；“哪里：怎么了”
+        if cut in text:
+            a, b = text.split(cut, 1)
+            x, y = en(a), en(b)
+            if (x, y) != (a, b):
+                return x + join + y
     return text
+
+
+def _inner(part, whole, quoted):
+    """引号里的是用户或 AI 的原话，不动；只有功能块的性质有现成的英文"""
+    if quoted:
+        return _proven().get(part, part)
+    part = en(part) if part != whole else part
+    return part if HAN.search(part) else part.replace("、", ", ")
+
+
+@functools.cache
+def _proven():
+    """功能块证明过的性质，块里本来就有中英两份"""
+    return {v[0]: v[1] for cls in LIBRARY.values() for s in cls.SETS if cls.TYPE != "regfile" for v in cls(s).PROPS.values()}
 
 
 def both(text):

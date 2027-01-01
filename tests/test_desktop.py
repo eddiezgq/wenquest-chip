@@ -20,7 +20,7 @@ import pytest
 
 from wqchip.ai import models
 from wqchip.desktop import __main__ as start
-from wqchip.desktop import core, layer, service, words
+from wqchip.desktop import core, layer, problems, service, words
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.dirname(core.__file__)
@@ -312,3 +312,56 @@ def test_tools_in_a_chinese_folder_are_copied_out(tmp_path, monkeypatch):
     assert first.isascii() and os.path.isdir(first) and first.startswith(str(tmp_path / "data"))
     start.own_tools(str(tmp_path / "plain"), str(tmp_path / "data"))
     assert os.environ["PATH"].startswith(str(tmp_path / "plain"))  # 本来就能用的不抄
+
+
+# 这些不会报给人当毛病看：名字、数字的写法、给模型的说明、演示里看到了什么（确认页另有英文）
+NOT_PROBLEMS = {
+    "7 到现在出了 7 个脉冲", "7 变成 7", "7 是 7", "7 来 7 个脉冲，周期 7 拍", "AI 起草，未经硅验证，未流片；等人确认",
+    "SKY130 工艺库给 LibreLane 的默认值", "一致", "万", "两", "串口发出 ", "主控把 7 写成 7", "主控读 7，得到 7", "乱给输入", "事件不丢",
+    "代码不是由 design.yaml 生成的那份，重新生成", "做不了", "做什么", "写", "写什么", "写哪个", "写好", "功能块", "十", "千", "参数", "反",
+    "块", "复位，低有效", "复位，低有效 reset, active low", "它的值", "实际跑出来的", "寄存器", "寄存器表", "引脚", "形式验证：块 7 的“7”是7",
+    "数据位数", "时钟", "时钟 7 MHz", "时钟 clock", "时钟MHz", "时钟，MHz", "正", "每个地址读回的就是它的字段", "没有 7 这个7",
+    "没有的地址读回 0", "没用到的输出：", "没说所以用默认值的", "清除优先", "演示",
+    "由 design.yaml 的寄存器表生成。每个字段按自己的种类出端口：读写、只读、固定值、写 1 清除、装入、脉冲。没有的地址读回 0，写了不起作用。",
+    "百", "示例值", "第 7 轮：7", "等 7 拍（7 微秒）", "绝对值编码器转到 7", "编码器7转 7 个边沿", "草稿", "要问人", "设计员写的用途（要核对）",
+    "读哪个", "输入", "输入引脚", "这时 ", "零一二三四五六七八九", "需求没说，用库里的默认值", "（事件）", "（装入数据）", "（装入脉冲）",
+    "，复位以后的值", "：只有写它这个地址才出脉冲", "：只有写它这个地址才变，写什么是什么", "：改得动", "：来事件置 1，写 1 才清，",
+}  # fmt: skip
+
+
+def _said(path):
+    """一个文件里会出现的中文句子，空位填 7"""
+    with open(path, encoding="utf-8") as f:
+        tree = ast.parse(f.read())
+    docs = {id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant)}
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs and re.search("[\u4e00-\u9fff]", n.value):
+            yield re.sub(r"\{[^}]*\}", "7", n.value)
+
+
+def test_every_problem_the_ai_can_leave_has_english():
+    """AI 没做成时列出的毛病：切到英文不能还是中文（先前就是）"""
+    for name in problems.FILES:
+        for text in _said(os.path.join(os.path.dirname(SRC), name)):
+            code = text.startswith(("#", "`", "^", "(", "[", "//", " "))  # 生成的代码、认字的格式
+            assert code or text in NOT_PROBLEMS or not re.search("[\u4e00-\u9fff]", words.en(text)), (name, text, words.en(text))
+
+
+@pytest.mark.parametrize("zh, en", [
+    ("块 a：kill 写成 9，只能是 0、1", "Block a: kill is 9, it must be one of 0, 1"),
+    ("演示第 3 步（expect）：读 ctrl：你说是 1，实际是 2", "Demonstration step 3 (expect): Reading ctrl: expected 1, got 2"),
+    ("块 a 的端口 d（数据）：悬空，没写从哪来", "Block a, port d: not connected"),
+    ("需求里的“八位（二进制）”没有着落：在 demands 里写明由谁来做",
+     "Nothing in the design takes care of “八位（二进制）” from your request"),  # 原话不动
+    ("这份记录现在过不了检查，不能确认：块 a：没有接到任何一块；I²C 没有应答",
+     "This design no longer passes the checks and cannot be confirmed: Block a: not connected to any block; no I²C acknowledge"),
+])  # fmt: skip
+def test_problem_inside_a_problem(zh, en):
+    assert words.en(zh) == en
+
+
+def test_failed_design_lists_problems_in_both_languages(app):
+    root = os.path.join(app.core.drafts, "20260101-000000")
+    core.write(os.path.join(root, "info.json"), {"id": "20260101-000000", "status": "stuck", "requirement": "x"})
+    core.write(os.path.join(root, "record.json"), {"problems": ["没有放任何功能块"]})
+    assert app.call("draft", id="20260101-000000")["problems"] == [{"zh": "没有放任何功能块", "en": "No blocks were chosen"}]

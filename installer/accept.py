@@ -107,6 +107,24 @@ def only_me():
     subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)], stdout=subprocess.DEVNULL)
 
 
+def offline():
+    """断网（防火墙拦住自带的 Python）：例子照走，叫 AI 说清是网络的事，查新版本不报错"""
+    exe, rule = os.path.join(APP, "python", "python.exe"), "name=wq-offline"
+    subprocess.run(["netsh", "advfirewall", "firewall", "add", "rule", rule, "dir=out", "action=block", "program=" + exe], check=True, stdout=subprocess.DEVNULL)
+    cut = subprocess.run([exe, "-c", "import urllib.request as u; u.urlopen('https://github.com', timeout=20)"], capture_output=True).returncode
+    check(cut != 0, "网真的断了")
+    p, url = start(os.path.join(USER, "断网"))
+    check("error" not in talk(url, "update"), "断网：查新版本不报错")
+    j = finish(url, talk(url, "example", key=talk(url, "examples")["rows"][0]["key"]))
+    check(j["state"] == "done", "断网：例子照样走到确认页 {}".format(j["error"] or ""))
+    talk(url, "key", who="claude", value="offline-not-a-real-key-0000")
+    j = finish(url, talk(url, "design", requirement="单相半桥 PWM，SPI 模式 0"))
+    print(json.dumps(j["error"], ensure_ascii=False))
+    check(j["state"] == "failed" and "网络" in j["error"]["zh"] and "network" in j["error"]["en"], "断网：叫 AI 说清是网络的事")
+    subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)], stdout=subprocess.DEVNULL)
+    subprocess.run(["netsh", "advfirewall", "firewall", "delete", "rule", rule], stdout=subprocess.DEVNULL)
+
+
 def distros():
     r = subprocess.run(["wsl.exe", "-l", "-q"], capture_output=True, env=dict(os.environ, WSL_UTF8="1"))
     return sorted(r.stdout.decode("utf-8", "replace").replace("\0", "").split())
@@ -195,6 +213,7 @@ def main(setup, layer, shots):
         b.close()
 
     only_me()
+    offline()
     trouble()
     after = {os.path.join(d, f) for d, _, fs in os.walk(APP) for f in fs} | {os.path.join(APP, "RELEASE")}
     check(after == before, "没往安装文件夹里写东西 {}".format(sorted(after - before)[:5]))
