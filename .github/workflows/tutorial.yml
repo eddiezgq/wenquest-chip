@@ -1,0 +1,59 @@
+# 桌面版教程：Windows 上装测试包、录真界面；Linux 上配音、配字幕。只手动启动，成片只存成附件，不发布。
+name: 教程
+on:
+  workflow_dispatch:
+    inputs:
+      setup_run: { description: "安装包是哪一次运行（installer 的运行号）", required: true }
+      layer_run: { description: "版图层的包是哪一次运行（layout-pack 的运行号）", required: true }
+      shots_run: { description: "只重新配音合成：用哪一次录好的画面，留空就重录", default: "" }
+permissions:
+  contents: read
+  actions: read
+env: { PYTHONUTF8: "1" }
+jobs:
+  record:
+    if: inputs.shots_run == ''
+    strategy:
+      fail-fast: false
+      matrix: { lang: [zh, en] }
+    runs-on: windows-2025
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/download-artifact@v4
+        with: { name: setup, path: 'C:\dist', run-id: "${{ inputs.setup_run }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: layer, path: 'C:\layer', run-id: "${{ inputs.layer_run }}", github-token: "${{ github.token }}" }
+      - shell: pwsh
+        run: |
+          pip install -q pyautogui pillow pyyaml playwright
+          choco install ffmpeg -y --no-progress | Select-Object -Last 2
+          Start-Process (Get-ChildItem C:\dist\*.exe).FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/ALLUSERS" -Wait
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          (New-Object -ComObject Shell.Application).MinimizeAll()
+          python installer\tutorial\record.py "$env:ProgramFiles\WenQuestChip" C:\layer\wqlayer.tar.gz C:\shots --lang ${{ matrix.lang }}
+          if ($LASTEXITCODE -ne 0) { throw "没录成" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "shots-${{ matrix.lang }}", path: 'C:\shots', retention-days: 14, if-no-files-found: ignore }
+  compose:
+    needs: record
+    if: always() && (needs.record.result == 'success' || inputs.shots_run != '')
+    strategy:
+      fail-fast: false
+      matrix: { lang: [zh, en] }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: "shots-${{ matrix.lang }}", path: shots, run-id: "${{ inputs.shots_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-cjk > /dev/null
+          pip install -q sherpa-onnx numpy pyyaml
+          curl -sSL https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2 | tar xj
+          python installer/tutorial/compose.py shots kokoro-int8-multi-lang-v1_0 wenquest-chip-${{ matrix.lang }}.mp4 --lang ${{ matrix.lang }}
+      - uses: actions/upload-artifact@v4
+        with: { name: "video-${{ matrix.lang }}", path: "*.mp4", retention-days: 30 }

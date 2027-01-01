@@ -1,0 +1,51 @@
+{
+ "requirement": "编码器计数芯片，单片机来读",
+ "status": "ask",
+ "asks": [
+  {
+   "key": "interface",
+   "zh": "主控用什么接口来读写？可选 SPI、I²C、串口；也可以不用主控、自己工作",
+   "en": "Which interface does the host use: SPI, I2C or UART? Or does it work without a host?"
+  },
+  {
+   "key": "count_bits",
+   "zh": "计数要几位？",
+   "en": "How many bits does the count need?"
+  }
+ ],
+ "cannot": [],
+ "problems": [],
+ "rounds": [
+  {
+   "answer": {
+    "asks": [
+     {
+      "key": "interface",
+      "question": "单片机用什么接口来读？可选 SPI、I²C、串口。选 SPI 请说明模式（0–3，不说就按模式 0）；选 I²C 请给 7 位从机地址；选串口请给波特率。",
+      "quotes": [
+       "单片机来读"
+      ]
+     },
+     {
+      "key": "count_bits",
+      "question": "计数要几位？例如 16 位或 32 位。",
+      "quotes": [
+       "编码器计数芯片"
+      ]
+     },
+     {
+      "key": "speed_signal",
+      "question": "接的是哪种编码器？是正交编码器（A、B 两相，有没有 Z 相），还是只有一路脉冲，或是绝对值编码器（SSI，几位）？",
+      "quotes": [
+       "编码器计数芯片"
+      ]
+     }
+    ]
+   },
+   "status": "ask",
+   "problems": [],
+   "review": null
+  }
+ ],
+ "by": "claude-sonnet-5-6"
+}

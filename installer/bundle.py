@@ -37,6 +37,8 @@ def make_cn(out):
         if not os.path.isfile(src):
             raise SystemExit("国内版缺例子 {}：要用 DeepSeek 重新录".format(n))
         shutil.copy2(src, os.path.join(ex, n))
+    for lang in ("zh", "en"):  # 帮助里只讲国内用的模型
+        shutil.copy2(os.path.join(ROOT, "installer", "help", "cn-{}.html".format(lang)), os.path.join(out, "wqchip", "desktop", "help-{}.html".format(lang)))
     left = scan(out)
     if left:
         raise SystemExit("国内版里还有不该有的字样：\n" + "\n".join(left))

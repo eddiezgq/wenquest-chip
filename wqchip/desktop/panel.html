@@ -13,7 +13,7 @@ header b{font-size:17px}header .grow{flex:1;color:var(--soft);font-size:12px;ove
 aside,#mid{min-height:0;overflow:auto;grid-row:3}aside{background:var(--card);padding:14px}#left{border-right:1px solid var(--line)}#right{border-left:1px solid var(--line)}
 #mid{display:flex;flex-direction:column}
 button,input,textarea,select{font:inherit;color:inherit}button{border:1px solid var(--line);background:var(--card);border-radius:5px;padding:5px 12px;cursor:pointer;white-space:nowrap}
-button.go{background:var(--key);border-color:var(--key);color:var(--card);font-weight:600}button:disabled{opacity:.5;cursor:default}button.link{border:0;background:none;color:var(--key);padding:2px 0;text-decoration:underline;text-underline-offset:3px}
+button.go{background:var(--key);border-color:var(--key);color:var(--card);font-weight:600}#b-help{border:1px solid var(--line);border-radius:5px;padding:5px 12px;color:inherit;text-decoration:none}button:disabled{opacity:.5;cursor:default}button.link{border:0;background:none;color:var(--key);padding:2px 0;text-decoration:underline;text-underline-offset:3px}
 :focus-visible{outline:2px solid var(--key);outline-offset:2px}
 input,textarea,select{width:100%;border:1px solid var(--line);background:var(--card);border-radius:5px;padding:7px 9px}textarea{min-height:150px;resize:vertical}
 h2{font-size:15px;margin:20px 0 6px}h2:first-child{margin-top:0}p{margin:6px 0}.soft{color:var(--soft)}label{display:block;margin:10px 0 3px}
@@ -34,7 +34,7 @@ code{font-family:Consolas,ui-monospace,monospace}
 #gate{grid-column:1/-1;grid-row:3;padding:40px 20px;max-width:560px;margin:0 auto;width:100%}
 @media(max-width:1050px){body{display:block;height:auto}aside,#mid{overflow:visible;border:0!important}#mid{min-height:70vh}#stage{height:70vh;flex:none}iframe{height:75vh}#msg,#bar{position:sticky;top:0;z-index:3}}
 </style></head><body>
-<header><b data-t="name"></b><span class="grow" id="where"></span><button id="b-new" data-t="new"></button><button id="b-lib" data-t="lib"></button><button id="b-set" data-t="set"></button><button id="lang" aria-label="Language">EN</button></header>
+<header><b data-t="name"></b><span class="grow" id="where"></span><button id="b-new" data-t="new"></button><button id="b-lib" data-t="lib"></button><button id="b-set" data-t="set"></button><a id="b-help" target="_blank" rel="noopener" data-t="help"></a><button id="lang" aria-label="Language">EN</button></header>
 <div id="bar" role="status" hidden><span id="step"></span><progress id="part" max="1"></progress><button id="stop" data-t="stop"></button></div>
 <div id="msg" role="alert" hidden><span></span><button data-t="close"></button></div>
 <section id="gate" hidden><h2 data-t="gate"></h2><p data-t="gateHow"></p><p id="gatewhy" class="fail"></p><label for="code" data-t="gateCode"></label><input id="code" autocomplete="off" spellcheck="false"><div class="row"><button class="go" id="open" data-t="gateGo"></button></div></section>
@@ -48,7 +48,7 @@ code{font-family:Consolas,ui-monospace,monospace}
 <h2 data-t="layer"></h2><div id="lay"></div><div class="row" style="justify-content:flex-end"><button data-close data-t="close"></button></div></dialog>
 <dialog id="dlib"><h2 data-t="lib"></h2><p class="soft" data-t="libHow"></p><div id="blocks"></div><div class="row" style="justify-content:flex-end"><button data-close data-t="close"></button></div></dialog>
 <script>
-const T={zh:{name:'问渠芯片',new:'新设计',lib:'功能块',set:'设置',stop:'停下',close:'关闭',gate:'先填授权码',gateHow:'在学习平台的“授权码”页领一个，粘贴到这里。问渠 CAD、问渠电子领过的，这里直接能用。',gateCode:'授权码',gateGo:'打开',
+const T={zh:{name:'问渠芯片',new:'新设计',lib:'功能块',set:'设置',help:'帮助',stop:'停下',close:'关闭',gate:'先填授权码',gateHow:'在学习平台的“授权码”页领一个，粘贴到这里。问渠 CAD、问渠电子领过的，这里直接能用。',gateCode:'授权码',gateGo:'打开',
 reqLabel:'要一颗什么芯片？',reqHint:'例如：两路正交编码器计数，4 倍频，各 24 位，I²C 地址 0x40 读数，能清零',ask:'做这颗芯片',noAi:'还没填 AI 密钥，先看例子也行。',aiUse:'用 {n}，一次最多花 1 美元。',
 chips:'芯片',drafts:'做过的设计',none:'还没有',sample:'样板',hello:'写一段话，出一颗小的数字芯片',helloHow:'AI 只从验证过的功能块里挑，每个数都要说得出从哪来。查完给你一张确认页，你点头以后才出版图。',tryIt:'先放一个例子看看',tryHow:'回答是录好的，检查是现在真跑的，不用密钥，约半分钟。',play:'放这个例子',
 limit:'现在能做：单时钟，不超过 50 MHz，几千门。做不了：模拟电路、处理器、存储器。',
@@ -59,7 +59,7 @@ pass:'通过',fail:'不过',unknown:'未知',broken:'坏了',judge:'判定',judg
 keySet:'AI 密钥',keyHow:'只存在这台电脑上，不上传，不进设计记录。',keyWho:'哪一家',keyLabel:'密钥',keySave:'存下',keyDrop:'删掉',keyHas:'（已填）',
 layer:'版图层',layHow:'出版图用的开源工具，装在 Windows 自带的 Linux 子系统（WSL2）里，只给问渠芯片用，不碰你自己的 Linux。下载 {s} MB，装好约 3 GB。',no_wsl:'这台电脑还没打开 WSL2。点下面的按钮，Windows 会要管理员同意，装完可能要重启一次。',no_layer:'还没装。',old:'装的是旧版 {v}，请更新。',readyL:'装好了，版本 {v}。',enable:'打开 WSL2',install:'下载并安装',upd:'更新',local:'已经下载好的文件（可不填）',remove:'卸掉版图层',sure:'再点一次就卸掉',
 libHow:'AI 只能从这里挑。每一块都验证过：随机仿真和参考模型一致，性质用数学方法证过，每块自动改坏 40 处都有交代。',params:'参数',ports:'端口',proven:'证明过',def:'默认',newer:'有新版 {v}',sec:'{n} 秒',min:'{m} 分 {n} 秒',cn:'版图步骤：'},
-en:{name:'WenQuest Chip',new:'New design',lib:'Blocks',set:'Settings',stop:'Stop',close:'Close',gate:'Enter your licence code',gateHow:'Get a code on the Licence page of the learning site and paste it here. A code you already have for WenQuest CAD or Electronics works here too.',gateCode:'Licence code',gateGo:'Open',
+en:{name:'WenQuest Chip',new:'New design',lib:'Blocks',set:'Settings',help:'Help',stop:'Stop',close:'Close',gate:'Enter your licence code',gateHow:'Get a code on the Licence page of the learning site and paste it here. A code you already have for WenQuest CAD or Electronics works here too.',gateCode:'Licence code',gateGo:'Open',
 reqLabel:'What chip do you need?',reqHint:'For example: quadrature counter chip, x2 decoding, 16-bit count that stops at the ends, SPI mode 0, interrupt on a lost step',ask:'Make this chip',noAi:'No AI key yet. You can still try the examples.',aiUse:'Uses {n}, at most $1 per design.',
 chips:'Chips',drafts:'Designs so far',none:'Nothing yet',sample:'sample',hello:'Write a paragraph, get a small digital chip',helloHow:'The AI only picks from proven blocks, and every number must have a source. You get a page to confirm, and the layout starts only after you agree.',tryIt:'Try an example first',tryHow:'The answer was recorded; the checks run live. No key needed, about half a minute.',play:'Run this example',
 limit:'It can do: one clock up to 50 MHz, a few thousand gates. It cannot do: analog circuits, processors, memories.',
@@ -76,7 +76,7 @@ function el(tag,at={},...kids){const e=document.createElement(tag);for(const[k,v
 async function call(path,q={},raw){const r=await fetch('/api/'+path,{method:'POST',headers:{'X-WQ-Token':token,'Content-Type':'application/json'},body:JSON.stringify(q)});if(raw&&r.ok)return r.blob();const j=await r.json();if(!r.ok)throw new Error(two(j.error));return j}
 function say(x){$('msg').hidden=!x;$('msg').firstChild.textContent=x||''}
 const run=f=>async()=>{say('');try{await f()}catch(e){say(e.message)}};
-function words(){document.documentElement.lang=L==='zh'?'zh-CN':'en';document.title=t('name');document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));document.querySelectorAll('[data-p]').forEach(e=>e.placeholder=t(e.dataset.p));$('lang').textContent=L==='zh'?'EN':'中文'}
+function words(){document.documentElement.lang=L==='zh'?'zh-CN':'en';document.title=t('name');document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));document.querySelectorAll('[data-p]').forEach(e=>e.placeholder=t(e.dataset.p));$('lang').textContent=L==='zh'?'EN':'中文';$('b-help').href='/help/'+L}
 async function load(){S=await call('state');L=S.lang||(navigator.language.startsWith('zh')?'zh':'en');words();const ok=S.licence.ok;$('gate').hidden=ok;for(const i of['left','mid','right','b-new','b-lib','b-set'])$(i).hidden=!ok;$('where').textContent=S.version;if(!ok)return;lists();setpage();if(S.job&&!timer)follow(S.job)}
 function lists(){$('ainow').textContent=S.ai.use?t('aiUse',{n:S.ai.models.find(m=>m.id===S.ai.use).name}):t('noAi');$('ask').disabled=!!S.job||!S.ai.use;
 const fill=(id,rows)=>$(id).replaceChildren(...(rows.length?rows:[el('li',{class:'soft',text:t('none')})]));
@@ -90,7 +90,7 @@ const buttons=()=>document.querySelectorAll('[data-job]').forEach(b=>b.disabled=
 function show(...k){urls.forEach(URL.revokeObjectURL);urls=[];$('mid').replaceChildren(...k);buttons();lists()}
 const frame=h=>{const f=el('iframe',{sandbox:'allow-scripts',title:t('page')});f.srcdoc=L==='en'?h.replace('<body class=zh>','<body class=en>'):h;return f};
 function noverdict(){$('right').replaceChildren(el('h2',{text:t('judge')}),el('p',{class:'soft',text:t('judgeNo')}))}
-async function start(){view={k:'start'};const ex=(await call('examples')).rows;const u=await call('update').catch(()=>({}));noverdict();
+async function start(){view={k:'start'};const ex=(await call('examples')).rows.filter(x=>x.lang===L);const u=await call('update').catch(()=>({}));noverdict();
 show(el('div',{id:'start'},el('h1',{text:t('hello')}),el('p',{text:t('helloHow')}),el('p',{class:'soft',text:t('limit')}),u.new?el('p',{},el('a',{href:u.page,target:'_blank',rel:'noopener',text:t('newer',{v:u.new})})):null,
 el('h2',{text:t('tryIt')}),el('p',{class:'soft',text:t('tryHow')}),...ex.map(x=>el('div',{class:'row',style:'flex-wrap:nowrap;border-top:1px solid var(--line);padding-top:8px'},el('span',{style:'flex:1',text:x.requirement}),el('button',{'data-job':true,on:run(async()=>follow(await call('example',{key:x.key}))),text:t('play')})))))}
 async function draft(id){const d=await call('draft',{id});view={k:'draft',n:id};noverdict();const bar=el('div',{class:'tools'},el('h1',{text:t(d.status==='ask'?'askS':d.status)}));$('req').value=d.requirement;const body=[bar];
@@ -122,7 +122,7 @@ if(y.state==='no_wsl')k.push(el('button',{class:'go','data-job':true,on:run(asyn
 else{if(y.state!=='ready'){const f=el('input',{id:'lfile',spellcheck:'false'});k.push(el('label',{for:'lfile',text:t('local')}),f,el('div',{class:'row'},el('button',{class:'go','data-job':true,on:run(async()=>{const j=await call('layer/install',{path:f.value});$('dset').close();follow(j)}),text:t(y.state==='old'?'upd':'install')})))}
 if(y.state!=='no_layer'){let n=0;const b=el('button',{'data-job':true,on:run(async()=>{if(!n++){b.textContent=t('sure');return}await call('layer/remove');await load()}),text:t('remove')});k.push(el('div',{class:'row'},b))}}$('lay').replaceChildren(...k);buttons()}
 async function lib(){const rows=(await call('blocks')).rows;const tab=(h,r)=>el('table',{},el('tbody',{},...r.map(x=>el('tr',{},...x.map((c,i)=>i?el('td',{text:c}):el('td',{},el('code',{text:c})))))));
-$('blocks').replaceChildren(...rows.map(b=>el('details',{class:'item'},el('summary',{},el('span',{text:two(b.title)})),el('div',{style:'padding:0 0 12px'},el('p',{text:two(b.about),style:'margin:0 0 8px;color:inherit'}),b.params.length?el('h2',{text:t('params')}):null,b.params.length?tab(0,b.params.map(p=>[p.name,p.range+(p.default==null?'':'，'+t('def')+' '+p.default),two(p.what)])):null,el('h2',{text:t('ports')}),tab(0,b.ports.map(p=>[p.name,p.dir,two(p.what)])),b.proven.length?el('h2',{text:t('proven')}):null,el('ul',{},...b.proven.map(p=>el('li',{text:two(p)})))))));$('dlib').showModal()}
+$('blocks').replaceChildren(...rows.map(b=>el('details',{class:'item'},el('summary',{},el('span',{text:two(b.title)})),el('div',{style:'padding:0 0 12px'},el('p',{text:two(b.about),style:'margin:0 0 8px;color:inherit'}),b.params.length?el('h2',{text:t('params')}):null,b.params.length?tab(0,b.params.map(p=>[p.name,(L==='zh'?p.range:p.range.replaceAll('、',', '))+(p.default==null?'':(L==='zh'?'，':', ')+t('def')+' '+p.default),two(p.what)])):null,el('h2',{text:t('ports')}),tab(0,b.ports.map(p=>[p.name,p.dir,two(p.what)])),b.proven.length?el('h2',{text:t('proven')}):null,el('ul',{},...b.proven.map(p=>el('li',{text:two(p)})))))));$('dlib').showModal()}
 $('ask').onclick=run(async()=>follow(await call('design',{requirement:$('req').value})));$('b-new').onclick=run(async()=>{$('req').value='';await start();$('req').focus()});$('b-lib').onclick=run(lib);$('b-set').onclick=run(async()=>{await load();$('dset').showModal()});
 $('stop').onclick=run(()=>S.job&&call('job/stop',{id:S.job.id}));$('msg').lastElementChild.onclick=()=>say('');document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('lang').onclick=run(async()=>{await call('lang',{lang:L==='zh'?'en':'zh'});await load();if(!S.licence.ok)return;if(view.k==='chip')await chip(view.n);else if(view.k==='draft')await draft(view.n);else await start()});

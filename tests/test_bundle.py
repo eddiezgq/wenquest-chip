@@ -17,7 +17,7 @@ def test_bundle_runs_by_itself(tmp_path):
     bundle.main(out, "0.1.0")
     code = ("from wqchip.desktop import core,__main__ as m; c=core.Core(r'{}', m.release()); s=c.state();"
             "assert s['version']=='0.1.0' and len(s['chips'])==3 and all(x['result']=='pass' for x in s['chips']), s;"
-            "assert len(c.chip('sample:wq-sens')['pictures'])==8 and len(c.examples())==3; print('ok')").format(tmp_path / "work")  # fmt: skip
+            "assert len(c.chip('sample:wq-sens')['pictures'])==8 and len(c.examples())==5; print('ok')").format(tmp_path / "work")  # fmt: skip
     env = dict(os.environ, PYTHONPATH=out, PYTHONDONTWRITEBYTECODE="1")
     r = subprocess.run([sys.executable, "-c", code], cwd=str(tmp_path), env=env, capture_output=True, text=True, encoding="utf-8")
     assert r.stdout.strip() == "ok", r.stderr[-800:]
