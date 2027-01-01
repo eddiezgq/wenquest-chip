@@ -38,5 +38,6 @@ jobs:
           $d >> $env:GITHUB_PATH
           & "$d\iverilog.exe" -V | Select-Object -First 1
       - run: pip install -q -r requirements-dev.txt
+      - run: python -m playwright install --with-deps --only-shell chromium
       - run: python -m ruff check .
       - run: python -m pytest -q -rs

@@ -84,8 +84,8 @@ fill('chips',S.chips.map(c=>el('li',{},el('button',{'aria-current':String(view.k
 fill('drafts',S.drafts.map(d=>el('li',{},el('button',{'aria-current':String(view.k==='draft'&&view.n===d.id),on:run(()=>draft(d.id))},d.requirement.length>60?d.requirement.slice(0,60)+'…':d.requirement,el('small',{text:t(d.status==='ask'?'askS':d.status)})))))}
 function follow(job){S.job=job;$('bar').hidden=false;const tick=async()=>{let j;try{j=await call('job',{id:job.id})}catch(e){timer=0;$('bar').hidden=true;return say(e.message)}
 if(j.state==='running'){const s=j.seconds,n=s%60;$('step').textContent=(j.kind==='layout'?t('cn'):'')+two(j.step)+'  '+(s<60?t('sec',{n}):t('min',{m:Math.floor(s/60),n}));$('part').value=j.part;S.job=j;timer=setTimeout(tick,1000);return}
-timer=0;S.job=null;$('bar').hidden=true;await load();if(j.state!=='done'){say(two(j.error));if(view.k==='chip')await chip(view.n,true);return}
-if(j.kind==='design')await draft(j.result);else if(j.kind==='confirm')await chip(j.result);else if(j.kind==='layout')await chip(j.about);else if(j.kind==='layer')$('dset').open||$('dset').showModal()};clearTimeout(timer);lists();buttons();timer=setTimeout(tick,300)}
+try{await load()}finally{timer=0;S.job=null;$('bar').hidden=true;lists();buttons()}if(j.state!=='done'){say(two(j.error));if(view.k==='chip')await chip(view.n,true);return}
+if(j.kind==='design')await draft(j.result);else if(j.kind==='confirm')await chip(j.result);else if(j.kind==='layout')await chip(j.about);else if(view.k==='chip')await chip(view.n)};clearTimeout(timer);lists();buttons();timer=setTimeout(tick,300)}
 const buttons=()=>document.querySelectorAll('[data-job]').forEach(b=>b.disabled=!!S.job);
 function show(...k){urls.forEach(URL.revokeObjectURL);urls=[];$('mid').replaceChildren(...k);buttons();lists()}
 const frame=h=>{const f=el('iframe',{sandbox:'allow-scripts',title:t('page')});f.srcdoc=L==='en'?h.replace('<body class=zh>','<body class=en>'):h;return f};
