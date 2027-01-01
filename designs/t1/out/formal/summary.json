@@ -1,0 +1,439 @@
+{
+ "tools": [
+  "Yosys",
+  "Z3"
+ ],
+ "properties": [
+  {
+   "name": "rst.p_now",
+   "kind": "assert",
+   "result": "pass",
+   "block": "clk_reset",
+   "what": {
+    "zh": "引脚一复位，内部马上复位",
+    "en": "Internal reset follows the pin at once"
+   }
+  },
+  {
+   "name": "rst.p_late",
+   "kind": "assert",
+   "result": "pass",
+   "block": "clk_reset",
+   "what": {
+    "zh": "放开以后正好等设定的级数",
+    "en": "Release comes exactly the set number of clocks later"
+   }
+  },
+  {
+   "name": "rst.p_tick",
+   "kind": "assert",
+   "result": "pass",
+   "block": "clk_reset",
+   "what": {
+    "zh": "正好每 div 拍一个节拍",
+    "en": "Exactly one tick every div clocks"
+   }
+  },
+  {
+   "name": "rst.c_free",
+   "kind": "cover",
+   "result": "pass",
+   "block": "clk_reset",
+   "what": {
+    "zh": "复位能放开",
+    "en": "Reset can be released"
+   }
+  },
+  {
+   "name": "rst.c_tick",
+   "kind": "cover",
+   "result": "pass",
+   "block": "clk_reset",
+   "what": {
+    "zh": "能出两个节拍",
+    "en": "Two ticks can come"
+   }
+  },
+  {
+   "name": "spi.p_idle",
+   "kind": "assert",
+   "result": "pass",
+   "block": "spi_slave",
+   "what": {
+    "zh": "没选中就回到开头",
+    "en": "Not selected means back to the start"
+   }
+  },
+  {
+   "name": "spi.p_command",
+   "kind": "assert",
+   "result": "pass",
+   "block": "spi_slave",
+   "what": {
+    "zh": "命令中途不会变",
+    "en": "The command does not change once received"
+   }
+  },
+  {
+   "name": "spi.p_quiet",
+   "kind": "assert",
+   "result": "pass",
+   "block": "spi_slave",
+   "what": {
+    "zh": "没选中时不写寄存器、不出数据",
+    "en": "Not selected means no write and no data out"
+   }
+  },
+  {
+   "name": "spi.p_bits",
+   "kind": "assert",
+   "result": "pass",
+   "block": "spi_slave",
+   "what": {
+    "zh": "一帧的位数不会数过头",
+    "en": "The bit count never runs past the frame"
+   }
+  },
+  {
+   "name": "spi.p_when",
+   "kind": "assert",
+   "result": "pass",
+   "block": "spi_slave",
+   "what": {
+    "zh": "只有写命令、位数收满，才写寄存器",
+    "en": "A write happens only for a write command and a full frame"
+   }
+  },
+  {
+   "name": "spi.p_once",
+   "kind": "assert",
+   "result": "pass",
+   "block": "spi_slave",
+   "what": {
+    "zh": "一帧最多写一次",
+    "en": "At most one write in a frame"
+   }
+  },
+  {
+   "name": "spi.p_snapshot",
+   "kind": "assert",
+   "result": "pass",
+   "block": "spi_slave",
+   "what": {
+    "zh": "读出去的是命令收完那一拍的值",
+    "en": "A read sends the value of the clock in which the command ended"
+   }
+  },
+  {
+   "name": "spi.p_shift",
+   "kind": "assert",
+   "result": "pass",
+   "block": "spi_slave",
+   "what": {
+    "zh": "移位寄存器里就是快照的剩余部分",
+    "en": "The shift register holds what is left of the snapshot"
+   }
+  },
+  {
+   "name": "spi.c_write",
+   "kind": "cover",
+   "result": "pass",
+   "block": "spi_slave",
+   "what": {
+    "zh": "能写完一帧",
+    "en": "A write can complete"
+   }
+  },
+  {
+   "name": "spi.c_read",
+   "kind": "cover",
+   "result": "pass",
+   "block": "spi_slave",
+   "what": {
+    "zh": "能读到最后一位",
+    "en": "A read can reach the last bit"
+   }
+  },
+  {
+   "name": "gen.p_total",
+   "kind": "assert",
+   "result": "pass",
+   "block": "step_pulse",
+   "what": {
+    "zh": "没人叫停，发出的脉冲正好是指定的个数",
+    "en": "Without a stop, exactly the requested number of pulses is sent"
+   }
+  },
+  {
+   "name": "gen.p_high",
+   "kind": "assert",
+   "result": "pass",
+   "block": "step_pulse",
+   "what": {
+    "zh": "每个脉冲的高电平正好是设定的长度",
+    "en": "Every pulse is high for exactly the set time"
+   }
+  },
+  {
+   "name": "gen.p_low",
+   "kind": "assert",
+   "result": "pass",
+   "block": "step_pulse",
+   "what": {
+    "zh": "两个脉冲之间的低电平正好是设定的长度",
+    "en": "The low time between pulses is exactly as set"
+   }
+  },
+  {
+   "name": "gen.p_lead",
+   "kind": "assert",
+   "result": "pass",
+   "block": "step_pulse",
+   "what": {
+    "zh": "方向摆好以后，等够 setup 拍才发第一个脉冲",
+    "en": "The first pulse waits the full setup time after direction is set"
+   }
+  },
+  {
+   "name": "gen.p_dir",
+   "kind": "assert",
+   "result": "pass",
+   "block": "step_pulse",
+   "what": {
+    "zh": "运行中方向不变",
+    "en": "Direction never changes during a run"
+   }
+  },
+  {
+   "name": "gen.p_quiet",
+   "kind": "assert",
+   "result": "pass",
+   "block": "step_pulse",
+   "what": {
+    "zh": "空闲时不出脉冲",
+    "en": "No pulses while idle"
+   }
+  },
+  {
+   "name": "gen.p_sum",
+   "kind": "assert",
+   "result": "pass",
+   "block": "step_pulse",
+   "what": {
+    "zh": "已发的加剩下的等于总数",
+    "en": "Sent plus remaining equals the total"
+   }
+  },
+  {
+   "name": "gen.p_time",
+   "kind": "assert",
+   "result": "pass",
+   "block": "step_pulse",
+   "what": {
+    "zh": "内部倒计时和从外面数的一样",
+    "en": "The internal timer agrees with time counted from outside"
+   }
+  },
+  {
+   "name": "gen.c_two",
+   "kind": "cover",
+   "result": "pass",
+   "block": "step_pulse",
+   "what": {
+    "zh": "能发完两个脉冲",
+    "en": "Two pulses can be completed"
+   }
+  },
+  {
+   "name": "gen.c_stop",
+   "kind": "cover",
+   "result": "pass",
+   "block": "step_pulse",
+   "what": {
+    "zh": "能中途叫停",
+    "en": "Can be stopped on the way"
+   }
+  },
+  {
+   "name": "irq.p_keep",
+   "kind": "assert",
+   "result": "pass",
+   "block": "irq",
+   "what": {
+    "zh": "没清除的不丢",
+    "en": "Nothing is lost before it is cleared"
+   }
+  },
+  {
+   "name": "irq.p_catch",
+   "kind": "assert",
+   "result": "pass",
+   "block": "irq",
+   "what": {
+    "zh": "每个事件都记下，和清除撞上也不丢",
+    "en": "Every event is kept, even when it meets its clear"
+   }
+  },
+  {
+   "name": "irq.p_clear",
+   "kind": "assert",
+   "result": "pass",
+   "block": "irq",
+   "what": {
+    "zh": "清除只清该清的",
+    "en": "A clear removes only what it names"
+   }
+  },
+  {
+   "name": "irq.p_true",
+   "kind": "assert",
+   "result": "pass",
+   "block": "irq",
+   "what": {
+    "zh": "没来过事件就不会有记录",
+    "en": "Nothing is kept that did not happen"
+   }
+  },
+  {
+   "name": "irq.p_mask",
+   "kind": "assert",
+   "result": "pass",
+   "block": "irq",
+   "what": {
+    "zh": "屏蔽的不出声，没屏蔽的一定出声",
+    "en": "Masked events are silent, enabled ones always sound"
+   }
+  },
+  {
+   "name": "irq.c_irq",
+   "kind": "cover",
+   "result": "pass",
+   "block": "irq",
+   "what": {
+    "zh": "能出中断",
+    "en": "The interrupt can rise"
+   }
+  },
+  {
+   "name": "regs.p_count_pulses",
+   "kind": "assert",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "count_pulses：只有写它这个地址才变，写什么是什么",
+    "en": "count_pulses: only a write to its address changes it"
+   }
+  },
+  {
+   "name": "regs.p_high_clocks",
+   "kind": "assert",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "high_clocks：只有写它这个地址才变，写什么是什么",
+    "en": "high_clocks: only a write to its address changes it"
+   }
+  },
+  {
+   "name": "regs.p_low_clocks",
+   "kind": "assert",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "low_clocks：只有写它这个地址才变，写什么是什么",
+    "en": "low_clocks: only a write to its address changes it"
+   }
+  },
+  {
+   "name": "regs.p_dir_value",
+   "kind": "assert",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "dir_value：只有写它这个地址才变，写什么是什么",
+    "en": "dir_value: only a write to its address changes it"
+   }
+  },
+  {
+   "name": "regs.p_start_go",
+   "kind": "assert",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "start_go：只有写它这个地址才出脉冲",
+    "en": "start_go: pulses only on a write to its address"
+   }
+  },
+  {
+   "name": "regs.p_status_clear",
+   "kind": "assert",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "status_clear：只有写它这个地址才出脉冲",
+    "en": "status_clear: pulses only on a write to its address"
+   }
+  },
+  {
+   "name": "regs.p_read",
+   "kind": "assert",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "每个地址读回的就是它的字段",
+    "en": "Each address reads back its own fields"
+   }
+  },
+  {
+   "name": "regs.p_none",
+   "kind": "assert",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "没有的地址读回 0",
+    "en": "Unused addresses read 0"
+   }
+  },
+  {
+   "name": "regs.c_count_pulses",
+   "kind": "cover",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "count_pulses：改得动",
+    "en": "count_pulses: can be changed"
+   }
+  },
+  {
+   "name": "regs.c_high_clocks",
+   "kind": "cover",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "high_clocks：改得动",
+    "en": "high_clocks: can be changed"
+   }
+  },
+  {
+   "name": "regs.c_low_clocks",
+   "kind": "cover",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "low_clocks：改得动",
+    "en": "low_clocks: can be changed"
+   }
+  },
+  {
+   "name": "regs.c_dir_value",
+   "kind": "cover",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "dir_value：改得动",
+    "en": "dir_value: can be changed"
+   }
+  }
+ ],
+ "result": "pass"
+}

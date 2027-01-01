@@ -1,0 +1,27 @@
+{
+  "DESIGN_NAME": "half_bridge_pwm",
+  "VERILOG_FILES": [
+    "dir::../rtl/half_bridge_pwm.v"
+  ],
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 20.0,
+  "FP_SIZING": "relative",
+  "FP_CORE_UTIL": 40,
+  "PL_TARGET_DENSITY_PCT": 55,
+  "RT_MAX_LAYER": "met4",
+  "MAX_TRANSITION_CONSTRAINT": 0.75,
+  "MAX_CAPACITANCE_CONSTRAINT": 0.2,
+  "MAX_FANOUT_CONSTRAINT": 10,
+  "EXTRA_EXCLUDED_CELLS": [
+    "sky130_fd_sc_hd__clkdlybuf*",
+    "sky130_fd_sc_hd__dlygate4sd*",
+    "sky130_fd_sc_hd__buf_1",
+    "sky130_fd_sc_hd__clkbuf_1"
+  ],
+  "DESIGN_REPAIR_MAX_SLEW_PCT": 40,
+  "RUN_POST_GRT_DESIGN_REPAIR": true,
+  "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 40,
+  "CTS_DISTANCE_BETWEEN_BUFFERS": 25,
+  "CTS_SINK_CLUSTERING_SIZE": 10,
+  "FP_PDN_MULTILAYER": false
+}

@@ -1,0 +1,212 @@
+# AI 起草、程序核对过的设计描述，人已确认，见 ai/confirmed.json。每个数从哪来见确认页。示例设计，未流片，未经硅验证。
+format: wqchip.design/0.2
+name: stepper_single_axis
+rev: A
+title:
+  zh: 单轴步进控制芯片
+  en: Single-axis stepper controller
+notice:
+  zh: 示例设计，未流片，未经硅验证；AI 起草，由人确认
+  en: 'Example design: not taped out, not proven in silicon; drafted by AI, confirmed by a person'
+spec:
+  purpose:
+    zh: 主控用 SPI 设脉冲个数、方向和高低电平时间，写启动后芯片发出指定个数的步进脉冲，发完给中断，由主控清除
+    en: The host sets pulse count, direction and high/low times over SPI; after a start write the chip emits that many step pulses, then raises an interrupt that
+      the host clears
+  example_values: true
+  clock:
+    port: clk
+    period_ns: 20.0
+  reset:
+    port: rst_n
+    active: low
+  supply_v: 1.8
+  pins:
+  - name: clk
+    dir: in
+    zh: 时钟 50 MHz
+    en: Clock
+  - name: rst_n
+    dir: in
+    zh: 复位，低有效
+    en: Reset, active low
+  - name: sclk
+    dir: in
+    zh: SPI 时钟
+    en: SPI clock
+  - name: cs_n
+    dir: in
+    zh: SPI 片选，低有效
+    en: SPI chip select, active low
+  - name: mosi
+    dir: in
+    zh: SPI 主机发、芯片收
+    en: SPI data in
+  - name: miso
+    dir: out
+    from: spi.miso
+    zh: SPI 芯片发、主机收
+    en: SPI data out
+  - name: step
+    dir: out
+    from: gen.step
+    zh: 步进脉冲
+    en: Step pulse
+  - name: dir
+    dir: out
+    from: gen.dir
+    zh: 方向
+    en: Direction
+  - name: irq_n
+    dir: out
+    from: '!irq.irq'
+    zh: 发完中断，低有效
+    en: Done interrupt, active low
+  registers:
+  - addr: 0
+    name: COUNT
+    access: rw
+    reset: 0
+    fields:
+    - bits: '15:0'
+      name: pulses
+      zh: 要发几个脉冲
+      en: Number of pulses
+  - addr: 1
+    name: HIGH
+    access: rw
+    reset: 250
+    fields:
+    - bits: '15:0'
+      name: clocks
+      zh: 高电平时间，单位是时钟拍（20 ns）
+      en: High time in clock cycles (20 ns)
+  - addr: 2
+    name: LOW
+    access: rw
+    reset: 250
+    fields:
+    - bits: '15:0'
+      name: clocks
+      zh: 低电平时间，单位是时钟拍（20 ns）
+      en: Low time in clock cycles (20 ns)
+  - addr: 3
+    name: DIR
+    access: rw
+    reset: 0
+    fields:
+    - bits: '0'
+      name: value
+      zh: 方向
+      en: Direction
+  - addr: 4
+    name: START
+    access: pulse
+    reset: 0
+    fields:
+    - bits: '0'
+      name: go
+      zh: 写 1 启动
+      en: Write 1 to start
+  - addr: 5
+    name: STATUS
+    access: ro
+    reset: 0
+    fields:
+    - bits: '0'
+      name: busy
+      zh: 正在发
+      en: Sending
+    - bits: '1'
+      name: done
+      zh: 已发完，中断记着
+      en: Finished, interrupt pending
+    - bits: '8'
+      name: clear
+      access: pulse
+      zh: 写 1 清除中断
+      en: Write 1 to clear the interrupt
+blocks:
+- id: rst
+  type: clk_reset
+  params:
+    div: 1
+- id: spi
+  type: spi_slave
+  params:
+    data_bits: 16
+  ports:
+    sclk: sclk
+    cs_n: cs_n
+    mosi: mosi
+    rdata: regs.rdata
+- id: gen
+  type: step_pulse
+  params:
+    count_bits: 16
+    time_bits: 16
+  ports:
+    start: regs.start_go
+    stop: 0
+    dir_in: regs.dir_value
+    count: regs.count_pulses
+    setup: 250
+    high: regs.high_clocks
+    low: regs.low_clocks
+- id: irq
+  type: irq
+  params:
+    ways: 1
+  ports:
+    evt: gen.done
+    mask: 1
+    clr: regs.status_clear
+- id: regs
+  type: regfile
+  params:
+    data_bits: 16
+  ports:
+    raddr: spi.raddr
+    we: spi.we
+    waddr: spi.waddr
+    wdata: spi.wdata
+    status_busy: gen.busy
+    status_done: irq.pend
+code:
+  source: blocks
+  top: stepper_single_axis
+  files:
+  - rtl/stepper_single_axis.v
+  sim: out/sim/summary.json
+  gate_sim: out/gate/summary.json
+  formal: out/formal/summary.json
+implementation:
+  process: sky130A
+  library: sky130_fd_sc_hd
+  corners:
+  - nom_tt_025C_1v80
+  - nom_ss_100C_1v60
+  - nom_ff_n40C_1v95
+  - min_tt_025C_1v80
+  - min_ss_100C_1v60
+  - min_ff_n40C_1v95
+  - max_tt_025C_1v80
+  - max_ss_100C_1v60
+  - max_ff_n40C_1v95
+  core_util_pct: 40
+  density_pct: 55
+  max_layer: met4
+  limits:
+    max_transition_ns:
+      value: 0.75
+      source: SKY130 工艺库给 LibreLane 的默认值
+    max_capacitance_pf:
+      value: 0.2
+      source: SKY130 工艺库给 LibreLane 的默认值
+    max_fanout:
+      value: 10
+      source: SKY130 工艺库给 LibreLane 的默认值
+    supply_drop_pct:
+      value: 5
+      source: 示例值
+  reports: out/layout

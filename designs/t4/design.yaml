@@ -1,0 +1,131 @@
+# AI 起草、程序核对过的设计描述，人已确认，见 ai/confirmed.json。每个数从哪来见确认页。示例设计，未流片，未经硅验证。
+format: wqchip.design/0.2
+name: dual_period_uart
+rev: A
+title:
+  zh: 两路脉冲周期测量芯片
+  en: Dual pulse period meter
+notice:
+  zh: 示例设计，未流片，未经硅验证；AI 起草，由人确认
+  en: 'Example design: not taped out, not proven in silicon; drafted by AI, confirmed by a person'
+spec:
+  purpose:
+    zh: 量两路脉冲的周期（24 位，单位是时钟拍，50 MHz 下一拍 20 纳秒），每 10 毫秒从串口发一帧：帧头 0xA5、第 0 路 3 字节、第 1 路 3 字节（高字节在前）、校验和。115200，偶校验，1 个停止位。脉冲停了以后，发的仍是最后一次量到的旧值
+    en: 'Measures the period of two pulse inputs (24 bits, in clock cycles of 20 ns at 50 MHz) and sends a UART frame every 10 ms: header 0xA5, 3 bytes for input
+      0, 3 bytes for input 1 (high byte first), checksum. 115200 baud, even parity, 1 stop bit. If pulses stop, the last measured value keeps being sent'
+  example_values: true
+  clock:
+    port: clk
+    period_ns: 20.0
+  reset:
+    port: rst_n
+    active: low
+  supply_v: 1.8
+  pins:
+  - name: clk
+    dir: in
+    zh: 时钟 50 MHz
+    en: Clock
+  - name: rst_n
+    dir: in
+    zh: 复位，低有效
+    en: Reset, active low
+  - name: pulse0
+    dir: in
+    zh: 第 0 路脉冲
+    en: Pulse input 0
+  - name: pulse1
+    dir: in
+    zh: 第 1 路脉冲
+    en: Pulse input 1
+  - name: tx
+    dir: out
+    from: ser.tx
+    zh: 串口发送
+    en: UART transmit
+blocks:
+- id: rst
+  type: clk_reset
+  params:
+    div: 500000
+- id: flt
+  type: sync_filter
+  params:
+    ways: 2
+  ports:
+    d:
+    - pulse0
+    - pulse1
+    len: 5
+- id: cap0
+  type: capture
+  params:
+    bits: 24
+  ports:
+    sig: flt.q[0]
+    en: 1
+- id: cap1
+  type: capture
+  params:
+    bits: 24
+  ports:
+    sig: flt.q[1]
+    en: 1
+- id: pack
+  type: byte_send
+  params:
+    bytes: 6
+  ports:
+    load: rst.tick
+    word:
+    - cap1.period
+    - cap0.period
+    full: ser.tx_full
+- id: ser
+  type: uart
+  params:
+    parity: even
+  ports:
+    div: 434
+    rx: 1
+    tx_data: pack.data
+    tx_we: pack.we
+    rx_re: 0
+code:
+  source: blocks
+  top: dual_period_uart
+  files:
+  - rtl/dual_period_uart.v
+  sim: out/sim/summary.json
+  gate_sim: out/gate/summary.json
+  formal: out/formal/summary.json
+implementation:
+  process: sky130A
+  library: sky130_fd_sc_hd
+  corners:
+  - nom_tt_025C_1v80
+  - nom_ss_100C_1v60
+  - nom_ff_n40C_1v95
+  - min_tt_025C_1v80
+  - min_ss_100C_1v60
+  - min_ff_n40C_1v95
+  - max_tt_025C_1v80
+  - max_ss_100C_1v60
+  - max_ff_n40C_1v95
+  core_util_pct: 40
+  density_pct: 55
+  max_layer: met4
+  limits:
+    max_transition_ns:
+      value: 0.75
+      source: SKY130 工艺库给 LibreLane 的默认值
+    max_capacitance_pf:
+      value: 0.2
+      source: SKY130 工艺库给 LibreLane 的默认值
+    max_fanout:
+      value: 10
+      source: SKY130 工艺库给 LibreLane 的默认值
+    supply_drop_pct:
+      value: 5
+      source: 示例值
+  reports: out/layout

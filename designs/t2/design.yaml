@@ -1,0 +1,213 @@
+# AI 起草、程序核对过的设计描述，人已确认，见 ai/confirmed.json。每个数从哪来见确认页。示例设计，未流片，未经硅验证。
+format: wqchip.design/0.2
+name: dual_quad_counter
+rev: A
+title:
+  zh: 两路正交编码器计数芯片
+  en: Dual quadrature encoder counter
+notice:
+  zh: 示例设计，未流片，未经硅验证；AI 起草，由人确认
+  en: 'Example design: not taped out, not proven in silicon; drafted by AI, confirmed by a person'
+spec:
+  purpose:
+    zh: 对两路正交编码器做 4 倍频计数，各 24 位（到头回绕）；主控经 I²C（地址 0x40）读数，可分别清零
+    en: Counts two quadrature encoders in x4 mode, 24 bits each (wrapping); the host reads the counts over I²C (address 0x40) and can clear each one
+  example_values: true
+  clock:
+    port: clk
+    period_ns: 20.0
+  reset:
+    port: rst_n
+    active: low
+  supply_v: 1.8
+  pins:
+  - name: clk
+    dir: in
+    zh: 时钟 50 MHz
+    en: Clock
+  - name: rst_n
+    dir: in
+    zh: 复位，低有效
+    en: Reset, active low
+  - name: scl
+    dir: in
+    zh: I²C 时钟线
+    en: I²C clock
+  - name: sda
+    dir: in
+    zh: I²C 数据线输入
+    en: I²C data input
+  - name: sda_low
+    dir: out
+    from: i2c.sda_low
+    zh: 为 1 时把数据线拉低（外接开漏管）
+    en: 1 pulls SDA low (through an external open-drain transistor)
+  - name: a0
+    dir: in
+    zh: 第 0 路编码器 A 相
+    en: Encoder 0 phase A
+  - name: b0
+    dir: in
+    zh: 第 0 路编码器 B 相
+    en: Encoder 0 phase B
+  - name: a1
+    dir: in
+    zh: 第 1 路编码器 A 相
+    en: Encoder 1 phase A
+  - name: b1
+    dir: in
+    zh: 第 1 路编码器 B 相
+    en: Encoder 1 phase B
+  registers:
+  - addr: 0
+    name: COUNT0
+    access: ro
+    reset: 0
+    fields:
+    - bits: '23:0'
+      name: value
+      zh: 第 0 路计数
+      en: Encoder 0 count
+  - addr: 1
+    name: COUNT1
+    access: ro
+    reset: 0
+    fields:
+    - bits: '23:0'
+      name: value
+      zh: 第 1 路计数
+      en: Encoder 1 count
+  - addr: 2
+    name: CTRL
+    access: pulse
+    reset: 0
+    fields:
+    - bits: '0'
+      name: clear0
+      zh: 写 1 清零第 0 路
+      en: Write 1 to clear count 0
+    - bits: '1'
+      name: clear1
+      zh: 写 1 清零第 1 路
+      en: Write 1 to clear count 1
+blocks:
+- id: rst
+  type: clk_reset
+  params:
+    div: 1
+- id: i2c
+  type: i2c_slave
+  params:
+    address: 64
+    data_bits: 32
+  ports:
+    scl: scl
+    sda: sda
+    rdata: regs.rdata
+- id: flt
+  type: sync_filter
+  params:
+    ways: 4
+    len_bits: 4
+  ports:
+    d:
+    - a0
+    - b0
+    - a1
+    - b1
+    len: 5
+- id: dec0
+  type: quad_decode
+  params:
+    times: 4
+  ports:
+    a: flt.q[0]
+    b: flt.q[1]
+    z: 0
+    settled: flt.settled
+    en: 1
+    inv: 0
+    clear_on_index: 0
+- id: dec1
+  type: quad_decode
+  params:
+    times: 4
+  ports:
+    a: flt.q[2]
+    b: flt.q[3]
+    z: 0
+    settled: flt.settled
+    en: 1
+    inv: 0
+    clear_on_index: 0
+- id: cnt0
+  type: counter
+  params:
+    bits: 24
+  ports:
+    step: dec0.step
+    up: dec0.up
+    clear: regs.ctrl_clear0
+    load: 0
+    din: 0
+    mark: 0
+- id: cnt1
+  type: counter
+  params:
+    bits: 24
+  ports:
+    step: dec1.step
+    up: dec1.up
+    clear: regs.ctrl_clear1
+    load: 0
+    din: 0
+    mark: 0
+- id: regs
+  type: regfile
+  params:
+    data_bits: 32
+  ports:
+    raddr: i2c.raddr
+    we: i2c.we
+    waddr: i2c.waddr
+    wdata: i2c.wdata
+    count0_value: cnt0.q
+    count1_value: cnt1.q
+code:
+  source: blocks
+  top: dual_quad_counter
+  files:
+  - rtl/dual_quad_counter.v
+  sim: out/sim/summary.json
+  gate_sim: out/gate/summary.json
+  formal: out/formal/summary.json
+implementation:
+  process: sky130A
+  library: sky130_fd_sc_hd
+  corners:
+  - nom_tt_025C_1v80
+  - nom_ss_100C_1v60
+  - nom_ff_n40C_1v95
+  - min_tt_025C_1v80
+  - min_ss_100C_1v60
+  - min_ff_n40C_1v95
+  - max_tt_025C_1v80
+  - max_ss_100C_1v60
+  - max_ff_n40C_1v95
+  core_util_pct: 40
+  density_pct: 55
+  max_layer: met4
+  limits:
+    max_transition_ns:
+      value: 0.75
+      source: SKY130 工艺库给 LibreLane 的默认值
+    max_capacitance_pf:
+      value: 0.2
+      source: SKY130 工艺库给 LibreLane 的默认值
+    max_fanout:
+      value: 10
+      source: SKY130 工艺库给 LibreLane 的默认值
+    supply_drop_pct:
+      value: 5
+      source: 示例值
+  reports: out/layout

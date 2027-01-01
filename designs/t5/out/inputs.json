@@ -1,0 +1,9 @@
+{
+ "formal": {
+  "rtl/ssi_i2c_reader.v": "7da1f0e0c0dc4a1021d486a6f7cb31f4451b8c5822d38288fba6efa316f5c703"
+ },
+ "sim": {
+  "cases.py": "6122dffffd28652836a615e1e4a4f64b9f15e0aab8cd08dba96eab40d756a933",
+  "rtl/ssi_i2c_reader.v": "7da1f0e0c0dc4a1021d486a6f7cb31f4451b8c5822d38288fba6efa316f5c703"
+ }
+}

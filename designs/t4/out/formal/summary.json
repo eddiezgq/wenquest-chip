@@ -1,0 +1,429 @@
+{
+ "tools": [
+  "Yosys",
+  "Z3"
+ ],
+ "properties": [
+  {
+   "name": "rst.p_now",
+   "kind": "assert",
+   "result": "pass",
+   "block": "clk_reset",
+   "what": {
+    "zh": "引脚一复位，内部马上复位",
+    "en": "Internal reset follows the pin at once"
+   }
+  },
+  {
+   "name": "rst.p_late",
+   "kind": "assert",
+   "result": "pass",
+   "block": "clk_reset",
+   "what": {
+    "zh": "放开以后正好等设定的级数",
+    "en": "Release comes exactly the set number of clocks later"
+   }
+  },
+  {
+   "name": "rst.p_tick",
+   "kind": "assert",
+   "result": "pass",
+   "block": "clk_reset",
+   "what": {
+    "zh": "正好每 div 拍一个节拍",
+    "en": "Exactly one tick every div clocks"
+   }
+  },
+  {
+   "name": "rst.c_free",
+   "kind": "cover",
+   "result": "pass",
+   "block": "clk_reset",
+   "what": {
+    "zh": "复位能放开",
+    "en": "Reset can be released"
+   }
+  },
+  {
+   "name": "flt.p_sync",
+   "kind": "assert",
+   "result": "pass",
+   "block": "sync_filter",
+   "what": {
+    "zh": "同步正好晚两拍",
+    "en": "The synchroniser is exactly two clocks late"
+   }
+  },
+  {
+   "name": "flt.p_short",
+   "kind": "assert",
+   "result": "pass",
+   "block": "sync_filter",
+   "what": {
+    "zh": "短于设定的毛刺绝不通过",
+    "en": "A pulse shorter than the setting never gets through"
+   }
+  },
+  {
+   "name": "flt.p_follow",
+   "kind": "assert",
+   "result": "pass",
+   "block": "sync_filter",
+   "what": {
+    "zh": "够长的变化一定跟过去",
+    "en": "A change that lasts long enough is followed"
+   }
+  },
+  {
+   "name": "flt.p_settled",
+   "kind": "assert",
+   "result": "pass",
+   "block": "sync_filter",
+   "what": {
+    "zh": "稳定标志只在全部跟上时有效",
+    "en": "settled is high only when every output has caught up"
+   }
+  },
+  {
+   "name": "flt.p_count",
+   "kind": "assert",
+   "result": "pass",
+   "block": "sync_filter",
+   "what": {
+    "zh": "内部计数和从外面数的一样",
+    "en": "The internal count equals the count seen from outside"
+   }
+  },
+  {
+   "name": "flt.c_rise",
+   "kind": "cover",
+   "result": "pass",
+   "block": "sync_filter",
+   "what": {
+    "zh": "输出能升上去",
+    "en": "The output can rise"
+   }
+  },
+  {
+   "name": "flt.c_fall",
+   "kind": "cover",
+   "result": "pass",
+   "block": "sync_filter",
+   "what": {
+    "zh": "升上去以后能降下来",
+    "en": "The output can fall again"
+   }
+  },
+  {
+   "name": "cap0.p_true",
+   "kind": "assert",
+   "result": "pass",
+   "block": "capture",
+   "what": {
+    "zh": "给出来的周期和从外面数的一样",
+    "en": "A period that is given equals the gap counted from outside"
+   }
+  },
+  {
+   "name": "cap0.p_late",
+   "kind": "assert",
+   "result": "pass",
+   "block": "capture",
+   "what": {
+    "zh": "装不下的绝不给数，必报 late",
+    "en": "A gap too long for the timer never gives a number and always reports late"
+   }
+  },
+  {
+   "name": "cap0.p_every",
+   "kind": "assert",
+   "result": "pass",
+   "block": "capture",
+   "what": {
+    "zh": "第二个沿起，每个沿都有交代",
+    "en": "From the second edge on, every edge gets an answer"
+   }
+  },
+  {
+   "name": "cap0.p_keep",
+   "kind": "assert",
+   "result": "pass",
+   "block": "capture",
+   "what": {
+    "zh": "没有新结果时，旧结果不变",
+    "en": "The old result stays until a new one comes"
+   }
+  },
+  {
+   "name": "cap0.p_count",
+   "kind": "assert",
+   "result": "pass",
+   "block": "capture",
+   "what": {
+    "zh": "内部计时和从外面数的一样",
+    "en": "The internal timer agrees with the outside count"
+   }
+  },
+  {
+   "name": "cap0.c_valid",
+   "kind": "cover",
+   "result": "pass",
+   "block": "capture",
+   "what": {
+    "zh": "能给出周期",
+    "en": "Can give a period"
+   }
+  },
+  {
+   "name": "cap1.p_true",
+   "kind": "assert",
+   "result": "pass",
+   "block": "capture",
+   "what": {
+    "zh": "给出来的周期和从外面数的一样",
+    "en": "A period that is given equals the gap counted from outside"
+   }
+  },
+  {
+   "name": "cap1.p_late",
+   "kind": "assert",
+   "result": "pass",
+   "block": "capture",
+   "what": {
+    "zh": "装不下的绝不给数，必报 late",
+    "en": "A gap too long for the timer never gives a number and always reports late"
+   }
+  },
+  {
+   "name": "cap1.p_every",
+   "kind": "assert",
+   "result": "pass",
+   "block": "capture",
+   "what": {
+    "zh": "第二个沿起，每个沿都有交代",
+    "en": "From the second edge on, every edge gets an answer"
+   }
+  },
+  {
+   "name": "cap1.p_keep",
+   "kind": "assert",
+   "result": "pass",
+   "block": "capture",
+   "what": {
+    "zh": "没有新结果时，旧结果不变",
+    "en": "The old result stays until a new one comes"
+   }
+  },
+  {
+   "name": "cap1.p_count",
+   "kind": "assert",
+   "result": "pass",
+   "block": "capture",
+   "what": {
+    "zh": "内部计时和从外面数的一样",
+    "en": "The internal timer agrees with the outside count"
+   }
+  },
+  {
+   "name": "cap1.c_valid",
+   "kind": "cover",
+   "result": "pass",
+   "block": "capture",
+   "what": {
+    "zh": "能给出周期",
+    "en": "Can give a period"
+   }
+  },
+  {
+   "name": "pack.p_wait",
+   "kind": "assert",
+   "result": "pass",
+   "block": "byte_send",
+   "what": {
+    "zh": "串口满了就原地等，不丢字节",
+    "en": "It waits while the UART is full and loses nothing"
+   }
+  },
+  {
+   "name": "pack.p_missed",
+   "kind": "assert",
+   "result": "pass",
+   "block": "byte_send",
+   "what": {
+    "zh": "没交完又来的，不要并报告",
+    "en": "New data during a frame is dropped and reported"
+   }
+  },
+  {
+   "name": "pack.p_total",
+   "kind": "assert",
+   "result": "pass",
+   "block": "byte_send",
+   "what": {
+    "zh": "一帧的字节数正好",
+    "en": "A frame has exactly the right number of bytes"
+   }
+  },
+  {
+   "name": "pack.p_quiet",
+   "kind": "assert",
+   "result": "pass",
+   "block": "byte_send",
+   "what": {
+    "zh": "没事不出字节",
+    "en": "No bytes without data"
+   }
+  },
+  {
+   "name": "pack.p_byte",
+   "kind": "assert",
+   "result": "pass",
+   "block": "byte_send",
+   "what": {
+    "zh": "交出去的字节，次序和内容都对",
+    "en": "Every byte handed over is the right one in the right order"
+   }
+  },
+  {
+   "name": "pack.p_sum",
+   "kind": "assert",
+   "result": "pass",
+   "block": "byte_send",
+   "what": {
+    "zh": "校验和对",
+    "en": "The checksum is right"
+   }
+  },
+  {
+   "name": "pack.p_keep",
+   "kind": "assert",
+   "result": "pass",
+   "block": "byte_send",
+   "what": {
+    "zh": "剩下没交的就是数据的后半截",
+    "en": "What is left is the rest of the data"
+   }
+  },
+  {
+   "name": "pack.c_done",
+   "kind": "cover",
+   "result": "pass",
+   "block": "byte_send",
+   "what": {
+    "zh": "能交完一帧",
+    "en": "A frame can be handed over"
+   }
+  },
+  {
+   "name": "ser.p_bit",
+   "kind": "assert",
+   "result": "pass",
+   "block": "uart",
+   "what": {
+    "zh": "每一位正好占 div 拍",
+    "en": "Each bit lasts exactly div clocks"
+   }
+  },
+  {
+   "name": "ser.p_tx_fifo",
+   "kind": "assert",
+   "result": "pass",
+   "block": "uart",
+   "what": {
+    "zh": "发送缓冲先进先出，满了再写不影响已有的",
+    "en": "Transmit buffer is first-in first-out; writing when full harms nothing"
+   }
+  },
+  {
+   "name": "ser.p_rx_fifo",
+   "kind": "assert",
+   "result": "pass",
+   "block": "uart",
+   "what": {
+    "zh": "接收缓冲先进先出，满了不丢已收的",
+    "en": "Receive buffer is first-in first-out; nothing received is lost when full"
+   }
+  },
+  {
+   "name": "ser.p_over",
+   "kind": "assert",
+   "result": "pass",
+   "block": "uart",
+   "what": {
+    "zh": "满了又来新字节必报 over",
+    "en": "A byte arriving at a full buffer is always reported"
+   }
+  },
+  {
+   "name": "ser.p_byte",
+   "kind": "assert",
+   "result": "pass",
+   "block": "uart",
+   "what": {
+    "zh": "收下的字节就是采到的八位，而且停止位、校验都对",
+    "en": "A byte that is kept is exactly the eight samples, with correct stop and parity"
+   }
+  },
+  {
+   "name": "ser.p_rest",
+   "kind": "assert",
+   "result": "pass",
+   "block": "uart",
+   "what": {
+    "zh": "不发的时候线上是高",
+    "en": "The line rests high"
+   }
+  },
+  {
+   "name": "ser.p_line",
+   "kind": "assert",
+   "result": "pass",
+   "block": "uart",
+   "what": {
+    "zh": "线上发出的就是起始位、数据、校验、停止位，次序不错",
+    "en": "The line carries start, data, parity and stop bits in order"
+   }
+  },
+  {
+   "name": "ser.p_sample",
+   "kind": "assert",
+   "result": "pass",
+   "block": "uart",
+   "what": {
+    "zh": "每一位都在正中间采",
+    "en": "Every bit is sampled in its middle"
+   }
+  },
+  {
+   "name": "ser.p_state",
+   "kind": "assert",
+   "result": "pass",
+   "block": "uart",
+   "what": {
+    "zh": "内部计数和从外面数的一样",
+    "en": "Internal counters agree with the outside count"
+   }
+  },
+  {
+   "name": "ser.c_sent",
+   "kind": "cover",
+   "result": "pass",
+   "block": "uart",
+   "what": {
+    "zh": "能发完一个字节",
+    "en": "A byte can be sent"
+   }
+  },
+  {
+   "name": "ser.c_got",
+   "kind": "cover",
+   "result": "pass",
+   "block": "uart",
+   "what": {
+    "zh": "能收下一个字节",
+    "en": "A byte can be received"
+   }
+  }
+ ],
+ "result": "pass"
+}

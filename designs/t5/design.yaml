@@ -1,0 +1,136 @@
+# AI 起草、程序核对过的设计描述，人已确认，见 ai/confirmed.json。每个数从哪来见确认页。示例设计，未流片，未经硅验证。
+format: wqchip.design/0.2
+name: ssi_i2c_reader
+rev: A
+title:
+  zh: SSI 编码器转 I²C 芯片
+  en: SSI encoder to I²C reader
+notice:
+  zh: 示例设计，未流片，未经硅验证；AI 起草，由人确认
+  en: 'Example design: not taped out, not proven in silicon; drafted by AI, confirmed by a person'
+spec:
+  purpose:
+    zh: 不停地以 500 kHz 时钟读 24 位二进制 SSI 绝对值编码器，主控用 I²C（地址 0x22）随时读最近一次读到的值。数据线拉低要在芯片外接开漏管
+    en: Continuously reads a 24-bit binary SSI absolute encoder with a 500 kHz clock; the host reads the most recent value over I²C (address 0x22) at any time. An
+      external open-drain transistor is needed to pull SDA low
+  example_values: true
+  clock:
+    port: clk
+    period_ns: 20.0
+  reset:
+    port: rst_n
+    active: low
+  supply_v: 1.8
+  pins:
+  - name: clk
+    dir: in
+    zh: 时钟 50 MHz
+    en: Clock
+  - name: rst_n
+    dir: in
+    zh: 复位，低有效
+    en: Reset, active low
+  - name: scl
+    dir: in
+    zh: I²C 时钟线
+    en: I²C clock
+  - name: sda
+    dir: in
+    zh: I²C 数据线输入
+    en: I²C data input
+  - name: sda_low
+    dir: out
+    from: i2c.sda_low
+    zh: 为 1 时外接开漏管把 I²C 数据线拉低
+    en: When 1, the external open-drain transistor pulls SDA low
+  - name: ssi_clk
+    dir: out
+    from: ssi.sck
+    zh: 给编码器的 SSI 时钟
+    en: SSI clock to encoder
+  - name: ssi_data
+    dir: in
+    zh: 编码器来的 SSI 数据
+    en: SSI data from encoder
+  registers:
+  - addr: 0
+    name: POSITION
+    access: ro
+    reset: 0
+    fields:
+    - bits: '23:0'
+      name: value
+      zh: 编码器最新读数
+      en: Latest encoder reading
+blocks:
+- id: rst
+  type: clk_reset
+  params:
+    div: 1
+- id: ssi
+  type: ssi_master
+  params:
+    bits: 24
+    code: binary
+  ports:
+    start: 1
+    sdi: ssi_data
+    half: 50
+    gap: 1250
+- id: i2c
+  type: i2c_slave
+  params:
+    address: 34
+    data_bits: 32
+  ports:
+    scl: scl
+    sda: sda
+    rdata: regs.rdata
+- id: regs
+  type: regfile
+  params:
+    data_bits: 32
+  ports:
+    raddr: i2c.raddr
+    we: i2c.we
+    waddr: i2c.waddr
+    wdata: i2c.wdata
+    position_value: ssi.q
+code:
+  source: blocks
+  top: ssi_i2c_reader
+  files:
+  - rtl/ssi_i2c_reader.v
+  sim: out/sim/summary.json
+  gate_sim: out/gate/summary.json
+  formal: out/formal/summary.json
+implementation:
+  process: sky130A
+  library: sky130_fd_sc_hd
+  corners:
+  - nom_tt_025C_1v80
+  - nom_ss_100C_1v60
+  - nom_ff_n40C_1v95
+  - min_tt_025C_1v80
+  - min_ss_100C_1v60
+  - min_ff_n40C_1v95
+  - max_tt_025C_1v80
+  - max_ss_100C_1v60
+  - max_ff_n40C_1v95
+  core_util_pct: 40
+  density_pct: 55
+  max_layer: met4
+  limits:
+    max_transition_ns:
+      value: 0.75
+      source: SKY130 工艺库给 LibreLane 的默认值
+    max_capacitance_pf:
+      value: 0.2
+      source: SKY130 工艺库给 LibreLane 的默认值
+    max_fanout:
+      value: 10
+      source: SKY130 工艺库给 LibreLane 的默认值
+    supply_drop_pct:
+      value: 5
+      source: 示例值
+  reports: out/layout

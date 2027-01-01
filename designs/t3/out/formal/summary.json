@@ -1,0 +1,459 @@
+{
+ "tools": [
+  "Yosys",
+  "Z3"
+ ],
+ "properties": [
+  {
+   "name": "rst.p_now",
+   "kind": "assert",
+   "result": "pass",
+   "block": "clk_reset",
+   "what": {
+    "zh": "引脚一复位，内部马上复位",
+    "en": "Internal reset follows the pin at once"
+   }
+  },
+  {
+   "name": "rst.p_late",
+   "kind": "assert",
+   "result": "pass",
+   "block": "clk_reset",
+   "what": {
+    "zh": "放开以后正好等设定的级数",
+    "en": "Release comes exactly the set number of clocks later"
+   }
+  },
+  {
+   "name": "rst.p_tick",
+   "kind": "assert",
+   "result": "pass",
+   "block": "clk_reset",
+   "what": {
+    "zh": "正好每 div 拍一个节拍",
+    "en": "Exactly one tick every div clocks"
+   }
+  },
+  {
+   "name": "rst.c_free",
+   "kind": "cover",
+   "result": "pass",
+   "block": "clk_reset",
+   "what": {
+    "zh": "复位能放开",
+    "en": "Reset can be released"
+   }
+  },
+  {
+   "name": "rst.c_tick",
+   "kind": "cover",
+   "result": "pass",
+   "block": "clk_reset",
+   "what": {
+    "zh": "能出两个节拍",
+    "en": "Two ticks can come"
+   }
+  },
+  {
+   "name": "spi.p_idle",
+   "kind": "assert",
+   "result": "pass",
+   "block": "spi_slave",
+   "what": {
+    "zh": "没选中就回到开头",
+    "en": "Not selected means back to the start"
+   }
+  },
+  {
+   "name": "spi.p_command",
+   "kind": "assert",
+   "result": "pass",
+   "block": "spi_slave",
+   "what": {
+    "zh": "命令中途不会变",
+    "en": "The command does not change once received"
+   }
+  },
+  {
+   "name": "spi.p_quiet",
+   "kind": "assert",
+   "result": "pass",
+   "block": "spi_slave",
+   "what": {
+    "zh": "没选中时不写寄存器、不出数据",
+    "en": "Not selected means no write and no data out"
+   }
+  },
+  {
+   "name": "spi.p_bits",
+   "kind": "assert",
+   "result": "pass",
+   "block": "spi_slave",
+   "what": {
+    "zh": "一帧的位数不会数过头",
+    "en": "The bit count never runs past the frame"
+   }
+  },
+  {
+   "name": "spi.p_when",
+   "kind": "assert",
+   "result": "pass",
+   "block": "spi_slave",
+   "what": {
+    "zh": "只有写命令、位数收满，才写寄存器",
+    "en": "A write happens only for a write command and a full frame"
+   }
+  },
+  {
+   "name": "spi.p_once",
+   "kind": "assert",
+   "result": "pass",
+   "block": "spi_slave",
+   "what": {
+    "zh": "一帧最多写一次",
+    "en": "At most one write in a frame"
+   }
+  },
+  {
+   "name": "spi.p_snapshot",
+   "kind": "assert",
+   "result": "pass",
+   "block": "spi_slave",
+   "what": {
+    "zh": "读出去的是命令收完那一拍的值",
+    "en": "A read sends the value of the clock in which the command ended"
+   }
+  },
+  {
+   "name": "spi.p_shift",
+   "kind": "assert",
+   "result": "pass",
+   "block": "spi_slave",
+   "what": {
+    "zh": "移位寄存器里就是快照的剩余部分",
+    "en": "The shift register holds what is left of the snapshot"
+   }
+  },
+  {
+   "name": "spi.c_write",
+   "kind": "cover",
+   "result": "pass",
+   "block": "spi_slave",
+   "what": {
+    "zh": "能写完一帧",
+    "en": "A write can complete"
+   }
+  },
+  {
+   "name": "spi.c_read",
+   "kind": "cover",
+   "result": "pass",
+   "block": "spi_slave",
+   "what": {
+    "zh": "能读到最后一位",
+    "en": "A read can reach the last bit"
+   }
+  },
+  {
+   "name": "regs.p_ctrl_en",
+   "kind": "assert",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "ctrl_en：只有写它这个地址才变，写什么是什么",
+    "en": "ctrl_en: only a write to its address changes it"
+   }
+  },
+  {
+   "name": "regs.p_top_val",
+   "kind": "assert",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "top_val：只有写它这个地址才变，写什么是什么",
+    "en": "top_val: only a write to its address changes it"
+   }
+  },
+  {
+   "name": "regs.p_duty_val",
+   "kind": "assert",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "duty_val：只有写它这个地址才变，写什么是什么",
+    "en": "duty_val: only a write to its address changes it"
+   }
+  },
+  {
+   "name": "regs.p_dead_val",
+   "kind": "assert",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "dead_val：只有写它这个地址才变，写什么是什么",
+    "en": "dead_val: only a write to its address changes it"
+   }
+  },
+  {
+   "name": "regs.p_ctrl_clear",
+   "kind": "assert",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "ctrl_clear：只有写它这个地址才出脉冲",
+    "en": "ctrl_clear: pulses only on a write to its address"
+   }
+  },
+  {
+   "name": "regs.p_read",
+   "kind": "assert",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "每个地址读回的就是它的字段",
+    "en": "Each address reads back its own fields"
+   }
+  },
+  {
+   "name": "regs.p_none",
+   "kind": "assert",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "没有的地址读回 0",
+    "en": "Unused addresses read 0"
+   }
+  },
+  {
+   "name": "regs.c_ctrl_en",
+   "kind": "cover",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "ctrl_en：改得动",
+    "en": "ctrl_en: can be changed"
+   }
+  },
+  {
+   "name": "regs.c_top_val",
+   "kind": "cover",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "top_val：改得动",
+    "en": "top_val: can be changed"
+   }
+  },
+  {
+   "name": "regs.c_duty_val",
+   "kind": "cover",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "duty_val：改得动",
+    "en": "duty_val: can be changed"
+   }
+  },
+  {
+   "name": "regs.c_dead_val",
+   "kind": "cover",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "dead_val：改得动",
+    "en": "dead_val: can be changed"
+   }
+  },
+  {
+   "name": "gen.p_dead",
+   "kind": "assert",
+   "result": "pass",
+   "block": "pwm_center",
+   "what": {
+    "zh": "任何一次导通之前，两个都关够了死区",
+    "en": "Before any side turns on, both have been off for the full dead time"
+   }
+  },
+  {
+   "name": "gen.p_off",
+   "kind": "assert",
+   "result": "pass",
+   "block": "pwm_center",
+   "what": {
+    "zh": "要求关断的下一拍，全部关断",
+    "en": "One clock after a stop request everything is off"
+   }
+  },
+  {
+   "name": "gen.p_shadow",
+   "kind": "assert",
+   "result": "pass",
+   "block": "pwm_center",
+   "what": {
+    "zh": "占空比、周期、死区只在计数回到 0 时换",
+    "en": "Duty, period and dead time change only at count 0"
+   }
+  },
+  {
+   "name": "gen.p_count",
+   "kind": "assert",
+   "result": "pass",
+   "block": "pwm_center",
+   "what": {
+    "zh": "计数一次只走一步",
+    "en": "The count moves by one step at a time"
+   }
+  },
+  {
+   "name": "gen.p_never_both",
+   "kind": "assert",
+   "result": "pass",
+   "block": "pwm_center",
+   "what": {
+    "zh": "同一对的上管和下管绝不同时导通",
+    "en": "The two sides of a pair are never on together"
+   }
+  },
+  {
+   "name": "gen.p_wait",
+   "kind": "assert",
+   "result": "pass",
+   "block": "pwm_center",
+   "what": {
+    "zh": "死区计数和从外面数的关断时间对得上",
+    "en": "The dead-time counter agrees with the off time counted from outside"
+   }
+  },
+  {
+   "name": "gen.p_top",
+   "kind": "assert",
+   "result": "pass",
+   "block": "pwm_center",
+   "what": {
+    "zh": "计数不超过 top",
+    "en": "The count never passes top"
+   }
+  },
+  {
+   "name": "gen.c_hi",
+   "kind": "cover",
+   "result": "pass",
+   "block": "pwm_center",
+   "what": {
+    "zh": "上管能开",
+    "en": "The high side can turn on"
+   }
+  },
+  {
+   "name": "gen.c_lo",
+   "kind": "cover",
+   "result": "pass",
+   "block": "pwm_center",
+   "what": {
+    "zh": "上管开过以后下管能开",
+    "en": "The low side can turn on after the high side"
+   }
+  },
+  {
+   "name": "gen.c_dead",
+   "kind": "cover",
+   "result": "pass",
+   "block": "pwm_center",
+   "what": {
+    "zh": "死区真的插进去了",
+    "en": "Dead time is really inserted"
+   }
+  },
+  {
+   "name": "lock.p_stay",
+   "kind": "assert",
+   "result": "pass",
+   "block": "fault_lock",
+   "what": {
+    "zh": "没人清除绝不自己恢复",
+    "en": "It never recovers by itself"
+   }
+  },
+  {
+   "name": "lock.p_still",
+   "kind": "assert",
+   "result": "pass",
+   "block": "fault_lock",
+   "what": {
+    "zh": "故障还在就清不掉",
+    "en": "It cannot be cleared while the fault is present"
+   }
+  },
+  {
+   "name": "lock.p_catch",
+   "kind": "assert",
+   "result": "pass",
+   "block": "fault_lock",
+   "what": {
+    "zh": "够长的故障一定抓住",
+    "en": "A fault that lasts long enough is always caught"
+   }
+  },
+  {
+   "name": "lock.p_short",
+   "kind": "assert",
+   "result": "pass",
+   "block": "fault_lock",
+   "what": {
+    "zh": "短于设定的干扰不会误封",
+    "en": "A disturbance shorter than the setting never locks"
+   }
+  },
+  {
+   "name": "lock.p_off",
+   "kind": "assert",
+   "result": "pass",
+   "block": "fault_lock",
+   "what": {
+    "zh": "封锁时输出必定全关",
+    "en": "While locked every output is off"
+   }
+  },
+  {
+   "name": "lock.p_pass",
+   "kind": "assert",
+   "result": "pass",
+   "block": "fault_lock",
+   "what": {
+    "zh": "没封锁时输出原样通过",
+    "en": "While not locked outputs pass unchanged"
+   }
+  },
+  {
+   "name": "lock.p_count",
+   "kind": "assert",
+   "result": "pass",
+   "block": "fault_lock",
+   "what": {
+    "zh": "内部计数和从外面数的一样",
+    "en": "The internal count equals the count seen from outside"
+   }
+  },
+  {
+   "name": "lock.c_free",
+   "kind": "cover",
+   "result": "pass",
+   "block": "fault_lock",
+   "what": {
+    "zh": "封锁以后能清除",
+    "en": "Can be cleared after locking"
+   }
+  },
+  {
+   "name": "lock.c_lock",
+   "kind": "cover",
+   "result": "pass",
+   "block": "fault_lock",
+   "what": {
+    "zh": "能封锁",
+    "en": "Can lock"
+   }
+  }
+ ],
+ "result": "pass"
+}

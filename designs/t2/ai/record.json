@@ -1,0 +1,646 @@
+{
+ "requirement": "两路正交编码器计数，4 倍频，各 24 位，I²C 地址 0x40 读数，能清零",
+ "status": "ready",
+ "asks": [],
+ "cannot": [],
+ "problems": [],
+ "rounds": [
+  {
+   "answer": {
+    "name": "dual_quad_counter",
+    "title": {
+     "zh": "两路正交编码器计数芯片",
+     "en": "Dual quadrature encoder counter"
+    },
+    "purpose": {
+     "zh": "对两路正交编码器做 4 倍频计数，各 24 位（到头回绕）；主控经 I²C（地址 0x40）读数，可分别清零",
+     "en": "Counts two quadrature encoders in x4 mode, 24 bits each (wrapping); the host reads the counts over I²C (address 0x40) and can clear each one"
+    },
+    "clock_mhz": 50,
+    "pins": [
+     {
+      "name": "scl",
+      "dir": "in",
+      "zh": "I²C 时钟线",
+      "en": "I²C clock"
+     },
+     {
+      "name": "sda",
+      "dir": "in",
+      "zh": "I²C 数据线输入",
+      "en": "I²C data input"
+     },
+     {
+      "name": "sda_low",
+      "dir": "out",
+      "from": "i2c.sda_low",
+      "zh": "为 1 时把数据线拉低（外接开漏管）",
+      "en": "1 pulls SDA low (through an external open-drain transistor)"
+     },
+     {
+      "name": "a0",
+      "dir": "in",
+      "zh": "第 0 路编码器 A 相",
+      "en": "Encoder 0 phase A"
+     },
+     {
+      "name": "b0",
+      "dir": "in",
+      "zh": "第 0 路编码器 B 相",
+      "en": "Encoder 0 phase B"
+     },
+     {
+      "name": "a1",
+      "dir": "in",
+      "zh": "第 1 路编码器 A 相",
+      "en": "Encoder 1 phase A"
+     },
+     {
+      "name": "b1",
+      "dir": "in",
+      "zh": "第 1 路编码器 B 相",
+      "en": "Encoder 1 phase B"
+     }
+    ],
+    "registers": [
+     {
+      "addr": 0,
+      "name": "COUNT0",
+      "access": "ro",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "23:0",
+        "name": "value",
+        "zh": "第 0 路计数",
+        "en": "Encoder 0 count"
+       }
+      ]
+     },
+     {
+      "addr": 1,
+      "name": "COUNT1",
+      "access": "ro",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "23:0",
+        "name": "value",
+        "zh": "第 1 路计数",
+        "en": "Encoder 1 count"
+       }
+      ]
+     },
+     {
+      "addr": 2,
+      "name": "CTRL",
+      "access": "pulse",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "0",
+        "name": "clear0",
+        "zh": "写 1 清零第 0 路",
+        "en": "Write 1 to clear count 0"
+       },
+       {
+        "bits": "1",
+        "name": "clear1",
+        "zh": "写 1 清零第 1 路",
+        "en": "Write 1 to clear count 1"
+       }
+      ]
+     }
+    ],
+    "blocks": [
+     {
+      "id": "rst",
+      "type": "clk_reset",
+      "params": {
+       "div": 1
+      }
+     },
+     {
+      "id": "i2c",
+      "type": "i2c_slave",
+      "params": {
+       "address": 64,
+       "data_bits": 32
+      },
+      "ports": {
+       "scl": "scl",
+       "sda": "sda",
+       "rdata": "regs.rdata"
+      }
+     },
+     {
+      "id": "flt",
+      "type": "sync_filter",
+      "params": {
+       "ways": 4,
+       "len_bits": 4
+      },
+      "ports": {
+       "d": [
+        "a0",
+        "b0",
+        "a1",
+        "b1"
+       ],
+       "len": 5
+      }
+     },
+     {
+      "id": "dec0",
+      "type": "quad_decode",
+      "params": {
+       "times": 4
+      },
+      "ports": {
+       "a": "flt.q[0]",
+       "b": "flt.q[1]",
+       "z": 0,
+       "settled": "flt.settled",
+       "en": 1,
+       "inv": 0,
+       "clear_on_index": 0
+      }
+     },
+     {
+      "id": "dec1",
+      "type": "quad_decode",
+      "params": {
+       "times": 4
+      },
+      "ports": {
+       "a": "flt.q[2]",
+       "b": "flt.q[3]",
+       "z": 0,
+       "settled": "flt.settled",
+       "en": 1,
+       "inv": 0,
+       "clear_on_index": 0
+      }
+     },
+     {
+      "id": "cnt0",
+      "type": "counter",
+      "params": {
+       "bits": 24
+      },
+      "ports": {
+       "step": "dec0.step",
+       "up": "dec0.up",
+       "clear": "regs.ctrl_clear0",
+       "load": 0,
+       "din": 0,
+       "mark": 0
+      }
+     },
+     {
+      "id": "cnt1",
+      "type": "counter",
+      "params": {
+       "bits": 24
+      },
+      "ports": {
+       "step": "dec1.step",
+       "up": "dec1.up",
+       "clear": "regs.ctrl_clear1",
+       "load": 0,
+       "din": 0,
+       "mark": 0
+      }
+     },
+     {
+      "id": "regs",
+      "type": "regfile",
+      "params": {
+       "data_bits": 32
+      },
+      "ports": {
+       "raddr": "i2c.raddr",
+       "we": "i2c.we",
+       "waddr": "i2c.waddr",
+       "wdata": "i2c.wdata",
+       "count0_value": "cnt0.q",
+       "count1_value": "cnt1.q"
+      }
+     }
+    ],
+    "sources": [
+     {
+      "at": "i2c.address",
+      "quote": "I²C 地址 0x40"
+     },
+     {
+      "at": "dec0.times",
+      "quote": "4 倍频"
+     },
+     {
+      "at": "dec1.times",
+      "quote": "4 倍频"
+     },
+     {
+      "at": "cnt0.bits",
+      "quote": "各 24 位"
+     },
+     {
+      "at": "cnt1.bits",
+      "quote": "各 24 位"
+     }
+    ],
+    "demands": [
+     {
+      "quote": "两路正交编码器计数",
+      "where": "a0 b0 a1 b1 dec0 dec1 cnt0 cnt1"
+     },
+     {
+      "quote": "4 倍频",
+      "where": "dec0 dec1"
+     },
+     {
+      "quote": "各 24 位",
+      "where": "cnt0 cnt1 COUNT0 COUNT1"
+     },
+     {
+      "quote": "I²C 地址 0x40 读数",
+      "where": "i2c scl sda sda_low COUNT0 COUNT1"
+     },
+     {
+      "quote": "能清零",
+      "where": "CTRL"
+     }
+    ],
+    "demo": [
+     {
+      "op": "wait",
+      "clocks": 50
+     },
+     {
+      "op": "turn",
+      "a": "a0",
+      "b": "b0",
+      "edges": 8,
+      "clocks": 20
+     },
+     {
+      "op": "turn",
+      "a": "a1",
+      "b": "b1",
+      "edges": -4,
+      "clocks": 20
+     },
+     {
+      "op": "wait",
+      "clocks": 50
+     },
+     {
+      "op": "read",
+      "reg": "COUNT0",
+      "expect": 8
+     },
+     {
+      "op": "read",
+      "reg": "COUNT1",
+      "expect": 16777212
+     },
+     {
+      "op": "write",
+      "reg": "CTRL",
+      "value": 1
+     },
+     {
+      "op": "read",
+      "reg": "COUNT0",
+      "expect": 0
+     },
+     {
+      "op": "read",
+      "reg": "COUNT1",
+      "expect": 16777212
+     },
+     {
+      "op": "write",
+      "reg": "CTRL",
+      "value": 2
+     },
+     {
+      "op": "read",
+      "reg": "COUNT1",
+      "expect": 0
+     }
+    ]
+   },
+   "status": "ok",
+   "problems": [],
+   "review": {
+    "rows": [
+     {
+      "quote": "两路正交编码器计数",
+      "met": "yes",
+      "where": "a0/b0、a1/b1、flt、dec0/dec1、cnt0/cnt1",
+      "why": "两路 A、B 相经同步滤波后分别解码，各自驱动一个加减计数器，实跑中正转加、反转减（回绕）。"
+     },
+     {
+      "quote": "4 倍频",
+      "met": "yes",
+      "where": "dec0、dec1（times=4）",
+      "why": "两个解码器都设为 4 倍频，实跑 8 个边沿读到 8。"
+     },
+     {
+      "quote": "各 24 位",
+      "met": "yes",
+      "where": "cnt0、cnt1（bits=24）；COUNT0、COUNT1",
+      "why": "两个计数器和读数字段都是 24 位，反转 4 步读到 16777212（即 2^24−4）。"
+     },
+     {
+      "quote": "I²C 地址 0x40 读数",
+      "met": "yes",
+      "where": "i2c（address=64）、regs、scl/sda/sda_low",
+      "why": "从机地址 64 即 0x40，主控可读寄存器 0、1 取得两路计数（sda_low 需按说明外接开漏管）。"
+     },
+     {
+      "quote": "能清零",
+      "met": "yes",
+      "where": "CTRL（addr 2）→ cnt0.clear、cnt1.clear",
+      "why": "向 CTRL 的 bit0、bit1 写 1 分别清零两路，实跑已验证。"
+     }
+    ],
+    "purpose_ok": "yes"
+   }
+  }
+ ],
+ "by": "claude-sonnet-5-6",
+ "sources": [
+  {
+   "at": "clock",
+   "value": 50,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "时钟，MHz",
+    "en": "Clock, MHz"
+   }
+  },
+  {
+   "at": "i2c.address",
+   "value": 64,
+   "from": "said",
+   "detail": "I²C 地址 0x40",
+   "what": {
+    "zh": "I²C 从机：7 位从机地址",
+    "en": "I2C slave: 7-bit slave address"
+   }
+  },
+  {
+   "at": "flt.len",
+   "value": 5,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "同步与滤波：滤波长度",
+    "en": "Synchroniser and glitch filter: Filter length"
+   }
+  },
+  {
+   "at": "dec0.times",
+   "value": 4,
+   "from": "said",
+   "detail": "4 倍频",
+   "what": {
+    "zh": "正交解码：几倍频",
+    "en": "Quadrature decoder: Edges counted per cycle"
+   }
+  },
+  {
+   "at": "dec1.times",
+   "value": 4,
+   "from": "said",
+   "detail": "4 倍频",
+   "what": {
+    "zh": "正交解码：几倍频",
+    "en": "Quadrature decoder: Edges counted per cycle"
+   }
+  },
+  {
+   "at": "cnt0.bits",
+   "value": 24,
+   "from": "said",
+   "detail": "各 24 位",
+   "what": {
+    "zh": "加减计数器：位数",
+    "en": "Up/down counter: Width"
+   }
+  },
+  {
+   "at": "cnt0.at_end",
+   "value": "wrap",
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "加减计数器：到头以后：wrap 回绕，stop 停住",
+    "en": "Up/down counter: At the end: wrap around or stop"
+   }
+  },
+  {
+   "at": "cnt1.bits",
+   "value": 24,
+   "from": "said",
+   "detail": "各 24 位",
+   "what": {
+    "zh": "加减计数器：位数",
+    "en": "Up/down counter: Width"
+   }
+  },
+  {
+   "at": "cnt1.at_end",
+   "value": "wrap",
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "加减计数器：到头以后：wrap 回绕，stop 停住",
+    "en": "Up/down counter: At the end: wrap around or stop"
+   }
+  }
+ ],
+ "told": [
+  {
+   "zh": "等 50 拍（1 微秒）",
+   "en": "Wait 50 clocks (1 us)",
+   "at": 65
+  },
+  {
+   "zh": "编码器正转 8 个边沿",
+   "en": "Encoder turns forward 8 edges",
+   "at": 225
+  },
+  {
+   "zh": "编码器反转 4 个边沿",
+   "en": "Encoder turns back 4 edges",
+   "at": 305
+  },
+  {
+   "zh": "等 50 拍（1 微秒）",
+   "en": "Wait 50 clocks (1 us)",
+   "at": 355
+  },
+  {
+   "zh": "主控读 COUNT0，得到 8",
+   "en": "Host reads COUNT0: 8",
+   "at": 1171
+  },
+  {
+   "zh": "主控读 COUNT1，得到 16777212",
+   "en": "Host reads COUNT1: 16777212",
+   "at": 1987
+  },
+  {
+   "zh": "主控把 CTRL 写成 1",
+   "en": "Host writes 1 to CTRL",
+   "at": 2677
+  },
+  {
+   "zh": "主控读 COUNT0，得到 0",
+   "en": "Host reads COUNT0: 0",
+   "at": 3493
+  },
+  {
+   "zh": "主控读 COUNT1，得到 16777212",
+   "en": "Host reads COUNT1: 16777212",
+   "at": 4309
+  },
+  {
+   "zh": "主控把 CTRL 写成 2",
+   "en": "Host writes 2 to CTRL",
+   "at": 4999
+  },
+  {
+   "zh": "主控读 COUNT1，得到 0",
+   "en": "Host reads COUNT1: 0",
+   "at": 5815
+  }
+ ],
+ "estimate": {
+  "cells": 920,
+  "synth_area_um2": 8217.9,
+  "area_um2": 12244.6,
+  "delay_ns": 3.564,
+  "max_mhz": 98.4
+ },
+ "proofs": 68,
+ "review": [
+  {
+   "quote": "两路正交编码器计数",
+   "met": "yes",
+   "where": "a0/b0、a1/b1、flt、dec0/dec1、cnt0/cnt1",
+   "why": "两路 A、B 相经同步滤波后分别解码，各自驱动一个加减计数器，实跑中正转加、反转减（回绕）。"
+  },
+  {
+   "quote": "4 倍频",
+   "met": "yes",
+   "where": "dec0、dec1（times=4）",
+   "why": "两个解码器都设为 4 倍频，实跑 8 个边沿读到 8。"
+  },
+  {
+   "quote": "各 24 位",
+   "met": "yes",
+   "where": "cnt0、cnt1（bits=24）；COUNT0、COUNT1",
+   "why": "两个计数器和读数字段都是 24 位，反转 4 步读到 16777212（即 2^24−4）。"
+  },
+  {
+   "quote": "I²C 地址 0x40 读数",
+   "met": "yes",
+   "where": "i2c（address=64）、regs、scl/sda/sda_low",
+   "why": "从机地址 64 即 0x40，主控可读寄存器 0、1 取得两路计数（sda_low 需按说明外接开漏管）。"
+  },
+  {
+   "quote": "能清零",
+   "met": "yes",
+   "where": "CTRL（addr 2）→ cnt0.clear、cnt1.clear",
+   "why": "向 CTRL 的 bit0、bit1 写 1 分别清零两路，实跑已验证。"
+  }
+ ],
+ "demands": [
+  {
+   "quote": "两路正交编码器计数",
+   "where": "a0 b0 a1 b1 dec0 dec1 cnt0 cnt1"
+  },
+  {
+   "quote": "4 倍频",
+   "where": "dec0 dec1"
+  },
+  {
+   "quote": "各 24 位",
+   "where": "cnt0 cnt1 COUNT0 COUNT1"
+  },
+  {
+   "quote": "I²C 地址 0x40 读数",
+   "where": "i2c scl sda sda_low COUNT0 COUNT1"
+  },
+  {
+   "quote": "能清零",
+   "where": "CTRL"
+  }
+ ],
+ "outside": [],
+ "demo": [
+  {
+   "op": "wait",
+   "clocks": 50
+  },
+  {
+   "op": "turn",
+   "a": "a0",
+   "b": "b0",
+   "edges": 8,
+   "clocks": 20
+  },
+  {
+   "op": "turn",
+   "a": "a1",
+   "b": "b1",
+   "edges": -4,
+   "clocks": 20
+  },
+  {
+   "op": "wait",
+   "clocks": 50
+  },
+  {
+   "op": "read",
+   "reg": "COUNT0",
+   "expect": 8
+  },
+  {
+   "op": "read",
+   "reg": "COUNT1",
+   "expect": 16777212
+  },
+  {
+   "op": "write",
+   "reg": "CTRL",
+   "value": 1
+  },
+  {
+   "op": "read",
+   "reg": "COUNT0",
+   "expect": 0
+  },
+  {
+   "op": "read",
+   "reg": "COUNT1",
+   "expect": 16777212
+  },
+  {
+   "op": "write",
+   "reg": "CTRL",
+   "value": 2
+  },
+  {
+   "op": "read",
+   "reg": "COUNT1",
+   "expect": 0
+  }
+ ]
+}

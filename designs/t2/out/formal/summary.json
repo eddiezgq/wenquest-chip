@@ -1,0 +1,689 @@
+{
+ "tools": [
+  "Yosys",
+  "Z3"
+ ],
+ "properties": [
+  {
+   "name": "rst.p_now",
+   "kind": "assert",
+   "result": "pass",
+   "block": "clk_reset",
+   "what": {
+    "zh": "引脚一复位，内部马上复位",
+    "en": "Internal reset follows the pin at once"
+   }
+  },
+  {
+   "name": "rst.p_late",
+   "kind": "assert",
+   "result": "pass",
+   "block": "clk_reset",
+   "what": {
+    "zh": "放开以后正好等设定的级数",
+    "en": "Release comes exactly the set number of clocks later"
+   }
+  },
+  {
+   "name": "rst.p_tick",
+   "kind": "assert",
+   "result": "pass",
+   "block": "clk_reset",
+   "what": {
+    "zh": "正好每 div 拍一个节拍",
+    "en": "Exactly one tick every div clocks"
+   }
+  },
+  {
+   "name": "rst.c_free",
+   "kind": "cover",
+   "result": "pass",
+   "block": "clk_reset",
+   "what": {
+    "zh": "复位能放开",
+    "en": "Reset can be released"
+   }
+  },
+  {
+   "name": "rst.c_tick",
+   "kind": "cover",
+   "result": "pass",
+   "block": "clk_reset",
+   "what": {
+    "zh": "能出两个节拍",
+    "en": "Two ticks can come"
+   }
+  },
+  {
+   "name": "i2c.p_free",
+   "kind": "assert",
+   "result": "pass",
+   "block": "i2c_slave",
+   "what": {
+    "zh": "起始、停止以后马上放开数据线",
+    "en": "The line is released right after a start or stop"
+   }
+  },
+  {
+   "name": "i2c.p_calm",
+   "kind": "assert",
+   "result": "pass",
+   "block": "i2c_slave",
+   "what": {
+    "zh": "只在时钟刚变低时动数据线，不会弄出假的起始、停止",
+    "en": "The line changes only just after the clock falls, so no false start or stop"
+   }
+  },
+  {
+   "name": "i2c.p_idle",
+   "kind": "assert",
+   "result": "pass",
+   "block": "i2c_slave",
+   "what": {
+    "zh": "停止以后回到空闲",
+    "en": "A stop always returns to idle"
+   }
+  },
+  {
+   "name": "i2c.p_polite",
+   "kind": "assert",
+   "result": "pass",
+   "block": "i2c_slave",
+   "what": {
+    "zh": "地址不对，绝不拉低数据线、不写寄存器",
+    "en": "With another address it never pulls the line and never writes"
+   }
+  },
+  {
+   "name": "i2c.p_write",
+   "kind": "assert",
+   "result": "pass",
+   "block": "i2c_slave",
+   "what": {
+    "zh": "写进去的就是线上最近收到的那几个字节，收齐才写",
+    "en": "A write holds exactly the last bytes from the line, and only when complete"
+   }
+  },
+  {
+   "name": "i2c.p_read",
+   "kind": "assert",
+   "result": "pass",
+   "block": "i2c_slave",
+   "what": {
+    "zh": "往外送的是装入那一拍的快照，一位不错",
+    "en": "What is sent is the snapshot taken at loading, every bit right"
+   }
+  },
+  {
+   "name": "i2c.p_address",
+   "kind": "assert",
+   "result": "pass",
+   "block": "i2c_slave",
+   "what": {
+    "zh": "从起始数起，收到的头八位就是地址字节",
+    "en": "The first eight bits after a start are the address byte"
+   }
+  },
+  {
+   "name": "i2c.p_state",
+   "kind": "assert",
+   "result": "pass",
+   "block": "i2c_slave",
+   "what": {
+    "zh": "内部计数不出界",
+    "en": "Internal counters stay in range"
+   }
+  },
+  {
+   "name": "i2c.c_write",
+   "kind": "cover",
+   "result": "pass",
+   "block": "i2c_slave",
+   "what": {
+    "zh": "能写完一个寄存器",
+    "en": "A register can be written"
+   }
+  },
+  {
+   "name": "i2c.c_read",
+   "kind": "cover",
+   "result": "pass",
+   "block": "i2c_slave",
+   "what": {
+    "zh": "能读完一个字节",
+    "en": "A byte can be read"
+   }
+  },
+  {
+   "name": "flt.p_sync",
+   "kind": "assert",
+   "result": "pass",
+   "block": "sync_filter",
+   "what": {
+    "zh": "同步正好晚两拍",
+    "en": "The synchroniser is exactly two clocks late"
+   }
+  },
+  {
+   "name": "flt.p_short",
+   "kind": "assert",
+   "result": "pass",
+   "block": "sync_filter",
+   "what": {
+    "zh": "短于设定的毛刺绝不通过",
+    "en": "A pulse shorter than the setting never gets through"
+   }
+  },
+  {
+   "name": "flt.p_follow",
+   "kind": "assert",
+   "result": "pass",
+   "block": "sync_filter",
+   "what": {
+    "zh": "够长的变化一定跟过去",
+    "en": "A change that lasts long enough is followed"
+   }
+  },
+  {
+   "name": "flt.p_settled",
+   "kind": "assert",
+   "result": "pass",
+   "block": "sync_filter",
+   "what": {
+    "zh": "稳定标志只在全部跟上时有效",
+    "en": "settled is high only when every output has caught up"
+   }
+  },
+  {
+   "name": "flt.p_count",
+   "kind": "assert",
+   "result": "pass",
+   "block": "sync_filter",
+   "what": {
+    "zh": "内部计数和从外面数的一样",
+    "en": "The internal count equals the count seen from outside"
+   }
+  },
+  {
+   "name": "flt.c_rise",
+   "kind": "cover",
+   "result": "pass",
+   "block": "sync_filter",
+   "what": {
+    "zh": "输出能升上去",
+    "en": "The output can rise"
+   }
+  },
+  {
+   "name": "flt.c_fall",
+   "kind": "cover",
+   "result": "pass",
+   "block": "sync_filter",
+   "what": {
+    "zh": "升上去以后能降下来",
+    "en": "The output can fall again"
+   }
+  },
+  {
+   "name": "dec0.p_one",
+   "kind": "assert",
+   "result": "pass",
+   "block": "quad_decode",
+   "what": {
+    "zh": "走一步，必定只有一相跳变",
+    "en": "A step means exactly one phase changed"
+   }
+  },
+  {
+   "name": "dec0.p_way",
+   "kind": "assert",
+   "result": "pass",
+   "block": "quad_decode",
+   "what": {
+    "zh": "方向和相位走的方向一致",
+    "en": "Direction matches the way the phase moved"
+   }
+  },
+  {
+   "name": "dec0.p_lost",
+   "kind": "assert",
+   "result": "pass",
+   "block": "quad_decode",
+   "what": {
+    "zh": "两相同时跳必报丢步，而且不计数",
+    "en": "Both phases at once always reports a lost step and never counts"
+   }
+  },
+  {
+   "name": "dec0.p_quiet",
+   "kind": "assert",
+   "result": "pass",
+   "block": "quad_decode",
+   "what": {
+    "zh": "两相都不动，不走步、不报错",
+    "en": "No phase change, no step and no error"
+   }
+  },
+  {
+   "name": "dec0.p_off",
+   "kind": "assert",
+   "result": "pass",
+   "block": "quad_decode",
+   "what": {
+    "zh": "没使能时不走步、不报错",
+    "en": "Disabled means no step and no error"
+   }
+  },
+  {
+   "name": "dec0.p_every",
+   "kind": "assert",
+   "result": "pass",
+   "block": "quad_decode",
+   "what": {
+    "zh": "该数的边沿一个不漏",
+    "en": "No edge that should count is missed"
+   }
+  },
+  {
+   "name": "dec0.p_index",
+   "kind": "assert",
+   "result": "pass",
+   "block": "quad_decode",
+   "what": {
+    "zh": "Z 相上升沿出且只出一个脉冲",
+    "en": "One pulse, and only one, for each rising edge of Z"
+   }
+  },
+  {
+   "name": "dec0.p_dir",
+   "kind": "assert",
+   "result": "pass",
+   "block": "quad_decode",
+   "what": {
+    "zh": "方向标志记住最近一步",
+    "en": "dir remembers the last step"
+   }
+  },
+  {
+   "name": "dec0.p_boot",
+   "kind": "assert",
+   "result": "pass",
+   "block": "quad_decode",
+   "what": {
+    "zh": "没对齐以前什么都不出",
+    "en": "Nothing comes out before alignment"
+   }
+  },
+  {
+   "name": "dec0.c_up",
+   "kind": "cover",
+   "result": "pass",
+   "block": "quad_decode",
+   "what": {
+    "zh": "能正转",
+    "en": "Can step forward"
+   }
+  },
+  {
+   "name": "dec0.c_down",
+   "kind": "cover",
+   "result": "pass",
+   "block": "quad_decode",
+   "what": {
+    "zh": "能反转",
+    "en": "Can step backward"
+   }
+  },
+  {
+   "name": "dec0.c_lost",
+   "kind": "cover",
+   "result": "pass",
+   "block": "quad_decode",
+   "what": {
+    "zh": "能报丢步",
+    "en": "Can report a lost step"
+   }
+  },
+  {
+   "name": "dec0.c_index",
+   "kind": "cover",
+   "result": "pass",
+   "block": "quad_decode",
+   "what": {
+    "zh": "能出 Z 脉冲",
+    "en": "Can give an index pulse"
+   }
+  },
+  {
+   "name": "dec1.p_one",
+   "kind": "assert",
+   "result": "pass",
+   "block": "quad_decode",
+   "what": {
+    "zh": "走一步，必定只有一相跳变",
+    "en": "A step means exactly one phase changed"
+   }
+  },
+  {
+   "name": "dec1.p_way",
+   "kind": "assert",
+   "result": "pass",
+   "block": "quad_decode",
+   "what": {
+    "zh": "方向和相位走的方向一致",
+    "en": "Direction matches the way the phase moved"
+   }
+  },
+  {
+   "name": "dec1.p_lost",
+   "kind": "assert",
+   "result": "pass",
+   "block": "quad_decode",
+   "what": {
+    "zh": "两相同时跳必报丢步，而且不计数",
+    "en": "Both phases at once always reports a lost step and never counts"
+   }
+  },
+  {
+   "name": "dec1.p_quiet",
+   "kind": "assert",
+   "result": "pass",
+   "block": "quad_decode",
+   "what": {
+    "zh": "两相都不动，不走步、不报错",
+    "en": "No phase change, no step and no error"
+   }
+  },
+  {
+   "name": "dec1.p_off",
+   "kind": "assert",
+   "result": "pass",
+   "block": "quad_decode",
+   "what": {
+    "zh": "没使能时不走步、不报错",
+    "en": "Disabled means no step and no error"
+   }
+  },
+  {
+   "name": "dec1.p_every",
+   "kind": "assert",
+   "result": "pass",
+   "block": "quad_decode",
+   "what": {
+    "zh": "该数的边沿一个不漏",
+    "en": "No edge that should count is missed"
+   }
+  },
+  {
+   "name": "dec1.p_index",
+   "kind": "assert",
+   "result": "pass",
+   "block": "quad_decode",
+   "what": {
+    "zh": "Z 相上升沿出且只出一个脉冲",
+    "en": "One pulse, and only one, for each rising edge of Z"
+   }
+  },
+  {
+   "name": "dec1.p_dir",
+   "kind": "assert",
+   "result": "pass",
+   "block": "quad_decode",
+   "what": {
+    "zh": "方向标志记住最近一步",
+    "en": "dir remembers the last step"
+   }
+  },
+  {
+   "name": "dec1.p_boot",
+   "kind": "assert",
+   "result": "pass",
+   "block": "quad_decode",
+   "what": {
+    "zh": "没对齐以前什么都不出",
+    "en": "Nothing comes out before alignment"
+   }
+  },
+  {
+   "name": "dec1.c_up",
+   "kind": "cover",
+   "result": "pass",
+   "block": "quad_decode",
+   "what": {
+    "zh": "能正转",
+    "en": "Can step forward"
+   }
+  },
+  {
+   "name": "dec1.c_down",
+   "kind": "cover",
+   "result": "pass",
+   "block": "quad_decode",
+   "what": {
+    "zh": "能反转",
+    "en": "Can step backward"
+   }
+  },
+  {
+   "name": "dec1.c_lost",
+   "kind": "cover",
+   "result": "pass",
+   "block": "quad_decode",
+   "what": {
+    "zh": "能报丢步",
+    "en": "Can report a lost step"
+   }
+  },
+  {
+   "name": "dec1.c_index",
+   "kind": "cover",
+   "result": "pass",
+   "block": "quad_decode",
+   "what": {
+    "zh": "能出 Z 脉冲",
+    "en": "Can give an index pulse"
+   }
+  },
+  {
+   "name": "cnt0.p_load",
+   "kind": "assert",
+   "result": "pass",
+   "block": "counter",
+   "what": {
+    "zh": "置数优先于一切",
+    "en": "Load wins over everything"
+   }
+  },
+  {
+   "name": "cnt0.p_clear",
+   "kind": "assert",
+   "result": "pass",
+   "block": "counter",
+   "what": {
+    "zh": "清零优先于计数",
+    "en": "Clear wins over counting"
+   }
+  },
+  {
+   "name": "cnt0.p_hold",
+   "kind": "assert",
+   "result": "pass",
+   "block": "counter",
+   "what": {
+    "zh": "没人叫它动就不动",
+    "en": "Nothing asked, nothing changes"
+   }
+  },
+  {
+   "name": "cnt0.p_end",
+   "kind": "assert",
+   "result": "pass",
+   "block": "counter",
+   "what": {
+    "zh": "到头以后按设定回绕或停住",
+    "en": "At the end it wraps or stops, as set"
+   }
+  },
+  {
+   "name": "cnt0.p_step",
+   "kind": "assert",
+   "result": "pass",
+   "block": "counter",
+   "what": {
+    "zh": "走一步正好差一",
+    "en": "A step changes the count by exactly one"
+   }
+  },
+  {
+   "name": "cnt0.p_mark",
+   "kind": "assert",
+   "result": "pass",
+   "block": "counter",
+   "what": {
+    "zh": "锁存的是那一拍的计数，平时不变",
+    "en": "The latch keeps the count of that clock and nothing else changes it"
+   }
+  },
+  {
+   "name": "cnt0.c_top",
+   "kind": "cover",
+   "result": "pass",
+   "block": "counter",
+   "what": {
+    "zh": "能走到最大",
+    "en": "Can reach the top"
+   }
+  },
+  {
+   "name": "cnt0.c_zero",
+   "kind": "cover",
+   "result": "pass",
+   "block": "counter",
+   "what": {
+    "zh": "能走回零",
+    "en": "Can come back to zero"
+   }
+  },
+  {
+   "name": "cnt1.p_load",
+   "kind": "assert",
+   "result": "pass",
+   "block": "counter",
+   "what": {
+    "zh": "置数优先于一切",
+    "en": "Load wins over everything"
+   }
+  },
+  {
+   "name": "cnt1.p_clear",
+   "kind": "assert",
+   "result": "pass",
+   "block": "counter",
+   "what": {
+    "zh": "清零优先于计数",
+    "en": "Clear wins over counting"
+   }
+  },
+  {
+   "name": "cnt1.p_hold",
+   "kind": "assert",
+   "result": "pass",
+   "block": "counter",
+   "what": {
+    "zh": "没人叫它动就不动",
+    "en": "Nothing asked, nothing changes"
+   }
+  },
+  {
+   "name": "cnt1.p_end",
+   "kind": "assert",
+   "result": "pass",
+   "block": "counter",
+   "what": {
+    "zh": "到头以后按设定回绕或停住",
+    "en": "At the end it wraps or stops, as set"
+   }
+  },
+  {
+   "name": "cnt1.p_step",
+   "kind": "assert",
+   "result": "pass",
+   "block": "counter",
+   "what": {
+    "zh": "走一步正好差一",
+    "en": "A step changes the count by exactly one"
+   }
+  },
+  {
+   "name": "cnt1.p_mark",
+   "kind": "assert",
+   "result": "pass",
+   "block": "counter",
+   "what": {
+    "zh": "锁存的是那一拍的计数，平时不变",
+    "en": "The latch keeps the count of that clock and nothing else changes it"
+   }
+  },
+  {
+   "name": "cnt1.c_top",
+   "kind": "cover",
+   "result": "pass",
+   "block": "counter",
+   "what": {
+    "zh": "能走到最大",
+    "en": "Can reach the top"
+   }
+  },
+  {
+   "name": "cnt1.c_zero",
+   "kind": "cover",
+   "result": "pass",
+   "block": "counter",
+   "what": {
+    "zh": "能走回零",
+    "en": "Can come back to zero"
+   }
+  },
+  {
+   "name": "regs.p_ctrl_clear0",
+   "kind": "assert",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "ctrl_clear0：只有写它这个地址才出脉冲",
+    "en": "ctrl_clear0: pulses only on a write to its address"
+   }
+  },
+  {
+   "name": "regs.p_ctrl_clear1",
+   "kind": "assert",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "ctrl_clear1：只有写它这个地址才出脉冲",
+    "en": "ctrl_clear1: pulses only on a write to its address"
+   }
+  },
+  {
+   "name": "regs.p_read",
+   "kind": "assert",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "每个地址读回的就是它的字段",
+    "en": "Each address reads back its own fields"
+   }
+  },
+  {
+   "name": "regs.p_none",
+   "kind": "assert",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "没有的地址读回 0",
+    "en": "Unused addresses read 0"
+   }
+  }
+ ],
+ "result": "pass"
+}

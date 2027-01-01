@@ -1,0 +1,9 @@
+{
+ "formal": {
+  "rtl/half_bridge_pwm.v": "cb3aa11a503027d5dac879aa64189c6144fca7c0875a0adb2585f0b347969eef"
+ },
+ "sim": {
+  "cases.py": "0d4e1c52fb985029aa968fe68b86fe979574d58f02991334d0fb3ebc0b2a26d5",
+  "rtl/half_bridge_pwm.v": "cb3aa11a503027d5dac879aa64189c6144fca7c0875a0adb2585f0b347969eef"
+ }
+}

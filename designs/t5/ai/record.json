@@ -1,0 +1,446 @@
+{
+ "requirement": "读 24 位二进制 SSI 编码器，时钟 500 kHz，主控用 I²C 随时读最新值，地址 0x22",
+ "status": "ready",
+ "asks": [],
+ "cannot": [],
+ "problems": [],
+ "rounds": [
+  {
+   "answer": {
+    "name": "ssi_i2c_reader",
+    "title": {
+     "zh": "SSI 编码器转 I²C 芯片",
+     "en": "SSI encoder to I²C reader"
+    },
+    "purpose": {
+     "zh": "不停地以 500 kHz 时钟读 24 位二进制 SSI 绝对值编码器，主控用 I²C（地址 0x22）随时读最近一次读到的值。数据线拉低要在芯片外接开漏管",
+     "en": "Continuously reads a 24-bit binary SSI absolute encoder with a 500 kHz clock; the host reads the most recent value over I²C (address 0x22) at any time. An external open-drain transistor is needed to pull SDA low"
+    },
+    "clock_mhz": 50,
+    "pins": [
+     {
+      "name": "scl",
+      "dir": "in",
+      "zh": "I²C 时钟线",
+      "en": "I²C clock"
+     },
+     {
+      "name": "sda",
+      "dir": "in",
+      "zh": "I²C 数据线输入",
+      "en": "I²C data input"
+     },
+     {
+      "name": "sda_low",
+      "dir": "out",
+      "from": "i2c.sda_low",
+      "zh": "为 1 时外接开漏管把 I²C 数据线拉低",
+      "en": "When 1, the external open-drain transistor pulls SDA low"
+     },
+     {
+      "name": "ssi_clk",
+      "dir": "out",
+      "from": "ssi.sck",
+      "zh": "给编码器的 SSI 时钟",
+      "en": "SSI clock to encoder"
+     },
+     {
+      "name": "ssi_data",
+      "dir": "in",
+      "zh": "编码器来的 SSI 数据",
+      "en": "SSI data from encoder"
+     }
+    ],
+    "registers": [
+     {
+      "addr": 0,
+      "name": "POSITION",
+      "access": "ro",
+      "reset": 0,
+      "fields": [
+       {
+        "bits": "23:0",
+        "name": "value",
+        "zh": "编码器最新读数",
+        "en": "Latest encoder reading"
+       }
+      ]
+     }
+    ],
+    "blocks": [
+     {
+      "id": "rst",
+      "type": "clk_reset",
+      "params": {
+       "div": 1
+      }
+     },
+     {
+      "id": "ssi",
+      "type": "ssi_master",
+      "params": {
+       "bits": 24,
+       "code": "binary"
+      },
+      "ports": {
+       "start": 1,
+       "sdi": "ssi_data",
+       "half": 50,
+       "gap": 1250
+      }
+     },
+     {
+      "id": "i2c",
+      "type": "i2c_slave",
+      "params": {
+       "address": 34,
+       "data_bits": 32
+      },
+      "ports": {
+       "scl": "scl",
+       "sda": "sda",
+       "rdata": "regs.rdata"
+      }
+     },
+     {
+      "id": "regs",
+      "type": "regfile",
+      "params": {
+       "data_bits": 32
+      },
+      "ports": {
+       "raddr": "i2c.raddr",
+       "we": "i2c.we",
+       "waddr": "i2c.waddr",
+       "wdata": "i2c.wdata",
+       "position_value": "ssi.q"
+      }
+     }
+    ],
+    "sources": [
+     {
+      "at": "ssi.bits",
+      "quote": "24 位"
+     },
+     {
+      "at": "ssi.code",
+      "quote": "二进制"
+     },
+     {
+      "at": "ssi.half",
+      "quote": "时钟 500 kHz",
+      "how": "clk/2/500e3"
+     },
+     {
+      "at": "ssi.start",
+      "quote": "随时读最新值"
+     },
+     {
+      "at": "i2c.address",
+      "quote": "地址 0x22"
+     }
+    ],
+    "demands": [
+     {
+      "quote": "读 24 位二进制 SSI 编码器",
+      "where": "ssi ssi_data ssi_clk"
+     },
+     {
+      "quote": "时钟 500 kHz",
+      "where": "ssi ssi_clk"
+     },
+     {
+      "quote": "主控用 I²C 随时读最新值",
+      "where": "i2c scl sda sda_low POSITION"
+     },
+     {
+      "quote": "地址 0x22",
+      "where": "i2c"
+     }
+    ],
+    "demo": [
+     {
+      "op": "encoder",
+      "block": "ssi",
+      "value": 1193046
+     },
+     {
+      "op": "wait",
+      "clocks": 12000
+     },
+     {
+      "op": "read",
+      "reg": "POSITION",
+      "expect": 1193046
+     },
+     {
+      "op": "encoder",
+      "block": "ssi",
+      "value": 11259375
+     },
+     {
+      "op": "wait",
+      "clocks": 12000
+     },
+     {
+      "op": "read",
+      "reg": "POSITION",
+      "expect": 11259375
+     },
+     {
+      "op": "encoder",
+      "block": "ssi",
+      "value": 16777215
+     },
+     {
+      "op": "wait",
+      "clocks": 12000
+     },
+     {
+      "op": "read",
+      "reg": "POSITION",
+      "expect": 16777215
+     }
+    ]
+   },
+   "status": "ok",
+   "problems": [],
+   "review": {
+    "rows": [
+     {
+      "quote": "读 24 位二进制 SSI 编码器",
+      "met": "yes",
+      "where": "ssi, ssi_clk, ssi_data, POSITION",
+      "why": "SSI 主机设为 bits=24、code=binary，start 恒为 1 不停读取，结果接到 POSITION[23:0]。"
+     },
+     {
+      "quote": "时钟 500 kHz",
+      "met": "yes",
+      "where": "ssi.half=50, clk",
+      "why": "50 MHz 下高低各 50 拍，周期 100 拍即 2 µs，正好 500 kHz。"
+     },
+     {
+      "quote": "主控用 I²C 随时读最新值",
+      "met": "yes",
+      "where": "i2c, regs, POSITION, scl, sda, sda_low",
+      "why": "ssi.q 连到只读寄存器 POSITION（地址 0），主控经 I²C 随时可读最近一次结果；数据线靠片外开漏管拉低。"
+     },
+     {
+      "quote": "地址 0x22",
+      "met": "yes",
+      "where": "i2c.address=34",
+      "why": "34 等于 0x22。"
+     }
+    ],
+    "purpose_ok": "yes"
+   }
+  }
+ ],
+ "by": "claude-sonnet-5-6",
+ "sources": [
+  {
+   "at": "clock",
+   "value": 50,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "时钟，MHz",
+    "en": "Clock, MHz"
+   }
+  },
+  {
+   "at": "ssi.bits",
+   "value": 24,
+   "from": "said",
+   "detail": "24 位",
+   "what": {
+    "zh": "SSI 主机：编码器位数",
+    "en": "SSI master: Encoder bits"
+   }
+  },
+  {
+   "at": "ssi.code",
+   "value": "binary",
+   "from": "said",
+   "detail": "二进制",
+   "what": {
+    "zh": "SSI 主机：编码器输出：gray 格雷码，binary 二进制",
+    "en": "SSI master: Encoder code: gray or binary"
+   }
+  },
+  {
+   "at": "ssi.half",
+   "value": 50,
+   "from": "worked",
+   "detail": "clk/2/500e3（时钟 500 kHz）",
+   "what": {
+    "zh": "SSI 主机：半周期几拍",
+    "en": "SSI master: Half period"
+   }
+  },
+  {
+   "at": "ssi.gap",
+   "value": 1250,
+   "from": "default",
+   "detail": "需求没说，用库里的默认值",
+   "what": {
+    "zh": "SSI 主机：收完等几拍",
+    "en": "SSI master: Rest after a reading"
+   }
+  },
+  {
+   "at": "i2c.address",
+   "value": 34,
+   "from": "said",
+   "detail": "地址 0x22",
+   "what": {
+    "zh": "I²C 从机：7 位从机地址",
+    "en": "I2C slave: 7-bit slave address"
+   }
+  }
+ ],
+ "told": [
+  {
+   "zh": "绝对值编码器转到 1193046",
+   "en": "Absolute encoder moves to 1193046",
+   "at": 15
+  },
+  {
+   "zh": "等 12000 拍（240 微秒）",
+   "en": "Wait 12000 clocks (240 us)",
+   "at": 12015
+  },
+  {
+   "zh": "主控读 POSITION，得到 1193046",
+   "en": "Host reads POSITION: 1193046",
+   "at": 12831
+  },
+  {
+   "zh": "绝对值编码器转到 11259375",
+   "en": "Absolute encoder moves to 11259375",
+   "at": 12831
+  },
+  {
+   "zh": "等 12000 拍（240 微秒）",
+   "en": "Wait 12000 clocks (240 us)",
+   "at": 24831
+  },
+  {
+   "zh": "主控读 POSITION，得到 11259375",
+   "en": "Host reads POSITION: 11259375",
+   "at": 25647
+  },
+  {
+   "zh": "绝对值编码器转到 16777215",
+   "en": "Absolute encoder moves to 16777215",
+   "at": 25647
+  },
+  {
+   "zh": "等 12000 拍（240 微秒）",
+   "en": "Wait 12000 clocks (240 us)",
+   "at": 37647
+  },
+  {
+   "zh": "主控读 POSITION，得到 16777215",
+   "en": "Host reads POSITION: 16777215",
+   "at": 38463
+  }
+ ],
+ "estimate": {
+  "cells": 577,
+  "synth_area_um2": 6501.2,
+  "area_um2": 9686.8,
+  "delay_ns": 2.277,
+  "max_mhz": 154.1
+ },
+ "proofs": 25,
+ "review": [
+  {
+   "quote": "读 24 位二进制 SSI 编码器",
+   "met": "yes",
+   "where": "ssi, ssi_clk, ssi_data, POSITION",
+   "why": "SSI 主机设为 bits=24、code=binary，start 恒为 1 不停读取，结果接到 POSITION[23:0]。"
+  },
+  {
+   "quote": "时钟 500 kHz",
+   "met": "yes",
+   "where": "ssi.half=50, clk",
+   "why": "50 MHz 下高低各 50 拍，周期 100 拍即 2 µs，正好 500 kHz。"
+  },
+  {
+   "quote": "主控用 I²C 随时读最新值",
+   "met": "yes",
+   "where": "i2c, regs, POSITION, scl, sda, sda_low",
+   "why": "ssi.q 连到只读寄存器 POSITION（地址 0），主控经 I²C 随时可读最近一次结果；数据线靠片外开漏管拉低。"
+  },
+  {
+   "quote": "地址 0x22",
+   "met": "yes",
+   "where": "i2c.address=34",
+   "why": "34 等于 0x22。"
+  }
+ ],
+ "demands": [
+  {
+   "quote": "读 24 位二进制 SSI 编码器",
+   "where": "ssi ssi_data ssi_clk"
+  },
+  {
+   "quote": "时钟 500 kHz",
+   "where": "ssi ssi_clk"
+  },
+  {
+   "quote": "主控用 I²C 随时读最新值",
+   "where": "i2c scl sda sda_low POSITION"
+  },
+  {
+   "quote": "地址 0x22",
+   "where": "i2c"
+  }
+ ],
+ "outside": [],
+ "demo": [
+  {
+   "op": "encoder",
+   "block": "ssi",
+   "value": 1193046
+  },
+  {
+   "op": "wait",
+   "clocks": 12000
+  },
+  {
+   "op": "read",
+   "reg": "POSITION",
+   "expect": 1193046
+  },
+  {
+   "op": "encoder",
+   "block": "ssi",
+   "value": 11259375
+  },
+  {
+   "op": "wait",
+   "clocks": 12000
+  },
+  {
+   "op": "read",
+   "reg": "POSITION",
+   "expect": 11259375
+  },
+  {
+   "op": "encoder",
+   "block": "ssi",
+   "value": 16777215
+  },
+  {
+   "op": "wait",
+   "clocks": 12000
+  },
+  {
+   "op": "read",
+   "reg": "POSITION",
+   "expect": 16777215
+  }
+ ]
+}

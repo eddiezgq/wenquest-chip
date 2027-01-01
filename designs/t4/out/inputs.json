@@ -1,0 +1,9 @@
+{
+ "formal": {
+  "rtl/dual_period_uart.v": "6fbf9be81e935e9727d06162cf4a53453d62afd56fa2079bec057857ed442fb7"
+ },
+ "sim": {
+  "cases.py": "73e17b4bcf4cf18d3e8f67123db68a4e8a62e97bc12d98185edb045ff04dfdc3",
+  "rtl/dual_period_uart.v": "6fbf9be81e935e9727d06162cf4a53453d62afd56fa2079bec057857ed442fb7"
+ }
+}

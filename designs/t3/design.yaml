@@ -1,0 +1,201 @@
+# AI 起草、程序核对过的设计描述，人已确认，见 ai/confirmed.json。每个数从哪来见确认页。示例设计，未流片，未经硅验证。
+format: wqchip.design/0.2
+name: half_bridge_pwm
+rev: A
+title:
+  zh: 单相半桥 PWM 芯片
+  en: Single half-bridge PWM
+notice:
+  zh: 示例设计，未流片，未经硅验证；AI 起草，由人确认
+  en: 'Example design: not taped out, not proven in silicon; drafted by AI, confirmed by a person'
+spec:
+  purpose:
+    zh: 输出一对带死区的互补 PWM（中心对齐，8 位），主控用 SPI 设占空比、周期和死区；故障输入一来就关断两路，故障消失后由主控清除才恢复
+    en: Drives one complementary, center-aligned 8-bit PWM pair with dead time; the host sets duty, period and dead time over SPI. A fault turns both outputs off
+      until the fault is gone and the host clears it
+  example_values: true
+  clock:
+    port: clk
+    period_ns: 20.0
+  reset:
+    port: rst_n
+    active: low
+  supply_v: 1.8
+  pins:
+  - name: clk
+    dir: in
+    zh: 时钟 50 MHz
+    en: Clock
+  - name: rst_n
+    dir: in
+    zh: 复位，低有效
+    en: Reset, active low
+  - name: sclk
+    dir: in
+    zh: SPI 时钟
+    en: SPI clock
+  - name: cs_n
+    dir: in
+    zh: SPI 片选，低有效
+    en: SPI chip select, active low
+  - name: mosi
+    dir: in
+    zh: SPI 主机发、芯片收
+    en: SPI data in
+  - name: miso
+    dir: out
+    from: spi.miso
+    zh: SPI 芯片发、主机收
+    en: SPI data out
+  - name: fault
+    dir: in
+    zh: 故障输入，高有效
+    en: Fault input, active high
+  - name: pwm_hi
+    dir: out
+    from: lock.q[0]
+    zh: 上管驱动，高为开
+    en: High-side gate, high = on
+  - name: pwm_lo
+    dir: out
+    from: lock.q[1]
+    zh: 下管驱动，高为开
+    en: Low-side gate, high = on
+  registers:
+  - addr: 0
+    name: CTRL
+    access: rw
+    reset: 0
+    fields:
+    - bits: '0'
+      name: en
+      zh: PWM 使能
+      en: PWM enable
+    - bits: '1'
+      name: clear
+      access: pulse
+      zh: 写 1 清除故障封锁
+      en: Write 1 to clear the fault lock
+  - addr: 1
+    name: TOP
+    access: rw
+    reset: 255
+    fields:
+    - bits: '7:0'
+      name: val
+      zh: 计数最大值，周期是它的 2 倍拍
+      en: Counter top; period is twice this in clocks
+  - addr: 2
+    name: DUTY
+    access: rw
+    reset: 0
+    fields:
+    - bits: '7:0'
+      name: val
+      zh: 占空比
+      en: Duty
+  - addr: 3
+    name: DEAD
+    access: rw
+    reset: 50
+    fields:
+    - bits: '7:0'
+      name: val
+      zh: 死区，几拍
+      en: Dead time in clocks
+  - addr: 4
+    name: STATUS
+    access: ro
+    reset: 0
+    fields:
+    - bits: '0'
+      name: tripped
+      zh: 故障已封锁
+      en: Fault lock active
+blocks:
+- id: rst
+  type: clk_reset
+  params:
+    div: 1
+- id: spi
+  type: spi_slave
+  params:
+    mode: 3
+    data_bits: 16
+  ports:
+    sclk: sclk
+    cs_n: cs_n
+    mosi: mosi
+    rdata: regs.rdata
+- id: regs
+  type: regfile
+  params:
+    data_bits: 16
+  ports:
+    raddr: spi.raddr
+    we: spi.we
+    waddr: spi.waddr
+    wdata: spi.wdata
+    status_tripped: lock.tripped
+- id: gen
+  type: pwm_center
+  params:
+    pairs: 1
+    bits: 8
+  ports:
+    en: regs.ctrl_en
+    kill: lock.tripped
+    top: regs.top_val
+    dead: regs.dead_val
+    duty: regs.duty_val
+- id: lock
+  type: fault_lock
+  params:
+    ways: 1
+    len_bits: 4
+    outs: 2
+  ports:
+    fault: fault
+    len: 5
+    clear: regs.ctrl_clear
+    d:
+    - gen.hi
+    - gen.lo
+code:
+  source: blocks
+  top: half_bridge_pwm
+  files:
+  - rtl/half_bridge_pwm.v
+  sim: out/sim/summary.json
+  gate_sim: out/gate/summary.json
+  formal: out/formal/summary.json
+implementation:
+  process: sky130A
+  library: sky130_fd_sc_hd
+  corners:
+  - nom_tt_025C_1v80
+  - nom_ss_100C_1v60
+  - nom_ff_n40C_1v95
+  - min_tt_025C_1v80
+  - min_ss_100C_1v60
+  - min_ff_n40C_1v95
+  - max_tt_025C_1v80
+  - max_ss_100C_1v60
+  - max_ff_n40C_1v95
+  core_util_pct: 40
+  density_pct: 55
+  max_layer: met4
+  limits:
+    max_transition_ns:
+      value: 0.75
+      source: SKY130 工艺库给 LibreLane 的默认值
+    max_capacitance_pf:
+      value: 0.2
+      source: SKY130 工艺库给 LibreLane 的默认值
+    max_fanout:
+      value: 10
+      source: SKY130 工艺库给 LibreLane 的默认值
+    supply_drop_pct:
+      value: 5
+      source: 示例值
+  reports: out/layout

@@ -1,0 +1,9 @@
+{
+ "formal": {
+  "rtl/quad_counter.v": "110933380a7124ad83266418e1fd96fa86747ae183ee35c25c7f60bbde5065cd"
+ },
+ "sim": {
+  "cases.py": "bace2a787981095189be02c7ab57dcee8713ed2b1561f942141e5e569ff7cdfa",
+  "rtl/quad_counter.v": "110933380a7124ad83266418e1fd96fa86747ae183ee35c25c7f60bbde5065cd"
+ }
+}

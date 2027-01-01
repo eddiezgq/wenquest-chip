@@ -1,0 +1,259 @@
+{
+ "tools": [
+  "Yosys",
+  "Z3"
+ ],
+ "properties": [
+  {
+   "name": "rst.p_now",
+   "kind": "assert",
+   "result": "pass",
+   "block": "clk_reset",
+   "what": {
+    "zh": "引脚一复位，内部马上复位",
+    "en": "Internal reset follows the pin at once"
+   }
+  },
+  {
+   "name": "rst.p_late",
+   "kind": "assert",
+   "result": "pass",
+   "block": "clk_reset",
+   "what": {
+    "zh": "放开以后正好等设定的级数",
+    "en": "Release comes exactly the set number of clocks later"
+   }
+  },
+  {
+   "name": "rst.p_tick",
+   "kind": "assert",
+   "result": "pass",
+   "block": "clk_reset",
+   "what": {
+    "zh": "正好每 div 拍一个节拍",
+    "en": "Exactly one tick every div clocks"
+   }
+  },
+  {
+   "name": "rst.c_free",
+   "kind": "cover",
+   "result": "pass",
+   "block": "clk_reset",
+   "what": {
+    "zh": "复位能放开",
+    "en": "Reset can be released"
+   }
+  },
+  {
+   "name": "rst.c_tick",
+   "kind": "cover",
+   "result": "pass",
+   "block": "clk_reset",
+   "what": {
+    "zh": "能出两个节拍",
+    "en": "Two ticks can come"
+   }
+  },
+  {
+   "name": "ssi.p_clocks",
+   "kind": "assert",
+   "result": "pass",
+   "block": "ssi_master",
+   "what": {
+    "zh": "一次读数，时钟个数正好",
+    "en": "One reading gives exactly the set number of clocks"
+   }
+  },
+  {
+   "name": "ssi.p_low",
+   "kind": "assert",
+   "result": "pass",
+   "block": "ssi_master",
+   "what": {
+    "zh": "时钟低电平正好是设定的长度",
+    "en": "Every low lasts exactly the set time"
+   }
+  },
+  {
+   "name": "ssi.p_code",
+   "kind": "assert",
+   "result": "pass",
+   "block": "ssi_master",
+   "what": {
+    "zh": "换出来的二进制再变回格雷码，和收到的一样",
+    "en": "Turning the result back to Gray code gives what was received"
+   }
+  },
+  {
+   "name": "ssi.p_keep",
+   "kind": "assert",
+   "result": "pass",
+   "block": "ssi_master",
+   "what": {
+    "zh": "没读完之前，旧结果不变",
+    "en": "The old result stays until the reading ends"
+   }
+  },
+  {
+   "name": "ssi.p_rest",
+   "kind": "assert",
+   "result": "pass",
+   "block": "ssi_master",
+   "what": {
+    "zh": "不读的时候时钟保持高",
+    "en": "The clock rests high"
+   }
+  },
+  {
+   "name": "ssi.p_word",
+   "kind": "assert",
+   "result": "pass",
+   "block": "ssi_master",
+   "what": {
+    "zh": "先收到的在高位，一位不错",
+    "en": "The first bit is the top bit, and no bit is wrong"
+   }
+  },
+  {
+   "name": "ssi.p_time",
+   "kind": "assert",
+   "result": "pass",
+   "block": "ssi_master",
+   "what": {
+    "zh": "内部计数和从外面数的一样",
+    "en": "Internal counters agree with the outside count"
+   }
+  },
+  {
+   "name": "ssi.c_done",
+   "kind": "cover",
+   "result": "pass",
+   "block": "ssi_master",
+   "what": {
+    "zh": "能读完一次",
+    "en": "One reading can complete"
+   }
+  },
+  {
+   "name": "i2c.p_free",
+   "kind": "assert",
+   "result": "pass",
+   "block": "i2c_slave",
+   "what": {
+    "zh": "起始、停止以后马上放开数据线",
+    "en": "The line is released right after a start or stop"
+   }
+  },
+  {
+   "name": "i2c.p_calm",
+   "kind": "assert",
+   "result": "pass",
+   "block": "i2c_slave",
+   "what": {
+    "zh": "只在时钟刚变低时动数据线，不会弄出假的起始、停止",
+    "en": "The line changes only just after the clock falls, so no false start or stop"
+   }
+  },
+  {
+   "name": "i2c.p_idle",
+   "kind": "assert",
+   "result": "pass",
+   "block": "i2c_slave",
+   "what": {
+    "zh": "停止以后回到空闲",
+    "en": "A stop always returns to idle"
+   }
+  },
+  {
+   "name": "i2c.p_polite",
+   "kind": "assert",
+   "result": "pass",
+   "block": "i2c_slave",
+   "what": {
+    "zh": "地址不对，绝不拉低数据线、不写寄存器",
+    "en": "With another address it never pulls the line and never writes"
+   }
+  },
+  {
+   "name": "i2c.p_write",
+   "kind": "assert",
+   "result": "pass",
+   "block": "i2c_slave",
+   "what": {
+    "zh": "写进去的就是线上最近收到的那几个字节，收齐才写",
+    "en": "A write holds exactly the last bytes from the line, and only when complete"
+   }
+  },
+  {
+   "name": "i2c.p_read",
+   "kind": "assert",
+   "result": "pass",
+   "block": "i2c_slave",
+   "what": {
+    "zh": "往外送的是装入那一拍的快照，一位不错",
+    "en": "What is sent is the snapshot taken at loading, every bit right"
+   }
+  },
+  {
+   "name": "i2c.p_address",
+   "kind": "assert",
+   "result": "pass",
+   "block": "i2c_slave",
+   "what": {
+    "zh": "从起始数起，收到的头八位就是地址字节",
+    "en": "The first eight bits after a start are the address byte"
+   }
+  },
+  {
+   "name": "i2c.p_state",
+   "kind": "assert",
+   "result": "pass",
+   "block": "i2c_slave",
+   "what": {
+    "zh": "内部计数不出界",
+    "en": "Internal counters stay in range"
+   }
+  },
+  {
+   "name": "i2c.c_write",
+   "kind": "cover",
+   "result": "pass",
+   "block": "i2c_slave",
+   "what": {
+    "zh": "能写完一个寄存器",
+    "en": "A register can be written"
+   }
+  },
+  {
+   "name": "i2c.c_read",
+   "kind": "cover",
+   "result": "pass",
+   "block": "i2c_slave",
+   "what": {
+    "zh": "能读完一个字节",
+    "en": "A byte can be read"
+   }
+  },
+  {
+   "name": "regs.p_read",
+   "kind": "assert",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "每个地址读回的就是它的字段",
+    "en": "Each address reads back its own fields"
+   }
+  },
+  {
+   "name": "regs.p_none",
+   "kind": "assert",
+   "result": "pass",
+   "block": "regfile",
+   "what": {
+    "zh": "没有的地址读回 0",
+    "en": "Unused addresses read 0"
+   }
+  }
+ ],
+ "result": "pass"
+}
