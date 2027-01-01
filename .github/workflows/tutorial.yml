@@ -9,7 +9,7 @@ permissions: { contents: read, actions: read }
 env: { PYTHONUTF8: "1" }
 jobs:
   again:
-    if: inputs.shots_run != 'vm'
+    if: false
     runs-on: windows-2025
     timeout-minutes: 90
     steps:
@@ -29,9 +29,9 @@ jobs:
   vm:
     strategy:
       fail-fast: false
-      matrix: { vmx: [Y, N] }
+      matrix: { include: [{ vmx: Y, cpu: "", flags: "", id: A }, { vmx: Y, cpu: Skylake-Client-v4, flags: "vmx=on", id: B }, { vmx: N, cpu: "", flags: "", id: N }] }
     runs-on: ubuntu-24.04
-    timeout-minutes: 240
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -43,11 +43,11 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h / /mnt
           sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick >/dev/null)
           mkdir -p share storage; mv dist/*.exe share/setup.exe; mv layer/wqlayer.tar.gz share/; cp installer/accept_wsl.py share/; chmod -R a+rwX share
-          docker run -d --name win -e VERSION=11e -e LANGUAGE=English -e RAM_SIZE=11G -e CPU_CORES=4 -e DISK_SIZE=48G -e VMX=${{ matrix.vmx }} -e HV=N --device=/dev/kvm --device=/dev/net/tun --cap-add NET_ADMIN -v "$PWD/storage:/storage" -v "$PWD/share:/shared" -v "$PWD/installer/vm:/oem" docker.io/dockurr/windows:latest
+          docker run -d --name win -e VERSION=11e -e LANGUAGE=English -e RAM_SIZE=11G -e CPU_CORES=4 -e DISK_SIZE=48G -e VMX=${{ matrix.vmx }} -e HV=Y -e CPU_MODEL="${{ matrix.cpu }}" -e CPU_FLAGS="${{ matrix.flags }}" --device=/dev/kvm --device=/dev/net/tun --cap-add NET_ADMIN -v "$PWD/storage:/storage" -v "$PWD/share:/shared" -v "$PWD/installer/vm:/oem" docker.io/dockurr/windows:latest
           sleep 60; docker logs win | tail -20
           bash installer/vm/drive.sh "$PWD/share" "$PWD/shots"
       - if: always()
         run: docker logs win 2>&1 | tail -40; docker exec win ps aux | grep -a qemu-system | head -2 | cut -c1-3000
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: "vm-${{ matrix.vmx }}", path: shots, retention-days: 14, if-no-files-found: ignore }
+        with: { name: "vm-${{ matrix.id }}", path: shots, retention-days: 14, if-no-files-found: ignore }
