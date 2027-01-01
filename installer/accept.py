@@ -15,7 +15,6 @@ import zipfile
 from playwright.sync_api import sync_playwright
 
 APP = os.path.join(os.environ["ProgramFiles"], "WenQuestChip")
-PY = os.path.join(APP, "python", "python.exe")
 USER = r"C:\Users\张 三"  # 中文用户名：个人文件夹、临时文件夹都在带中文和空格的路径里
 LOCAL = os.path.join(USER, "AppData", "Local")
 TEMP = os.path.join(LOCAL, "Temp")
@@ -30,9 +29,9 @@ def check(ok, what):
         bad.append(what)
 
 
-def start(work=None):
+def start(work=None, app=APP):
     env = {k: v for k, v in os.environ.items() if not k.startswith(("PYTHON", "ANTHROPIC", "DEEPSEEK"))}
-    p = subprocess.Popen([PY, "-m", "wqchip.desktop", "--no-window", *(["--work", work] if work else [])], stdout=subprocess.PIPE, cwd=APP, env=dict(env, PATH=SYS, USERPROFILE=USER, LOCALAPPDATA=LOCAL, TEMP=TEMP, TMP=TEMP), text=True, encoding="utf-8")
+    p = subprocess.Popen([os.path.join(app, "python", "python.exe"), "-m", "wqchip.desktop", "--no-window", *(["--work", work] if work else [])], stdout=subprocess.PIPE, cwd=app, env=dict(env, PATH=SYS, USERPROFILE=USER, LOCALAPPDATA=LOCAL, TEMP=TEMP, TMP=TEMP), text=True, encoding="utf-8")
     return p, json.loads(p.stdout.readline())["url"]
 
 
@@ -98,6 +97,16 @@ def trouble():
     subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)], stdout=subprocess.DEVNULL)
 
 
+def only_me():
+    """“只给我自己装”又是中文用户名：程序在 C:\\Users\\张 三\\ 下面，例子照样走到确认页"""
+    app = os.path.join(LOCAL, "Programs", "WenQuestChip")
+    shutil.copytree(APP, app)
+    p, url = start(os.path.join(USER, "另一处"), app)
+    j = finish(url, talk(url, "example", key=talk(url, "examples")["rows"][0]["key"]))
+    check(j["state"] == "done", "程序装在中文文件夹里：例子走到确认页 {}".format(j["error"] or ""))
+    subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)], stdout=subprocess.DEVNULL)
+
+
 def distros():
     r = subprocess.run(["wsl.exe", "-l", "-q"], capture_output=True, env=dict(os.environ, WSL_UTF8="1"))
     return sorted(r.stdout.decode("utf-8", "replace").replace("\0", "").split())
@@ -139,7 +148,12 @@ def main(setup, layer, shots):
         check(g.is_disabled("#ask"), "没密钥：不能叫 AI，例子能放")
         t = time.time()
         g.click("#start button >> nth=0")
-        g.wait_for_selector("#person", timeout=300000)
+        try:
+            g.wait_for_selector("#person", timeout=300000)
+        except Exception:
+            g.screenshot(path=os.path.join(shots, "没走到确认页.png"))
+            print(g.inner_text("#msg"))
+            raise
         check(True, "例子走到确认页，{:.0f} 秒".format(time.time() - t))
         g.screenshot(path=os.path.join(shots, "3-确认页.png"))
         g.fill("#person", "验收")
@@ -180,6 +194,7 @@ def main(setup, layer, shots):
         check(not errs, "页面没有报错 {}".format(errs))
         b.close()
 
+    only_me()
     trouble()
     after = {os.path.join(d, f) for d, _, fs in os.walk(APP) for f in fs} | {os.path.join(APP, "RELEASE")}
     check(after == before, "没往安装文件夹里写东西 {}".format(sorted(after - before)[:5]))

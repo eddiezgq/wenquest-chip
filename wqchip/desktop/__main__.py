@@ -5,11 +5,14 @@
 窗口关了、页面几分钟没来问，服务自己退；还有活在跑就等它跑完。"""
 
 import argparse
+import atexit
+import glob
 import json
 import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import webbrowser
@@ -32,11 +35,45 @@ def speak_utf8():
             s.reconfigure(encoding="utf-8", errors="replace")
 
 
-def own_tools():
-    """安装包把 Icarus Verilog 放在 tools/iverilog：放到最前面，不用电脑上别的版本"""
-    d = os.path.join(ROOT, "tools", "iverilog", "bin")
+def own_tools(root=ROOT, base=None):
+    """安装包把 Icarus Verilog 放在 tools/iverilog：放到最前面，不用电脑上别的版本。
+    “只给我自己装”又是中文用户名时，它自己也在中文路径里，起不来：先抄一份到纯英文的地方"""
+    d = os.path.join(root, "tools", "iverilog")
     if os.path.isdir(d):
-        os.environ["PATH"] = d + os.pathsep + os.environ.get("PATH", "")
+        if not d.isascii() and (to := plain_folder(base)):
+            d = shutil.copytree(d, os.path.join(to, "iverilog"))
+        os.environ["PATH"] = os.path.join(d, "bin") + os.pathsep + os.environ.get("PATH", "")
+
+
+def plain(path):
+    """路径里只有英文字母、数字这些，没有空格？"""
+    return path.isascii() and " " not in path
+
+
+def plain_folder(base=None):
+    """一个纯英文路径的文件夹，只有本人能读写，退出时删掉。没有合适的地方就是 None"""
+    base = base or (os.environ.get("ProgramData") if os.name == "nt" else None)
+    if not base or not plain(base):
+        return None
+    for d in glob.glob(os.path.join(base, "wqchip-tmp-*")):  # 上次被强关留下的；一天内的可能还在用
+        try:
+            if time.time() - os.path.getmtime(d) > 86400:
+                shutil.rmtree(d, ignore_errors=True)
+        except OSError:
+            pass
+    d = tempfile.mkdtemp(prefix="wqchip-tmp-", dir=base)
+    atexit.register(shutil.rmtree, d, ignore_errors=True)
+    return d
+
+
+def plain_temp(base=None):
+    """中文用户名：Windows 的临时文件夹在 C:\\Users\\张三\\ 下面，Icarus Verilog 认不得中文路径。换到一个纯英文的地方"""
+    if plain(tempfile.gettempdir()) or not (d := plain_folder(base)):
+        return None
+    for k in ("TEMP", "TMP", "TMPDIR"):
+        os.environ[k] = d
+    tempfile.tempdir = d
+    return d
 
 
 def quiet_children():
@@ -80,6 +117,7 @@ def main():
     a = ap.parse_args()
     os.makedirs(a.work, exist_ok=True)
     own_tools()
+    plain_temp()
     quiet_children()
     c = core.Core(a.work, release())
     srv, _, url = service.make_server(c)
