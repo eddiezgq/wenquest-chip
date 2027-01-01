@@ -27,7 +27,7 @@ iframe{border:0;flex:1;width:100%;min-height:300px;background:var(--card)}
 #stage{position:relative;flex:1;min-height:320px;overflow:hidden;background:var(--stage);cursor:grab;touch-action:none}#stage img{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none}
 .empty{margin:auto;padding:32px;max-width:520px;text-align:center}
 #verdict{font-size:17px;font-weight:600;line-height:1.4;margin:0 0 8px}
-details.item{border-bottom:1px solid var(--line)}details.item summary{cursor:pointer;padding:7px 0;display:flex;gap:8px}details.item summary b{flex:none;width:44px}:lang(en) details.item summary b{width:68px}:lang(en) details.item p{margin-left:76px}details.item p{margin:0 0 9px 52px;color:var(--soft)}
+details.item{border-bottom:1px solid var(--line)}details.item summary{cursor:pointer;padding:7px 0;display:flex;gap:8px}details.item summary b{flex:none;width:44px}:lang(en) details.item summary b{width:84px}:lang(en) details.item p{margin-left:92px}details.item p{margin:0 0 9px 52px;color:var(--soft)}
 dialog{border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:min(620px,94vw);max-height:88vh;overflow:auto;padding:20px}dialog::backdrop{background:#0007}
 table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;vertical-align:top;padding:5px 8px 5px 0;border-bottom:1px solid var(--line)}
 code{font-family:Consolas,ui-monospace,monospace}
@@ -82,7 +82,7 @@ function lists(){$('ainow').textContent=S.ai.use?t('aiUse',{n:S.ai.models.find(m
 const fill=(id,rows)=>$(id).replaceChildren(...(rows.length?rows:[el('li',{class:'soft',text:t('none')})]));
 fill('chips',S.chips.map(c=>el('li',{},el('button',{'aria-current':String(view.k==='chip'&&view.n===c.name),on:run(()=>chip(c.name))},two(c.title),el('small',{},el('span',{class:c.result,text:t(c.result)}),c.sample?' '+t('sample'):' '+c.name)))));
 fill('drafts',S.drafts.map(d=>el('li',{},el('button',{'aria-current':String(view.k==='draft'&&view.n===d.id),on:run(()=>draft(d.id))},d.requirement.length>60?d.requirement.slice(0,60)+'…':d.requirement,el('small',{text:t(d.status==='ask'?'askS':d.status)})))))}
-function follow(job){S.job=job;$('bar').hidden=false;const tick=async()=>{let j;try{j=await call('job',{id:job.id})}catch(e){timer=0;$('bar').hidden=true;return say(e.message)}
+function follow(job){S.job=job;$('step').textContent=two(job.step);$('part').value=job.part;$('bar').hidden=false;const tick=async()=>{let j;try{j=await call('job',{id:job.id})}catch(e){timer=0;$('bar').hidden=true;return say(e.message)}
 if(j.state==='running'){const s=j.seconds,n=s%60;$('step').textContent=(j.kind==='layout'?t('cn'):'')+two(j.step)+'  '+(s<60?t('sec',{n}):t('min',{m:Math.floor(s/60),n}));$('part').value=j.part;S.job=j;timer=setTimeout(tick,1000);return}
 try{await load()}finally{timer=0;S.job=null;$('bar').hidden=true;lists();buttons()}if(j.state!=='done'){say(two(j.error));if(view.k==='chip')await chip(view.n,true);return}
 if(j.kind==='design')await draft(j.result);else if(j.kind==='confirm')await chip(j.result);else if(j.kind==='layout')await chip(j.about);else if(view.k==='chip')await chip(view.n)};clearTimeout(timer);lists();buttons();timer=setTimeout(tick,300)}

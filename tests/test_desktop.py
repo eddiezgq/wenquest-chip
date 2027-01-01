@@ -249,10 +249,12 @@ def test_layout_can_start_the_moment_the_layer_is_in(app):
         g.route("**/api/state", lambda r: (time.sleep(0.4), r.continue_()))  # 状态来得慢一点，空档才看得见
         g.goto(app.url)
         g.click("#chips button >> nth=0")
+        g.evaluate("document.getElementById('step').textContent='上一次的'")
         g.click("#b-set")
         g.fill("#lfile", str(app.pkg))
         g.click("#lay .go")
         g.wait_for_selector("#bar:not([hidden])")
+        assert g.inner_text("#step") != "上一次的"  # 新的一件事，进度条不能还写着上一件
         g.wait_for_selector("#bar", state="hidden")
         g.click(".tools button >> text=重新出版图")
         g.wait_for_selector("#bar:not([hidden])")
