@@ -325,7 +325,8 @@ class Core:
         who = read(os.path.join(root, "ai", "confirmed.json"))
         meta = read(os.path.join(root, "out", "layout", "result.json")) or {}
         return {**r, "name": str(name), "pictures": pics, "confirmed": who, "has_page": os.path.exists(os.path.join(root, "ai", "page.html")),
-                "sample": str(name).startswith("sample:"), "area_um2": meta.get("die_area_um2"), "cells": meta.get("logic_cells")}  # fmt: skip
+                "sample": str(name).startswith("sample:"), "area_um2": meta.get("die_area_um2"), "cells": meta.get("logic_cells"),
+                "tries": [x.get("next") for x in read(os.path.join(root, "out", "layout", "attempts.json")) or [] if x.get("next")]}  # fmt: skip
 
     def chip_page(self, name):
         try:
