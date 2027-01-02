@@ -16,7 +16,7 @@ run admin '[Environment]::OSVersion.VersionString; (Get-CimInstance Win32_Operat
 run admin 'Copy-Item \\host.lan\Data\setup.exe C:\OEM\; Copy-Item \\host.lan\Data\wqlayer.tar.gz C:\OEM\; Start-Process C:\OEM\setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/ALLUSERS" -Wait; Remove-Item "C:\Program Files\WenQuestChip\RELEASE"; Test-Path "C:\Program Files\WenQuestChip\python\python.exe"' 装软件
 run user 'whoami /groups | Select-String "Mandatory Level"; $t=Get-Date; wsl.exe --version 2>&1 | Out-String; "退出码 $LASTEXITCODE，$([int]((Get-Date)-$t).TotalSeconds) 秒"' 普通用户叫wsl
 run user "$T look" 开之前; run user "$W" 开之前的痕迹; open_ 开之前的窗口
-dark() { docker exec win sh -c "echo 'screendump /shared/d.ppm' | nc -U -w2 /run/shm/monitor.sock >/dev/null"; sleep 1; [ "$(convert "$S/d.ppm" -colorspace Gray -format '%[fx:int(100*mean)]' info:)" -lt 28 ]; }
+dark() { docker exec win sh -c "echo 'screendump /shared/d.ppm' | nc -U -w2 /run/shm/monitor.sock >/dev/null"; sleep 1; L=$(convert "$S/d.ppm" -colorspace Gray -format '%[fx:int(100*mean)]' info:); [ "$L" -gt 8 ] && [ "$L" -lt 42 ]; }  # 桌面 56，确认窗口 30
 for try in 1 2 3 4 5 6; do
   echo "== 第 $try 次点“打开 WSL2”，管理员确认里选“是”"; post user "$T enable look install look --layer C:\\OEM\\wqlayer.tar.gz"
   for _ in $(seq 1 40); do dark && { sleep 2; shot 管理员确认; key alt-y; sleep 4; shot 点了是; break; }; sleep 3; done
