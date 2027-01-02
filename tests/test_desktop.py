@@ -221,6 +221,12 @@ def test_every_message_has_english():
                         assert words.en(text) != text, (name, s.value)
 
 
+def test_panel_shows_the_restart_state(app):
+    s = open(os.path.join(SRC, "panel.html"), encoding="utf-8").read()
+    for state in layer.NOT_YET:
+        assert len(re.findall(r"\b{}:'".format(state), s)) == 2, state  # 中英各一句
+
+
 def test_panel_has_both_languages():
     with open(os.path.join(SRC, "panel.html"), encoding="utf-8") as f:
         s = f.read()

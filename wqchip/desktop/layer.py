@@ -24,6 +24,7 @@ NAME = "wqchip"
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MANIFEST = os.path.join(ROOT, "wqchip", "data", "layer.json")  # {version, url, sha256, size, installed}
 NEED = ("layout/result.json", "layout/metrics.json", "layout/density.json", "gate/summary.json")
+NOT_YET = {"no_wsl": "先打开 WSL2", "restart": "WSL2 打开了，重启电脑以后才能用", "no_layer": "先装版图层", "old": "版图层旧了，先更新"}
 STEPS = 79  # 一次完整流程大约几步，只用来估进度
 TEXT = (".py", ".sh", ".v", ".json", ".yaml", ".sdc", ".md", ".txt")
 
@@ -88,9 +89,26 @@ def pack(root, name):
     return buf.getvalue()
 
 
+def windows_has():
+    """→ (WSL 装了没有, 虚拟机平台能不能用)。只看文件和注册表，不叫 wsl.exe：
+    没装 WSL 的 Windows 11 上，自带的 wsl.exe 会问“按任意键安装”，干等 60 秒"""
+    import winreg
+
+    def key(path, name=None):
+        try:
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, path) as k:
+                return winreg.QueryValueEx(k, name)[0] if name else True
+        except OSError:
+            return None
+
+    spots = [key(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Lxss\MSI", "InstallLocation"), os.path.join(os.environ.get("ProgramFiles", ""), "WSL")]
+    return any(s and os.path.isfile(os.path.join(s, "wsl.exe")) for s in spots), bool(key(r"SYSTEM\CurrentControlSet\Services\vmcompute"))
+
+
 class Layer:
     def __init__(self, home, exe="wsl.exe", info=None):
         self.home, self.exe, self.info = home, [exe] if isinstance(exe, str) else list(exe), info if info is not None else manifest()
+        self.has = windows_has if os.name == "nt" and exe == "wsl.exe" else lambda: (True, True)
 
     # ---------------------------------------------------------------- 叫 wsl
     def _wsl(self, *args, data=None, timeout=60):
@@ -107,8 +125,11 @@ class Layer:
         return self._wsl("-d", NAME, "--", "bash", "-c", cmd, data=data, timeout=timeout)
 
     def status(self):
-        """→ {state, version}。state：no_wsl 要先打开 WSL2；no_layer 没装；old 版本旧了；ready 能用"""
-        code, _, _ = self._wsl("--version")
+        """→ {state, version}。state：no_wsl 要先打开 WSL2；restart 打开了，还差重启；no_layer 没装；old 版本旧了；ready 能用"""
+        wsl, vm = self.has()
+        if not (wsl and vm):
+            return {"state": "restart" if wsl and self._waiting() else "no_wsl", "version": None}
+        code, _, _ = self._wsl("--version", timeout=20)
         if code != 0:
             return {"state": "no_wsl", "version": None}
         code, out, _ = self._wsl("-l", "-q")
@@ -129,6 +150,19 @@ class Layer:
         r = subprocess.run(["powershell.exe", "-NoProfile", "-Command", cmd], capture_output=True)
         if r.returncode:
             raise LayerError("没有打开 WSL2：管理员确认没有通过，或者这台电脑不许开")
+        if not self.has()[0]:
+            raise LayerError("WSL2 没装上，下载没成功。看看网络，再点一次；还不行，可能是下载服务器忙，过一小时再试")
+        os.makedirs(self.home, exist_ok=True)
+        with open(os.path.join(self.home, "enabled"), "w") as f:
+            f.write(str(time.time()))
+
+    def _waiting(self):
+        """打开 WSL2 以后还没重启过？"""
+        try:
+            with open(os.path.join(self.home, "enabled")) as f:
+                return float(f.read()) > time.time() - time.monotonic()  # Windows 上 monotonic 从开机算起
+        except (OSError, ValueError):
+            return False
 
     def download(self, tell=lambda *_: None, stop=None):
         """下载，断了接着下 → 文件路径"""
@@ -157,6 +191,8 @@ class Layer:
         m = self.info
         if not m:
             raise LayerError("缺版图层的清单")
+        if not all(self.has()):
+            raise LayerError(NOT_YET[self.status()["state"]])
         own = path is None
         path = path or self.download(tell, stop)
         if digest(path, lambda x: tell("核对", x)) != m["sha256"]:
@@ -174,6 +210,8 @@ class Layer:
         code, out, err = self._wsl("--import", NAME, os.path.join(self.home, "layer"), path, "--version", "2", timeout=1800)
         if code != 0:
             why = (err or out).decode("utf-8", "replace").replace("\0", "").strip()[-400:]
+            if re.search("HYPERV_NOT_INSTALLED|0x80370102|HYPERVISOR|VirtualMachinePlatform|BIOS", why):
+                raise LayerError("这台电脑的虚拟化没有打开。先重启一次；还不行，就到 BIOS 设置里打开虚拟化（见帮助）\n" + why)
             raise LayerError("没装上：" + why)
         if self.status()["state"] != "ready":
             raise LayerError("装上了，但里面的版本不对")
@@ -183,6 +221,8 @@ class Layer:
 
     def remove(self):
         """只删自己这一个"""
+        if not self.has()[0]:
+            return
         code, out, _ = self._wsl("-l", "-q")
         if code == 0 and NAME in out.decode("utf-8", "replace").replace("\0", "").split():
             self._wsl("--unregister", NAME, timeout=300)
@@ -195,7 +235,7 @@ class Layer:
         """给 root 这颗芯片出版图 → 判定（report.make 的结果）"""
         state = self.status()["state"]
         if state != "ready":
-            raise LayerError({"no_wsl": "先打开 WSL2", "no_layer": "先装版图层", "old": "版图层旧了，先更新"}[state])
+            raise LayerError(NOT_YET[state])
         design = D.load(root)
         name, kinds = design["name"], ("gate_sim", "layout")
         before = {k: inputs.now(root, design, k) for k in kinds}

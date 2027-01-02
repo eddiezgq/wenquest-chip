@@ -152,3 +152,31 @@ def test_disk_full_is_said_and_never_a_pass(lay, monkeypatch):
             lay.run(lay.chip)
     assert report.make(lay.chip)["result"] == "unknown" and not os.path.exists(os.path.join(lay.chip, "out", ".new"))
     assert lay.run(lay.chip)["result"] == "pass"
+
+
+def test_computer_without_wsl_is_told_at_once(lay, monkeypatch):
+    """没装 WSL 的 Windows 11，自带的 wsl.exe 会干等 60 秒“按任意键安装”：软件一打开就卡一分钟（2027-01-01 虚拟机里查出来的）。不许叫它"""
+    monkeypatch.setattr(lay, "_wsl", lambda *a, **k: pytest.fail("叫了 wsl.exe"))
+    lay.has = lambda: (False, False)
+    assert lay.status()["state"] == "no_wsl"
+    lay.remove()
+    with pytest.raises(layer.LayerError, match="先打开 WSL2"):
+        lay.install(lay.pkg)
+    with pytest.raises(layer.LayerError, match="先打开 WSL2"):
+        lay.run(lay.chip)
+
+
+def test_restart_is_asked_for_until_it_happens(lay, monkeypatch):
+    lay.has = lambda: (True, False)
+    assert lay.status()["state"] == "no_wsl"  # 装了 WSL、没开虚拟机平台：还是给“打开”按钮
+    ok = type("R", (), {"returncode": 0})
+    monkeypatch.setattr(layer.subprocess, "run", lambda *a, **k: ok)
+    lay.enable()
+    assert lay.status()["state"] == "restart"
+    with pytest.raises(layer.LayerError, match="重启电脑"):
+        lay.install(lay.pkg)
+    monkeypatch.setattr(layer.time, "monotonic", lambda: -5.0)  # 重启过了，还是不能用
+    assert lay.status()["state"] == "no_wsl"
+    lay.has = lambda: (False, False)
+    with pytest.raises(layer.LayerError, match="没装上"):
+        lay.enable()
