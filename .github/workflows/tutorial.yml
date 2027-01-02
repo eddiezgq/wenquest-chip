@@ -29,7 +29,7 @@ jobs:
   vm:
     strategy:
       fail-fast: false
-      matrix: { include: [{ vmx: Y, cpu: "", flags: "", id: A }, { vmx: Y, cpu: Skylake-Client-v4, flags: "vmx=on", id: B }, { vmx: N, cpu: "", flags: "", id: N }] }
+      matrix: { id: [C, D, N] }
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     steps:
@@ -43,7 +43,10 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h / /mnt
           sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick >/dev/null)
           mkdir -p share storage; mv dist/*.exe share/setup.exe; mv layer/wqlayer.tar.gz share/; cp installer/accept_wsl.py share/; chmod -R a+rwX share
-          docker run -d --name win -e VERSION=11e -e LANGUAGE=English -e RAM_SIZE=11G -e CPU_CORES=4 -e DISK_SIZE=48G -e VMX=${{ matrix.vmx }} -e HV=Y -e CPU_MODEL="${{ matrix.cpu }}" -e CPU_FLAGS="${{ matrix.flags }}" --device=/dev/kvm --device=/dev/net/tun --cap-add NET_ADMIN -v "$PWD/storage:/storage" -v "$PWD/share:/shared" -v "$PWD/installer/vm:/oem" docker.io/dockurr/windows:latest
+          HVF="hv-relaxed,hv-vapic,hv-spinlocks=0x1fff,hv-vpindex,hv-runtime,hv-synic,hv-stimer,hv-time,hv-reset,hv-frequencies"
+          grep -q AuthenticAMD /proc/cpuinfo && { ON="svm=on"; OFF="svm=off"; OLD=EPYC-Rome; } || { ON="vmx=on"; OFF="vmx=off"; OLD=Skylake-Client-v4; }
+          case ${{ matrix.id }} in C) MODEL=""; FLAGS="$HVF,$ON"; VMX=Y;; D) MODEL=$OLD; FLAGS="$HVF,$ON"; VMX=Y;; N) MODEL=""; FLAGS="$OFF"; VMX=N;; esac
+          docker run -d --name win -e VERSION=11e -e LANGUAGE=English -e RAM_SIZE=11G -e CPU_CORES=4 -e DISK_SIZE=48G -e VMX=$VMX -e HV=N -e CPU_MODEL="$MODEL" -e CPU_FLAGS="$FLAGS" --device=/dev/kvm --device=/dev/net/tun --cap-add NET_ADMIN -v "$PWD/storage:/storage" -v "$PWD/share:/shared" -v "$PWD/installer/vm:/oem" docker.io/dockurr/windows:latest
           sleep 60; docker logs win | tail -20
           bash installer/vm/drive.sh "$PWD/share" "$PWD/shots"
       - if: always()
