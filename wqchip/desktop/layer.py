@@ -209,8 +209,8 @@ class Layer:
         self.remove()
         code, out, err = self._wsl("--import", NAME, os.path.join(self.home, "layer"), path, "--version", "2", timeout=1800)
         if code != 0:
-            why = (err or out).decode("utf-8", "replace").replace("\0", "").strip()[-400:]
-            if re.search("HYPERV_NOT_INSTALLED|0x80370102|HYPERVISOR|VirtualMachinePlatform|BIOS", why):
+            why = "\n".join(x.decode("utf-8", "replace").replace("\0", "").strip() for x in (err, out) if x).strip()[-600:]  # 原因有时写在 out 里
+            if re.search("(?i)HYPERV_NOT_INSTALLED|0x80370102|HYPERVISOR|VirtualMachinePlatform|BIOS|virtuali[sz]ation", why):
                 raise LayerError("这台电脑的虚拟化没有打开。先重启一次；还不行，就到 BIOS 设置里打开虚拟化（见帮助）\n" + why)
             raise LayerError("没装上：" + why)
         if self.status()["state"] != "ready":
