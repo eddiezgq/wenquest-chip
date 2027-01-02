@@ -180,3 +180,15 @@ def test_restart_is_asked_for_until_it_happens(lay, monkeypatch):
     lay.has = lambda: (False, False)
     with pytest.raises(layer.LayerError, match="没装上"):
         lay.enable()
+
+
+@pytest.mark.parametrize("out, err", [
+    (b"", b"wsl: Failed to detect nested virtualization support, error: ERROR_INVALID_HANDLE"),  # 关了虚拟化的 Windows 11 虚拟机里原样抄的
+    (b"Error code: Wsl/Service/RegisterDistro/CreateVm/HCS/HCS_E_HYPERV_NOT_INSTALLED", b"wsl: something"),
+])  # fmt: skip
+def test_virtualization_off_is_said_plainly(lay, monkeypatch, out, err):
+    """重启以后还是不行，是电脑的虚拟化没打开：先前只甩出一句英文报错"""
+    real = lay._wsl
+    monkeypatch.setattr(lay, "_wsl", lambda *a, **k: (1, out, err) if a[0] == "--import" else real(*a, **k))
+    with pytest.raises(layer.LayerError, match="虚拟化没有打开.*BIOS"):
+        lay.install(lay.pkg)
